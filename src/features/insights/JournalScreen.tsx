@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { Link } from 'react-router'
 import { useUi } from '../../app/store'
 import { useWorld } from '../../app/useWorld'
+import { PhotoThumb } from '../../components/PhotoThumb'
 import { Button, EmptyState, Group, SkillIcon, inputClass } from '../../components/ui'
 import { journalDays, setJournalNote, type JournalDay } from '../../data/insights'
 import { journal } from '../../data/repositories'
@@ -123,6 +124,7 @@ function Day({ day, today, note }: { day: JournalDay; today: string; note: strin
                     <span className="text-muted mt-0.5 block italic">“{entry.note}”</span>
                   )}
                 </span>
+                {entry.photoId && <PhotoThumb photoId={entry.photoId} className="size-11" />}
                 <span className="font-num text-xp shrink-0 text-base">+{xp}</span>
               </button>
             </li>

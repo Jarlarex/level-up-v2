@@ -5,6 +5,7 @@ import { useWorld } from '../../app/useWorld'
 import { Button, LevelRing, SkillIcon } from '../../components/ui'
 import { ACHIEVEMENTS } from '../../content/achievements'
 import { syncAchievements } from '../../data/services'
+import { cue } from '../../lib/feedback'
 import { RANKS, newlyUnlocked, rankForLevel } from '../../engine'
 
 /** Full-screen level-up moments, one at a time from the queue. */
@@ -134,7 +135,10 @@ export function AchievementWatcher() {
     : ''
   useEffect(() => {
     if (!pending) return
-    void syncAchievements().then(announce)
+    void syncAchievements().then((defs) => {
+      if (defs.length) cue('achievement')
+      announce(defs)
+    })
   }, [pending, announce])
   return null
 }

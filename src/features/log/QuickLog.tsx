@@ -1,5 +1,5 @@
-import { RepeatIcon, SparkleIcon } from '@phosphor-icons/react'
-import { useMemo, useState } from 'react'
+import { CameraIcon, RepeatIcon, SparkleIcon } from '@phosphor-icons/react'
+import { useEffect, useMemo, useState } from 'react'
 import {
   Button,
   Field,
@@ -22,6 +22,10 @@ import type { World } from '../../data/world'
 import { ENTRY_PROBLEM_TEXT, addDays, type Difficulty } from '../../engine'
 import { useUi, type QuickLogPrefill } from '../../app/store'
 import { useWorld } from '../../app/useWorld'
+import { PhotoThumb } from '../../components/PhotoThumb'
+import { attachPhoto, removePhoto } from '../../data/photos'
+import { cue } from '../../lib/feedback'
+import { shrinkImage } from '../../lib/image'
 
 const MOODS: { value: Mood; label: string }[] = [
   { value: 1, label: 'Rough' },
@@ -112,6 +116,18 @@ function QuickLogForm({
   )
   const [note, setNote] = useState(editing?.note ?? '')
   const [mood, setMood] = useState<Mood | undefined>(editing?.mood)
+  // undefined = leave as is, a Blob = attach this, 'remove' = take the current one off.
+  const [photo, setPhoto] = useState<Blob | 'remove' | undefined>(undefined)
+  const photoUrl = useMemo(
+    () => (photo instanceof Blob ? URL.createObjectURL(photo) : null),
+    [photo],
+  )
+  useEffect(
+    () => () => {
+      if (photoUrl) URL.revokeObjectURL(photoUrl)
+    },
+    [photoUrl],
+  )
   const [errors, setErrors] = useState<string[]>([])
   const [busy, setBusy] = useState(false)
 
@@ -157,8 +173,10 @@ function QuickLogForm({
     setDayKey(world.today)
   }
 
-  const finish = (result: ChangeDiff) => {
+  const finish = (result: ChangeDiff, logged = false) => {
     celebrateDiff(result)
+    // A plain log with nothing bigger to celebrate still gets a small sound.
+    if (logged && !result.gained.length && !result.completedQuests.length) cue('log')
     if (result.lost.length) toast(`${skill.name} dropped back a level after this change.`, 'warn')
     close()
   }
@@ -168,8 +186,10 @@ function QuickLogForm({
     setErrors([])
     try {
       const result = editing ? await updateEntry(editing.id, fields) : await logEntry(draft)
+      if (photo instanceof Blob) await attachPhoto(result.record.id, photo)
+      else if (photo === 'remove') await removePhoto(result.record.id)
       if (!editing) toast(`+${result.xp} XP · ${skill.name}`, 'xp')
-      finish(result)
+      finish(result, !editing)
     } catch (e) {
       if (e instanceof EntryValidationError) setErrors(e.problems.map((p) => ENTRY_PROBLEM_TEXT[p]))
       else setErrors([e instanceof Error ? e.message : 'Something went wrong.'])
@@ -314,7 +334,9 @@ function QuickLogForm({
       </div>
 
       <details className="group">
-        <summary className="text-muted cursor-pointer text-sm font-medium">Note and mood</summary>
+        <summary className="text-muted cursor-pointer text-sm font-medium">
+          Note, mood and photo
+        </summary>
         <div className="mt-3 flex flex-col gap-3">
           <textarea
             aria-label="Note"
@@ -337,6 +359,45 @@ function QuickLogForm({
                 {m.label}
               </button>
             ))}
+          </div>
+          <div className="flex items-center gap-3">
+            {photoUrl ? (
+              <img
+                src={photoUrl}
+                alt="Photo to attach"
+                className="size-14 rounded-[8px] object-cover"
+              />
+            ) : editing?.photoId && photo !== 'remove' ? (
+              <PhotoThumb photoId={editing.photoId} className="size-14" />
+            ) : null}
+            <label className="bg-raised hover:bg-line flex h-9 cursor-pointer items-center gap-1.5 rounded-full px-3 text-sm font-medium transition-colors">
+              <CameraIcon aria-hidden className="size-4" />
+              {photoUrl || (editing?.photoId && photo !== 'remove') ? 'Change photo' : 'Add photo'}
+              <input
+                type="file"
+                accept="image/*"
+                className="sr-only"
+                onChange={async (e) => {
+                  const f = e.target.files?.[0]
+                  e.target.value = ''
+                  if (!f) return
+                  try {
+                    setPhoto(await shrinkImage(f))
+                  } catch {
+                    setErrors(['Could not read that image.'])
+                  }
+                }}
+              />
+            </label>
+            {(photoUrl || (editing?.photoId && photo !== 'remove')) && (
+              <button
+                type="button"
+                onClick={() => setPhoto(editing?.photoId ? 'remove' : undefined)}
+                className="text-muted hover:text-ink text-sm transition-colors"
+              >
+                Remove
+              </button>
+            )}
           </div>
         </div>
       </details>

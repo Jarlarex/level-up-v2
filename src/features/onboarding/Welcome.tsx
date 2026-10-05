@@ -5,6 +5,7 @@ import { AvatarPicker } from '../../components/AvatarPicker'
 import { Button, Field, SkillIcon, TextInput } from '../../components/ui'
 import { AVATARS } from '../../content/avatars'
 import { DEFAULT_CATEGORIES, SKILL_TEMPLATES } from '../../content/templates'
+import { enterDemo } from '../../data/demo'
 import { completeOnboarding } from '../../data/onboarding'
 
 const SUGGESTED = [
@@ -82,6 +83,18 @@ export function Welcome() {
           <Button type="submit" variant="primary" disabled={!name.trim()}>
             Next
           </Button>
+          <button
+            type="button"
+            onClick={() =>
+              void enterDemo().then(() => {
+                window.location.hash = '#/'
+                window.location.reload()
+              })
+            }
+            className="text-muted hover:text-ink self-center text-sm transition-colors"
+          >
+            Just looking? Explore with demo data
+          </button>
         </form>
       ) : (
         <div className="flex flex-col gap-6">

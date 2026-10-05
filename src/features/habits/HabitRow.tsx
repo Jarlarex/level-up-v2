@@ -1,5 +1,6 @@
 import { CheckIcon, FlameIcon } from '@phosphor-icons/react'
 import { useAction } from '../../app/useAction'
+import { cue } from '../../lib/feedback'
 import { SkillIcon } from '../../components/ui'
 import { HABIT_EDIT_DAYS, toggleHabit } from '../../data/habits'
 import type { Habit } from '../../data/types'
@@ -26,7 +27,10 @@ export function HabitRow({
     addDays(world.today, i - HABIT_EDIT_DAYS + 1),
   )
   const skill = world.skills.find((s) => s.id === habit.skillId)
-  const toggle = (day: string) => void run(() => toggleHabit(habit.id, day))
+  const toggle = (day: string) =>
+    void run(() => toggleHabit(habit.id, day)).then((r) => {
+      if (r?.checked && !r.gained.length) cue('check')
+    })
 
   return (
     <div className="flex items-center gap-3 px-4 py-3">

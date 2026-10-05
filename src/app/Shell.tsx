@@ -14,11 +14,14 @@ import {
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect } from 'react'
 import { Navigate, NavLink, Outlet } from 'react-router'
+import { exitDemo, isDemo } from '../data/demo'
 import { getSettings } from '../data/repositories'
 import { AchievementWatcher, LevelUpOverlay, Toasts } from '../features/celebrate/Celebrations'
 import { QuickLogHost } from '../features/log/QuickLog'
 import { TimerPill } from '../features/timer/Timer'
 import { useUi } from './store'
+import { useReminders } from './useReminders'
+import { useWorld } from './useWorld'
 
 interface NavItem {
   to: string
@@ -58,7 +61,9 @@ function useLogShortcut() {
 export function Shell() {
   const settings = useLiveQuery(getSettings)
   const open = useUi((s) => s.openQuickLog)
+  const world = useWorld()
   useLogShortcut()
+  useReminders(world)
   if (settings && !settings.profile.onboarded) return <Navigate to="/welcome" replace />
 
   return (
@@ -105,6 +110,23 @@ export function Shell() {
       </aside>
 
       <main className="mx-auto w-full max-w-2xl px-4 pt-6 pb-32 md:px-8 md:pt-10 md:pb-12">
+        {isDemo() && (
+          <p className="bg-surface text-muted mb-6 flex items-center justify-between gap-3 rounded-[var(--radius-group)] px-4 py-2.5 text-sm">
+            <span>You’re exploring demo data. Nothing here is saved to your real profile.</span>
+            <button
+              type="button"
+              onClick={() =>
+                void exitDemo().then(() => {
+                  window.location.hash = '#/'
+                  window.location.reload()
+                })
+              }
+              className="text-ink shrink-0 font-semibold underline underline-offset-4"
+            >
+              Leave demo
+            </button>
+          </p>
+        )}
         <Outlet />
       </main>
 

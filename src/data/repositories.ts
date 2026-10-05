@@ -8,6 +8,7 @@ import type {
   Habit,
   HabitCheck,
   JournalNote,
+  Photo,
   PrestigeEvent,
   Purchase,
   Quest,
@@ -29,6 +30,7 @@ export const achievementUnlocks = new Repository<AchievementUnlock>(() => db().a
 export const rewards = new Repository<Reward>(() => db().rewards)
 export const purchases = new Repository<Purchase>(() => db().purchases)
 export const journal = new Repository<JournalNote>(() => db().journal)
+export const photos = new Repository<Photo>(() => db().photos)
 
 export const DEFAULT_SETTINGS: Settings = {
   profile: { name: '', avatar: 'knight', onboarded: false, titleId: null },
@@ -39,6 +41,7 @@ export const DEFAULT_SETTINGS: Settings = {
   units: 'metric',
   weekStartsOn: 1,
   xpOverrides: {},
+  reminders: { daily: false, time: '20:00', streakAtRisk: true },
 }
 
 export async function getSettings(): Promise<Settings> {
@@ -48,6 +51,7 @@ export async function getSettings(): Promise<Settings> {
     ...DEFAULT_SETTINGS,
     ...row.value,
     profile: { ...DEFAULT_SETTINGS.profile, ...row.value.profile },
+    reminders: { ...DEFAULT_SETTINGS.reminders, ...row.value.reminders },
   }
 }
 

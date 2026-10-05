@@ -8,6 +8,7 @@ import type {
   HabitCheck,
   JournalNote,
   MetaRecord,
+  Photo,
   PrestigeEvent,
   Purchase,
   Quest,
@@ -35,6 +36,7 @@ export class LevelUpDb extends Dexie {
   rewards!: Table<Reward, string>
   purchases!: Table<Purchase, string>
   journal!: Table<JournalNote, string>
+  photos!: Table<Photo, string>
 
   constructor(name: string) {
     super(name)
@@ -82,6 +84,7 @@ export class LevelUpDb extends Dexie {
         }
       })
     this.version(5).stores({ journal: 'id, dayKey, updatedAt' })
+    this.version(6).stores({ photos: 'id, entryId, updatedAt' })
   }
 }
 

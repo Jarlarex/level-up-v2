@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import type { ChangeDiff } from '../data/services'
+import { cue } from '../lib/feedback'
 import { TIER_GOLD, levelUpGold, type AchievementDef } from '../engine'
 
 export interface QuickLogPrefill {
@@ -53,6 +54,10 @@ export const useUi = create<UiState>((set, get) => ({
     completedQuests,
     unlockedAchievements,
   }) => {
+    // One sound per change, the biggest moment wins.
+    if (gained.length || characterAfter > characterBefore) cue('level')
+    else if (completedQuests.length) cue('quest')
+    else if (unlockedAchievements.length) cue('achievement')
     for (const q of completedQuests) get().toast(`Quest complete: ${q.title}`, 'xp')
     get().announceAchievements(unlockedAchievements)
     // One overlay per skill showing its highest new level and the gold from every level crossed.

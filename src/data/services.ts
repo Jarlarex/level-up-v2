@@ -11,7 +11,14 @@ import {
   type LevelUpEvent,
 } from '../engine'
 import { db } from './db'
-import { achievementUnlocks, entries, prestiges, questCompletions, skills } from './repositories'
+import {
+  achievementUnlocks,
+  entries,
+  photos,
+  prestiges,
+  questCompletions,
+  skills,
+} from './repositories'
 import { newId, type NewRecord } from './repository'
 import type { Entry, Quest, QuestCompletion, Skill } from './types'
 import { loadWorld, type World } from './world'
@@ -218,8 +225,15 @@ export async function updateEntry(
   return { record, xp: after.progress.entryXp.get(id)?.total ?? 0, ...diff }
 }
 
+/** Deleting an entry takes its photo with it. */
 export async function deleteEntry(id: string, now = Date.now()): Promise<ChangeDiff> {
-  return (await commit(now, () => entries.remove(id, now))).diff
+  return (
+    await commit(now, async () => {
+      const e = await entries.get(id)
+      if (e?.photoId) await photos.remove(e.photoId, now)
+      await entries.remove(id, now)
+    })
+  ).diff
 }
 
 export type SkillDraft = Omit<NewRecord<Skill>, 'sortOrder' | 'archived' | 'milestones' | 'notes'> &

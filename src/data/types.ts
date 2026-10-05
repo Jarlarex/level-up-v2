@@ -89,6 +89,16 @@ export interface Settings {
   units: 'metric' | 'imperial'
   weekStartsOn: 0 | 1
   xpOverrides: Partial<XpConfig>
+  reminders: Reminders
+}
+
+export interface Reminders {
+  /** A daily nudge at a set time if nothing has been logged yet. */
+  daily: boolean
+  /** "HH:MM", local time. */
+  time: string
+  /** An evening warning when the streak would break at midnight. */
+  streakAtRisk: boolean
 }
 
 export interface SettingsRecord {
@@ -179,4 +189,11 @@ export interface Purchase extends BaseRecord {
 export interface JournalNote extends BaseRecord {
   dayKey: DayKey
   text: string
+}
+
+/** An image attached to an entry, stored as a blob on the device. */
+export interface Photo extends BaseRecord {
+  entryId: string
+  blob: Blob
+  mime: string
 }
