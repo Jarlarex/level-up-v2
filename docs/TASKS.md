@@ -114,7 +114,21 @@ No code carried over.
 - [x] Tests: every definition checked generically, Gym/Scripture/prayer maths, habit XP and streaks,
       the migration, backups; e2e for logging Gym and ticking an avoid habit
 
+## Scoreboard, usability, habit times
+
+- [x] Scoreboard rule: Gym is a session summary (day, duration, effort, note) with optional top
+      sets via a searchable picker and +/- steppers; Prayer, Scripture and tracker-heavy skills
+      (Running, Cycling, Swimming, Walking, Strength, Chess, Language, Meditation) trimmed
+- [x] One celebration card per log; Undo toasts instead of every browser confirm; 7-day backfill
+      strip in the habit sheet; skill page tabs (Overview, History, Records)
+- [x] Habit times: notification when allowed, otherwise an in-app check-in; "avoid after" asks the
+      next morning about the night before
+- [x] Manifest shortcuts for Log and Habits; docs/SYNC_PLAN.md (not built, waiting)
+- [x] Early states ("Log twice to see a trend", day-one prompt); ring fill and XP count-up; habit
+      tick animation
+
 ### Known follow-ups
 
 - Phosphor icons ship all six weights per icon and are the biggest remaining chunk of initial JS
 - Reminders need the app open or in the background; reliable closed-app reminders need a push server
+- Sync between devices: proposed in docs/SYNC_PLAN.md, not built

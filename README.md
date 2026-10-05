@@ -13,14 +13,18 @@ This is version 2, a clean rebuild of `../life-app` that uses the original's not
 ## What's in it
 
 - **Skills.** 47 built-in skills, each with its own log fields, stats, charts, records and
-  milestones. Gym has an editable split (Push, Pull, Legs to start), an exercise library, sets of
-  reps × kg, the last session prefilled, PRs and progression charts. Prayer and Scripture track
-  types, settings, books, chapters and whole-Bible coverage. Or build your own from time, an
-  amount, sessions or both. Sub-skills pass half their XP to their parent.
+  milestones. Level Up is the scoreboard, not the tracker: where a dedicated app keeps the detail
+  (a lifting app, Strava, Hallow, a chess site), the log records only that the session happened.
+  Gym is the day of your split, a duration and how hard it was, with optional top sets and PRs.
+  Prayer is the type and duration; Scripture is the book and chapters, with whole-Bible
+  coverage. Or build your own from time, an amount, sessions or both. Sub-skills pass half their
+  XP to their parent. Skill pages have Overview, History and Records tabs.
 - **Quick Log** (`L` anywhere). Built from the skill's definition: the basics first, the rest
   under "More details", filled in from last time, so a basic log is a tap or two. Recent skills
   come first, with repeat-last, backdating up to 7 days, difficulty, note, mood and a photo.
-  Before you save, it shows every bonus that applies.
+  Before you save, it shows every bonus that applies. Afterwards, one card shows everything the
+  log earned (XP counting up, the level ring filling, level-ups, quests and unlocks), and a plain
+  log's card goes by itself.
 - **Focus timer.** Stopwatch or Pomodoro. It stores timestamps, so it keeps time when your phone
   is locked, and stopping it fills in the log.
 - **Quests.** Dailies and weeklies (repeating or one-off), one-off goals with deadlines, and epic
@@ -29,14 +33,18 @@ This is version 2, a clean rebuild of `../life-app` that uses the original's not
 - **Habits.** A daily yes or no, separate from skills. "Do" habits and "avoid" habits (tick the
   days you held), every day or chosen weekdays, an optional before/after time and an optional
   discreet display name. Today's checklist comes first, with streaks, best streak, completion
-  rate, a 16-week heatmap and ticking back over the last 7 days. Ticks earn modest XP with a
-  streak bonus that feeds your character level at half weight.
+  rate, a 16-week heatmap and a tappable "Last 7 days" strip for missed ticks. A habit's time
+  sends a reminder when notifications are allowed, or asks "Held?" next time the app is open.
+  Ticks earn modest XP with a streak bonus that feeds your character level at half weight.
 - **Progression.** 57 achievements (7 hidden, 22 with titles), ranks every ten levels, prestige at
   99, six attributes on a radar and 23 classes, plus a reward shop with refunds.
 - **Insights.** A year heatmap, where your XP came from, top skills, best weekdays, time of day,
   streak history, level-ups, a journal written from your log, a weekly review and a skill tree.
 - **Settings.** Theme (dark by default), motion, sounds, vibration, week start,
   reminders, category names, XP tuning, backup and restore, demo mode, and a guarded delete.
+- **Undo, not "are you sure?".** Deleting, buying, refunding or discarding a timer happens at
+  once, with 5 seconds to undo.
+- **Install shortcuts.** Long-press the installed icon for Log and Habits.
 
 Want a look first? On the welcome screen, tap **Just looking? Explore with demo data**. It builds
 90 days of history in a separate database, so nothing touches your real data, and leaving demo
@@ -113,7 +121,7 @@ src/
   lib/        formatting, sound and haptic cues, image resizing, chart steps
 e2e/          Playwright journeys, offline check and accessibility scan
 docs/         DESIGN.md (direction and research), TASKS.md (build log), SKILL_AUDIT.md
-              (every skill's fields, XP and stats), ADDING_A_SKILL.md
+              (every skill's fields, XP and stats), ADDING_A_SKILL.md, SYNC_PLAN.md (proposed)
 scripts/      icon and grain generators
 ```
 

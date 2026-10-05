@@ -50,8 +50,11 @@ Colour belongs to your skills and to a few meanings that never change. It isn't 
 
 ## Motion
 
-- Springs for things that arrive (sheets, the level-up moment), short ease-out for state changes.
+- Springs for things that arrive (sheets, the moment card), short ease-out for state changes.
   No identical fade-up on everything. Reduced motion is respected.
+- Motion is spent where progress happens and nowhere else: after a log the level ring fills
+  (over the top and round again on a level-up) and the XP counts up; a habit tick pops and its
+  check draws itself in. Everything else stays still.
 
 ## Voice
 
