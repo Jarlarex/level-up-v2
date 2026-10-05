@@ -131,13 +131,13 @@ describe('skills', () => {
 
 describe('settings and databases', () => {
   it('returns defaults and merges updates', async () => {
-    expect((await getSettings()).theme).toBe('system')
+    expect((await getSettings()).theme).toBe('dark')
     await updateSettings({
-      theme: 'dark',
+      theme: 'light',
       profile: { name: 'Ana', avatar: 'mage', onboarded: true },
     })
     expect(await getSettings()).toMatchObject({
-      theme: 'dark',
+      theme: 'light',
       profile: { name: 'Ana' },
       sounds: true,
     })

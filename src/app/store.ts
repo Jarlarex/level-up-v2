@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
-import { levelUpGold, type LevelUpEvent } from '../engine'
+import type { ChangeDiff } from '../data/services'
+import { levelUpGold } from '../engine'
 
 export interface QuickLogPrefill {
   skillId?: string
@@ -24,8 +25,11 @@ interface UiState {
   closeQuickLog: () => void
 
   celebrations: Celebration[]
-  /** Queues skill level-ups (deepest skill first, then its parents) and then the character. */
-  celebrate: (gained: LevelUpEvent[], characterBefore: number, characterAfter: number) => void
+  /**
+   * Queues level-up overlays (deepest skill first, then its parents, then the character) and
+   * toasts any quests the change completed.
+   */
+  celebrateDiff: (diff: ChangeDiff) => void
   dismissCelebration: () => void
 
   toasts: Toast[]
@@ -35,13 +39,14 @@ interface UiState {
 
 let toastSeq = 0
 
-export const useUi = create<UiState>((set) => ({
+export const useUi = create<UiState>((set, get) => ({
   quickLog: null,
   openQuickLog: (prefill = {}) => set({ quickLog: prefill }),
   closeQuickLog: () => set({ quickLog: null }),
 
   celebrations: [],
-  celebrate: (gained, characterBefore, characterAfter) => {
+  celebrateDiff: ({ gained, characterBefore, characterAfter, completedQuests }) => {
+    for (const q of completedQuests) get().toast(`Quest complete: ${q.title}`, 'xp')
     // One overlay per skill showing its highest new level and the gold from every level crossed.
     // Replay emits level-ups child-first, so Map insertion order is skill, then its parents.
     const bySkill = new Map<string, { level: number; gold: number }>()

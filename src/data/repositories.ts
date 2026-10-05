@@ -1,15 +1,30 @@
 import { db } from './db'
 import { Repository } from './repository'
-import type { Category, Entry, PrestigeEvent, Settings, Skill } from './types'
+import type {
+  Category,
+  DailyState,
+  Entry,
+  Habit,
+  HabitCheck,
+  PrestigeEvent,
+  Quest,
+  QuestCompletion,
+  Settings,
+  Skill,
+} from './types'
 
 export const skills = new Repository<Skill>(() => db().skills)
 export const entries = new Repository<Entry>(() => db().entries)
 export const prestiges = new Repository<PrestigeEvent>(() => db().prestiges)
 export const categories = new Repository<Category>(() => db().categories)
+export const quests = new Repository<Quest>(() => db().quests)
+export const questCompletions = new Repository<QuestCompletion>(() => db().questCompletions)
+export const habits = new Repository<Habit>(() => db().habits)
+export const habitChecks = new Repository<HabitCheck>(() => db().habitChecks)
 
 export const DEFAULT_SETTINGS: Settings = {
   profile: { name: '', avatar: 'knight', onboarded: false },
-  theme: 'system',
+  theme: 'dark',
   reducedMotion: 'system',
   sounds: true,
   haptics: true,
@@ -34,4 +49,15 @@ export async function updateSettings(patch: Partial<Settings>): Promise<Settings
     await db().settings.put({ key: 'settings', value: next, updatedAt: Date.now() })
     return next
   })
+}
+
+export async function getDailyState(today: string): Promise<DailyState> {
+  const row = await db().meta.get('daily')
+  return row && row.value.dayKey === today
+    ? row.value
+    : { dayKey: today, variant: 0, dismissed: [] }
+}
+
+export async function setDailyState(value: DailyState): Promise<void> {
+  await db().meta.put({ key: 'daily', value })
 }

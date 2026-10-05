@@ -4,9 +4,11 @@ import { useEffect } from 'react'
 import { createHashRouter, RouterProvider } from 'react-router'
 import { ensureCategories } from '../data/onboarding'
 import { getSettings } from '../data/repositories'
+import { HabitsScreen } from '../features/habits/HabitsScreen'
 import { HomeScreen } from '../features/home/HomeScreen'
 import { Welcome } from '../features/onboarding/Welcome'
 import { NotFound, Placeholder } from '../features/placeholder/Placeholder'
+import { QuestsScreen } from '../features/quests/QuestsScreen'
 import { SkillDetail } from '../features/skills/SkillDetail'
 import { SkillsScreen } from '../features/skills/SkillsScreen'
 import { Shell } from './Shell'
@@ -21,8 +23,8 @@ const router = createHashRouter([
       { index: true, element: <HomeScreen /> },
       { path: 'skills', element: <SkillsScreen /> },
       { path: 'skills/:id', element: <SkillDetail /> },
-      { path: 'quests', element: <Placeholder title="Quests" phase={3} /> },
-      { path: 'habits', element: <Placeholder title="Habits" phase={3} /> },
+      { path: 'quests', element: <QuestsScreen /> },
+      { path: 'habits', element: <HabitsScreen /> },
       { path: 'character', element: <Placeholder title="Character" phase={4} /> },
       { path: 'settings', element: <Placeholder title="Settings" phase={6} /> },
       { path: '*', element: <NotFound /> },

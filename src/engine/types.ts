@@ -31,6 +31,15 @@ export interface EntryFacts {
   difficulty: Difficulty
 }
 
+/** Flat XP paid into a skill by a quest reward or habit check-off. Doesn't count as practice. */
+export interface BonusFacts {
+  id: string
+  skillId: string
+  xp: number
+  createdAt: number
+  dayKey: DayKey
+}
+
 export interface PrestigeFacts {
   id: string
   skillId: string

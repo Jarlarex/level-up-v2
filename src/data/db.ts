@@ -1,5 +1,16 @@
 import Dexie, { type Table } from 'dexie'
-import type { Category, Entry, PrestigeEvent, SettingsRecord, Skill } from './types'
+import type {
+  Category,
+  Entry,
+  Habit,
+  HabitCheck,
+  MetaRecord,
+  PrestigeEvent,
+  Quest,
+  QuestCompletion,
+  SettingsRecord,
+  Skill,
+} from './types'
 
 export const MAIN_DB = 'level-up'
 export const DEMO_DB = 'level-up-demo'
@@ -10,6 +21,11 @@ export class LevelUpDb extends Dexie {
   prestiges!: Table<PrestigeEvent, string>
   categories!: Table<Category, string>
   settings!: Table<SettingsRecord, 'settings'>
+  quests!: Table<Quest, string>
+  questCompletions!: Table<QuestCompletion, string>
+  habits!: Table<Habit, string>
+  habitChecks!: Table<HabitCheck, string>
+  meta!: Table<MetaRecord, MetaRecord['key']>
 
   constructor(name: string) {
     super(name)
@@ -21,6 +37,24 @@ export class LevelUpDb extends Dexie {
       categories: 'id, updatedAt',
       settings: 'key',
     })
+    this.version(2)
+      .stores({
+        quests: 'id, kind, updatedAt',
+        questCompletions: 'id, questId, dayKey, updatedAt',
+        habits: 'id, updatedAt',
+        habitChecks: 'id, habitId, dayKey, updatedAt',
+        meta: 'key',
+      })
+      .upgrade(async (tx) => {
+        // Dark became the default before there was any way to choose a theme, so a stored
+        // "system" was never a choice: move it to the new default.
+        await tx
+          .table<SettingsRecord, string>('settings')
+          .toCollection()
+          .modify((row) => {
+            if (row.value.theme === 'system') row.value.theme = 'dark'
+          })
+      })
   }
 }
 

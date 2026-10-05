@@ -52,7 +52,7 @@ describe('replay', () => {
     expect(p.totalMinutes).toBe(60)
     expect(p.lastActiveDay).toBe('2026-03-02')
     expect(r.levelUps).toEqual([
-      { skillId: 'a', level: 2, cycle: 0, at: b.createdAt, dayKey: '2026-03-02', entryId: b.id },
+      { skillId: 'a', level: 2, cycle: 0, at: b.createdAt, dayKey: '2026-03-02', sourceId: b.id },
     ])
   })
 

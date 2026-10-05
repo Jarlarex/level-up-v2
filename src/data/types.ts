@@ -1,4 +1,14 @@
-import type { AttributeWeights, DayKey, Difficulty, TrackingMode, XpConfig } from '../engine'
+import type {
+  AttributeWeights,
+  DayKey,
+  Difficulty,
+  HabitSchedule,
+  QuestCondition,
+  QuestKind,
+  QuestStep,
+  TrackingMode,
+  XpConfig,
+} from '../engine'
 
 /** Every stored record is sync-ready: UUID, timestamps and a tombstone instead of hard deletes. */
 export interface BaseRecord {
@@ -83,4 +93,60 @@ export interface SettingsRecord {
   key: 'settings'
   value: Settings
   updatedAt: number
+}
+
+export interface Quest extends BaseRecord {
+  title: string
+  notes: string
+  kind: QuestKind
+  repeat: boolean
+  /** Day the quest was created. */
+  startDay: DayKey
+  deadline: DayKey | null
+  condition: QuestCondition
+  steps: QuestStep[]
+  skillIds: string[]
+  xpReward: number
+  goldReward: number
+  /** Suggested dailies remember which skill they were suggested for. */
+  source: { type: 'user' } | { type: 'suggested'; skillId: string }
+  archived: boolean
+}
+
+/** Permanent once earned; only a manual tick can be undone (soft delete). */
+export interface QuestCompletion extends BaseRecord {
+  questId: string
+  period: string
+  stepId: string | null
+  dayKey: DayKey
+}
+
+export interface Habit extends BaseRecord {
+  title: string
+  icon: string
+  color: string
+  schedule: HabitSchedule
+  skillId: string | null
+  /** XP paid into the linked skill per check-off. */
+  xp: number
+  startDay: DayKey
+  archived: boolean
+  sortOrder: number
+}
+
+export interface HabitCheck extends BaseRecord {
+  habitId: string
+  dayKey: DayKey
+}
+
+/** Today's suggested-dailies state: which reroll variant is showing and what was dismissed. */
+export interface DailyState {
+  dayKey: DayKey
+  variant: number
+  dismissed: string[]
+}
+
+export interface MetaRecord {
+  key: 'daily'
+  value: DailyState
 }

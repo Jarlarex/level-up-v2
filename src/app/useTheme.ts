@@ -1,8 +1,8 @@
 import { useEffect } from 'react'
 import type { ThemePreference } from '../data/types'
 
-/** Applies the theme to <html data-theme>, following the OS when set to "system". */
-export function useTheme(pref: ThemePreference = 'system') {
+/** Applies the theme to <html data-theme>. Dark by default; "system" follows the OS. */
+export function useTheme(pref: ThemePreference = 'dark') {
   useEffect(() => {
     const media = window.matchMedia('(prefers-color-scheme: dark)')
     const apply = () => {

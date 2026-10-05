@@ -2,7 +2,7 @@
 @import '@fontsource-variable/inter';
 @import '@fontsource-variable/space-grotesk';
 
-/* Theme follows the OS unless the user picks one (html[data-theme]). */
+/* Dark by default (set on <html> in index.html so there's no flash); users can pick light or system. */
 @custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
 
 @theme {

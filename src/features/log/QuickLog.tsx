@@ -90,7 +90,7 @@ function QuickLogForm({
   editing?: Entry
 }) {
   const close = useUi((s) => s.closeQuickLog)
-  const celebrate = useUi((s) => s.celebrate)
+  const celebrateDiff = useUi((s) => s.celebrateDiff)
   const toast = useUi((s) => s.toast)
 
   const skills = useMemo(() => recentSkills(world), [world])
@@ -156,8 +156,8 @@ function QuickLogForm({
     setDayKey(world.today)
   }
 
-  const finish = (result: ChangeDiff & { xp: number }) => {
-    celebrate(result.gained, result.characterBefore, result.characterAfter)
+  const finish = (result: ChangeDiff) => {
+    celebrateDiff(result)
     if (result.lost.length) toast(`${skill.name} dropped back a level after this change.`, 'warn')
     close()
   }
@@ -180,7 +180,7 @@ function QuickLogForm({
   const remove = async () => {
     if (!editing || !window.confirm('Delete this entry? XP and levels will be recalculated.'))
       return
-    finish({ ...(await deleteEntry(editing.id)), xp: 0 })
+    finish(await deleteEntry(editing.id))
     toast('Entry deleted')
   }
 

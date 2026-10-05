@@ -1,0 +1,130 @@
+import { Check, Clock, Coins, Repeat, Sparkles } from 'lucide-react'
+import { useAction } from '../../app/useAction'
+import { XpBar } from '../../components/ui'
+import { completeQuest, daysLeft, uncompleteQuest } from '../../data/quests'
+import type { Quest } from '../../data/types'
+import type { World } from '../../data/world'
+
+const KIND_LABEL: Record<Quest['kind'], string> = {
+  daily: 'Daily',
+  weekly: 'Weekly',
+  once: 'One-off',
+  epic: 'Epic',
+}
+
+function deadlineText(days: number | null): string | null {
+  if (days === null) return null
+  if (days < 0) return 'Expired'
+  if (days === 0) return 'Due today'
+  if (days === 1) return 'Due tomorrow'
+  return `${days} days left`
+}
+
+export function QuestCard({
+  world,
+  quest,
+  onOpen,
+}: {
+  world: World
+  quest: Quest
+  onOpen?: (q: Quest) => void
+}) {
+  const run = useAction()
+  const state = world.questStates.get(quest.id)!
+  const done = state.status === 'done'
+  const step = quest.kind === 'epic' ? quest.steps[state.stepIndex] : undefined
+  const manual = (step ? step.condition : quest.condition).type === 'manual'
+  const canToggle = state.status === 'active' && manual && !(done && quest.kind === 'epic')
+  const canUndo = done && quest.kind !== 'epic' && quest.condition.type === 'manual'
+  const due =
+    quest.kind === 'once' || quest.kind === 'epic'
+      ? deadlineText(daysLeft(quest.deadline, world.today))
+      : null
+  const unit = (() => {
+    const c = step ? step.condition : quest.condition
+    if (c.type === 'minutes') return 'min'
+    if (c.type === 'sessions') return c.target === 1 ? 'session' : 'sessions'
+    if (c.type === 'amount') return world.skills.find((s) => s.id === c.skillId)?.unit ?? ''
+    return ''
+  })()
+
+  const toggle = () => {
+    if (done && canUndo) void run(() => uncompleteQuest(quest.id))
+    else if (canToggle) void run(() => completeQuest(quest.id))
+  }
+
+  return (
+    <div
+      className={`bg-surface border-line flex items-start gap-3 rounded-xl border p-3 ${done ? 'opacity-70' : ''} ${state.status === 'expired' ? 'opacity-50' : ''}`}
+    >
+      {manual || done ? (
+        <button
+          type="button"
+          role="checkbox"
+          aria-checked={done}
+          aria-label={done ? `Mark ${quest.title} as not done` : `Complete ${quest.title}`}
+          disabled={!(canToggle || canUndo)}
+          onClick={toggle}
+          className={`mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-md border-2 transition-colors ${done ? 'bg-xp border-xp text-bg' : 'border-faint hover:border-accent'} disabled:cursor-default`}
+        >
+          {done && <Check aria-hidden className="size-4" strokeWidth={3} />}
+        </button>
+      ) : (
+        <span
+          aria-hidden
+          className="text-accent mt-0.5 flex size-6 shrink-0 items-center justify-center"
+        >
+          <Sparkles className="size-4" />
+        </span>
+      )}
+
+      <button
+        type="button"
+        onClick={() => onOpen?.(quest)}
+        disabled={!onOpen}
+        className="min-w-0 flex-1 text-left disabled:cursor-default"
+      >
+        <p className={`font-medium ${done ? 'line-through decoration-2' : ''}`}>{quest.title}</p>
+        {step && !done && (
+          <p className="text-muted text-sm">
+            Step {state.stepIndex + 1} of {quest.steps.length}: {step.title}
+          </p>
+        )}
+        <p className="text-faint mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs">
+          <span>{KIND_LABEL[quest.kind]}</span>
+          {quest.repeat && (quest.kind === 'daily' || quest.kind === 'weekly') && (
+            <span className="flex items-center gap-1">
+              <Repeat aria-hidden className="size-3" /> Repeats
+            </span>
+          )}
+          {due && (
+            <span className={`flex items-center gap-1 ${due === 'Due today' ? 'text-flame' : ''}`}>
+              <Clock aria-hidden className="size-3" /> {due}
+            </span>
+          )}
+          {quest.xpReward > 0 && quest.skillIds.length > 0 && (
+            <span className="text-xp">+{quest.xpReward} XP</span>
+          )}
+          {quest.goldReward > 0 && (
+            <span className="text-gold flex items-center gap-1">
+              <Coins aria-hidden className="size-3" /> {quest.goldReward}
+            </span>
+          )}
+        </p>
+        {state.progress && !done && state.status === 'active' && (
+          <div className="mt-2 flex items-center gap-2">
+            <XpBar
+              progress={state.progress.current / state.progress.target}
+              label={`${quest.title} progress`}
+              tone="accent"
+              className="h-1.5 flex-1"
+            />
+            <span className="text-muted text-xs tabular-nums">
+              {Math.round(state.progress.current * 10) / 10}/{state.progress.target} {unit}
+            </span>
+          </div>
+        )}
+      </button>
+    </div>
+  )
+}

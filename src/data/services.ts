@@ -1,14 +1,15 @@
 import {
   MAX_LEVEL,
+  dueCompletions,
   localDayKey,
   validateEntry,
   type DayKey,
   type EntryProblem,
   type LevelUpEvent,
 } from '../engine'
-import { entries, prestiges, skills } from './repositories'
-import type { NewRecord } from './repository'
-import type { Entry, Skill } from './types'
+import { entries, prestiges, questCompletions, skills } from './repositories'
+import { newId, type NewRecord } from './repository'
+import type { Entry, Quest, QuestCompletion, Skill } from './types'
 import { loadWorld, type World } from './world'
 
 const levelKey = (l: LevelUpEvent) => `${l.skillId}|${l.cycle}|${l.level}`
@@ -20,16 +21,66 @@ export interface ChangeDiff {
   lost: LevelUpEvent[]
   characterBefore: number
   characterAfter: number
+  /** Quests that automatic conditions completed as a result of this change. */
+  completedQuests: Quest[]
 }
 
-function diff(before: World, after: World): ChangeDiff {
+/**
+ * Stores completions that automatic quest conditions have earned. They're stamped just after the
+ * change that earned them, so the next epic step only counts entries logged after this one.
+ */
+export async function syncQuests(now = Date.now()): Promise<QuestCompletion[]> {
+  const today = localDayKey(now)
+  const w = await loadWorld(today)
+  const due = dueCompletions(
+    w.quests.filter((q) => !q.archived),
+    w.completions,
+    w.entries,
+    w.parents,
+    today,
+    w.settings.weekStartsOn,
+    now + 1,
+    newId,
+  )
+  const stored: QuestCompletion[] = []
+  for (const c of due) {
+    stored.push(
+      await questCompletions.create(
+        { id: c.id, questId: c.questId, period: c.period, stepId: c.stepId, dayKey: c.dayKey },
+        c.createdAt,
+      ),
+    )
+  }
+  return stored
+}
+
+/**
+ * Every change goes through here: run it, store any quest completions it earned, then compare
+ * the world before and after so the UI can celebrate (or warn about) what changed.
+ */
+export async function commit<T>(
+  now: number,
+  change: (before: World) => Promise<T>,
+): Promise<{ result: T; after: World; diff: ChangeDiff }> {
+  const today = localDayKey(now)
+  const before = await loadWorld(today)
+  const result = await change(before)
+  const completed = await syncQuests(now)
+  const after = await loadWorld(today)
+
   const was = new Set(before.progress.levelUps.map(levelKey))
-  const now = new Set(after.progress.levelUps.map(levelKey))
+  const isNow = new Set(after.progress.levelUps.map(levelKey))
+  const finished = new Set(completed.filter((c) => c.stepId === null).map((c) => c.questId))
   return {
-    gained: after.progress.levelUps.filter((l) => !was.has(levelKey(l))),
-    lost: before.progress.levelUps.filter((l) => !now.has(levelKey(l))),
-    characterBefore: before.character.level,
-    characterAfter: after.character.level,
+    result,
+    after,
+    diff: {
+      gained: after.progress.levelUps.filter((l) => !was.has(levelKey(l))),
+      lost: before.progress.levelUps.filter((l) => !isNow.has(levelKey(l))),
+      characterBefore: before.character.level,
+      characterAfter: after.character.level,
+      completedQuests: after.quests.filter((q) => finished.has(q.id)),
+    },
   }
 }
 
@@ -86,20 +137,24 @@ export async function logEntry(draft: LogDraft, now = Date.now()): Promise<Chang
   if (!skill) throw new Error('Skill not found')
   const today = localDayKey(now)
   const dayKey = draft.dayKey ?? today
-  const before = await loadWorld(today)
-  check(skill, draft, dayKey, today, before)
 
-  const data = stripUndefined({
-    skillId: skill.id,
-    dayKey,
-    loggedDayKey: today,
-    hour: draft.hour ?? new Date(now).getHours(),
-    difficulty: draft.difficulty ?? skill.difficulty,
-    ...optionalFields(draft),
-  }) satisfies NewRecord<Entry>
-  const record = await entries.create(data, now)
-  const after = await loadWorld(today)
-  return { record, xp: after.progress.entryXp.get(record.id)?.total ?? 0, ...diff(before, after) }
+  const {
+    result: record,
+    after,
+    diff,
+  } = await commit(now, async (before) => {
+    check(skill, draft, dayKey, today, before)
+    const data = stripUndefined({
+      skillId: skill.id,
+      dayKey,
+      loggedDayKey: today,
+      hour: draft.hour ?? new Date(now).getHours(),
+      difficulty: draft.difficulty ?? skill.difficulty,
+      ...optionalFields(draft),
+    }) satisfies NewRecord<Entry>
+    return entries.create(data, now)
+  })
+  return { record, xp: after.progress.entryXp.get(record.id)?.total ?? 0, ...diff }
 }
 
 /**
@@ -115,29 +170,31 @@ export async function updateEntry(
   if (!existing) throw new Error('Entry not found')
   const skill = await skills.get(existing.skillId)
   if (!skill) throw new Error('Skill not found')
-  const today = localDayKey(now)
   const dayKey = draft.dayKey ?? existing.dayKey
-  const before = await loadWorld(today)
-  check(skill, { ...draft, skillId: skill.id }, dayKey, existing.loggedDayKey, before)
 
-  // optionalFields sets all four optional keys, so cleared ones are dropped rather than kept.
-  const next: Entry = stripUndefined({
-    ...existing,
-    dayKey,
-    hour: draft.hour ?? existing.hour,
-    difficulty: draft.difficulty ?? existing.difficulty,
-    ...optionalFields(draft),
-    updatedAt: now,
+  const {
+    result: record,
+    after,
+    diff,
+  } = await commit(now, async (before) => {
+    check(skill, { ...draft, skillId: skill.id }, dayKey, existing.loggedDayKey, before)
+    // optionalFields sets all four optional keys, so cleared ones are dropped rather than kept.
+    const next: Entry = stripUndefined({
+      ...existing,
+      dayKey,
+      hour: draft.hour ?? existing.hour,
+      difficulty: draft.difficulty ?? existing.difficulty,
+      ...optionalFields(draft),
+      updatedAt: now,
+    })
+    await entries.replace(next)
+    return next
   })
-  await entries.replace(next)
-  const after = await loadWorld(today)
-  return { record: next, xp: after.progress.entryXp.get(id)?.total ?? 0, ...diff(before, after) }
+  return { record, xp: after.progress.entryXp.get(id)?.total ?? 0, ...diff }
 }
 
 export async function deleteEntry(id: string, now = Date.now()): Promise<ChangeDiff> {
-  const before = await loadWorld(localDayKey(now))
-  await entries.remove(id, now)
-  return diff(before, await loadWorld(localDayKey(now)))
+  return (await commit(now, () => entries.remove(id, now))).diff
 }
 
 export type SkillDraft = Omit<NewRecord<Skill>, 'sortOrder' | 'archived' | 'milestones' | 'notes'> &

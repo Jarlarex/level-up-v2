@@ -29,6 +29,17 @@ No code carried over.
 - [ ] Photos on entries (deferred: needs blob storage and backup support, do with Phase 6 backup)
 - [ ] Code-split the bundle (200 KB gzip now; Phase 6)
 ## Phase 3: Quests, habits, dashboard
+- [x] Dark theme is the default (set in index.html to avoid a flash); DB v2 migration moves stored "system" to dark
+- [x] Engine: quest periods (repeating/non-repeating daily and weekly, one-off and epic deadlines), progress
+      counting sub-skills and only entries logged after the quest/step started, epic steps in order, due
+      completions, reward split; habit schedules (every day, weekdays, X a week) and streaks; seeded suggested
+      dailies weighted to neglected skills; replay takes bonus XP (quests, habits) that doesn't count as practice
+- [x] Data: DB v2 tables, commit pipeline (change → store earned completions → diff), quest/habit services,
+      completions permanent (deleting a quest keeps its rewards), global streak counts habits and quests
+- [x] Quest board with tabs, suggested dailies (accept, reroll once, dismiss), editor incl. epic step builder
+- [x] Habits screen: check today, toggle the last 7 days, streaks, 12-week heatmap, optional skill XP
+- [x] Dashboard: character card with freezes and 14-day XP sparkline, today's quests and habits, close to
+      levelling, recently levelled
 ## Phase 4: Progression (achievements, titles, shop, classes, prestige UI)
 ## Phase 5: Insights
 ## Phase 6: Polish and ship (PWA, notifications, settings, backup, a11y, perf)
