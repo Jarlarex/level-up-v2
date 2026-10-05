@@ -12,7 +12,7 @@ import { formatDay } from '../../lib/format'
 import { HabitRow } from '../habits/HabitRow'
 import { QuestCard } from '../quests/QuestCard'
 import { SuggestedDailies } from '../quests/SuggestedDailies'
-import { SkillRow } from '../skills/SkillsScreen'
+import { SkillRow } from '../skills/SkillRow'
 
 export function HomeScreen() {
   const world = useWorld()

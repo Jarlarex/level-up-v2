@@ -31,7 +31,7 @@ import { MAX_LEVEL, RANKS, addDays, dayRange, nextRank, rankForLevel } from '../
 import { formatDay, formatHours } from '../../lib/format'
 import { NotFound } from '../placeholder/Placeholder'
 import { StartTimerSheet } from '../timer/Timer'
-import { SkillRow } from './SkillsScreen'
+import { SkillRow } from './SkillRow'
 import { SkillEditor } from './SkillEditor'
 
 export function SkillDetail() {

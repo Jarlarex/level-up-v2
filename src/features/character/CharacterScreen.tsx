@@ -20,7 +20,7 @@ import type { World } from '../../data/world'
 import { ATTRIBUTES } from '../../engine'
 import { formatHours } from '../../lib/format'
 import { ATTRIBUTE_LABELS } from '../../content/attributes'
-import { SkillRow } from '../skills/SkillsScreen'
+import { SkillRow } from '../skills/SkillRow'
 
 export function CharacterScreen() {
   const world = useWorld()
