@@ -76,6 +76,8 @@ export interface Profile {
   name: string
   avatar: string
   onboarded: boolean
+  /** Id of the unlocked achievement whose title is equipped, if any. */
+  titleId?: string | null
 }
 
 export interface Settings {
@@ -149,4 +151,26 @@ export interface DailyState {
 export interface MetaRecord {
   key: 'daily'
   value: DailyState
+}
+
+/** Unlocks are sticky: once earned, deleting history never revokes them. */
+export interface AchievementUnlock extends BaseRecord {
+  achievementId: string
+}
+
+export interface Reward extends BaseRecord {
+  title: string
+  icon: string
+  price: number
+  notes: string
+  archived: boolean
+}
+
+/** Title and price are snapshotted, so editing or deleting a reward doesn't rewrite history. */
+export interface Purchase extends BaseRecord {
+  rewardId: string
+  title: string
+  price: number
+  dayKey: DayKey
+  refundedAt: number | null
 }

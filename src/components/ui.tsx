@@ -244,7 +244,7 @@ export function SkillIcon({
     <span
       aria-hidden
       className={`flex shrink-0 items-center justify-center ${box}`}
-      style={{ backgroundColor: `${color}26`, color }}
+      style={{ backgroundColor: `color-mix(in srgb, ${color} 15%, transparent)`, color }}
     >
       {createElement(iconFor(icon), { className: glyph })}
     </span>

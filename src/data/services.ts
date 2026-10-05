@@ -1,5 +1,8 @@
+import { ACHIEVEMENTS } from '../content/achievements'
 import {
   MAX_LEVEL,
+  newlyUnlocked,
+  type AchievementDef,
   dueCompletions,
   localDayKey,
   validateEntry,
@@ -7,7 +10,8 @@ import {
   type EntryProblem,
   type LevelUpEvent,
 } from '../engine'
-import { entries, prestiges, questCompletions, skills } from './repositories'
+import { db } from './db'
+import { achievementUnlocks, entries, prestiges, questCompletions, skills } from './repositories'
 import { newId, type NewRecord } from './repository'
 import type { Entry, Quest, QuestCompletion, Skill } from './types'
 import { loadWorld, type World } from './world'
@@ -23,6 +27,8 @@ export interface ChangeDiff {
   characterAfter: number
   /** Quests that automatic conditions completed as a result of this change. */
   completedQuests: Quest[]
+  /** Achievements this change unlocked. */
+  unlockedAchievements: AchievementDef[]
 }
 
 /**
@@ -55,6 +61,23 @@ export async function syncQuests(now = Date.now()): Promise<QuestCompletion[]> {
 }
 
 /**
+ * Stores achievements whose rules are now met and returns only the ones this call stored, so two
+ * callers racing each other never both announce the same unlock. Unlocks are sticky: nothing
+ * removes them. Achievement gold isn't counted in goldEarned, so one pass is enough.
+ */
+export async function syncAchievements(now = Date.now()): Promise<AchievementDef[]> {
+  const w = await loadWorld(localDayKey(now))
+  const fresh = newlyUnlocked(ACHIEVEMENTS, w.achievementStats, new Set(w.unlocked.keys()))
+  if (!fresh.length) return []
+  return db().transaction('rw', db().achievementUnlocks, async () => {
+    const stored = new Set((await achievementUnlocks.all()).map((u) => u.achievementId))
+    const added = fresh.filter((a) => !stored.has(a.id))
+    for (const a of added) await achievementUnlocks.create({ achievementId: a.id }, now + 2)
+    return added
+  })
+}
+
+/**
  * Every change goes through here: run it, store any quest completions it earned, then compare
  * the world before and after so the UI can celebrate (or warn about) what changed.
  */
@@ -66,6 +89,7 @@ export async function commit<T>(
   const before = await loadWorld(today)
   const result = await change(before)
   const completed = await syncQuests(now)
+  const unlockedAchievements = await syncAchievements(now)
   const after = await loadWorld(today)
 
   const was = new Set(before.progress.levelUps.map(levelKey))
@@ -80,6 +104,7 @@ export async function commit<T>(
       characterBefore: before.character.level,
       characterAfter: after.character.level,
       completedQuests: after.quests.filter((q) => finished.has(q.id)),
+      unlockedAchievements,
     },
   }
 }
@@ -246,9 +271,12 @@ export async function deleteSkill(id: string, now = Date.now()) {
   await skills.remove(id, now)
 }
 
-export async function prestigeSkill(skillId: string, now = Date.now()) {
-  const world = await loadWorld(localDayKey(now))
-  const p = world.progress.skills.get(skillId)
-  if (!p || p.level.level < MAX_LEVEL) throw new Error('Only a level 99 skill can prestige')
-  return prestiges.create({ skillId }, now)
+export async function prestigeSkill(skillId: string, now = Date.now()): Promise<ChangeDiff> {
+  return (
+    await commit(now, async (before) => {
+      const p = before.progress.skills.get(skillId)
+      if (!p || p.level.level < MAX_LEVEL) throw new Error('Only a level 99 skill can prestige')
+      await prestiges.create({ skillId }, now)
+    })
+  ).diff
 }

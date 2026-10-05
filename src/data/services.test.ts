@@ -55,7 +55,7 @@ describe('logging', () => {
     const w = await loadWorld(TODAY)
     expect(w.progress.skills.get(s.id)!.level.level).toBe(2)
     expect(w.character.level).toBe(4)
-    expect(w.gold.balance).toBe(10)
+    expect(w.gold).toMatchObject({ fromLevels: 10, fromAchievements: 25, balance: 35 })
     expect(w.streak).toMatchObject({ current: 1, atRisk: false })
     expect(w.attributes.creativity).toBeGreaterThan(1)
   })
@@ -189,7 +189,12 @@ describe('onboarding and preview', () => {
       xpPerUnit: 32,
       categoryId: categoryId('fitness'),
     })
-    expect((await getSettings()).profile).toEqual({ name: 'Sam', avatar: 'owl', onboarded: true })
+    expect((await getSettings()).profile).toEqual({
+      name: 'Sam',
+      avatar: 'owl',
+      onboarded: true,
+      titleId: null,
+    })
     expect(await ensureCategories()).toHaveLength(7)
   })
 

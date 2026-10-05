@@ -40,6 +40,17 @@ No code carried over.
 - [x] Habits screen: check today, toggle the last 7 days, streaks, 12-week heatmap, optional skill XP
 - [x] Dashboard: character card with freezes and 14-day XP sparkline, today's quests and habits, close to
       levelling, recently levelled
-## Phase 4: Progression (achievements, titles, shop, classes, prestige UI)
+## Phase 4: Progression
+- [x] Engine: achievement progress/unlock/gold by tier (rules are data: metric + target), class derivation
+      (15 pairs, 6 single-attribute, Polymath, Adventurer = 23)
+- [x] 57 achievements (7 hidden, 22 grant titles); derived stats incl. early/late/brutal entries, personal bests,
+      comebacks, best day, longest session
+- [x] DB v3: unlocks (sticky), rewards, purchases (snapshotted title/price, refunds); gold = levels + quests +
+      achievements − spent
+- [x] Commit pipeline syncs achievements; a watcher catches unlocks from changes outside it; race-safe storage
+- [x] Character sheet: radar (scaled to strongest attribute), class, equippable title, showcase, lifetime stats,
+      profile editing
+- [x] Achievements gallery (unlocked/locked/hidden, progress, hidden sorted last); reward shop with ideas,
+      buy/refund/history; prestige confirmation sheet
 ## Phase 5: Insights
 ## Phase 6: Polish and ship (PWA, notifications, settings, backup, a11y, perf)

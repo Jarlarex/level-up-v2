@@ -2,8 +2,9 @@ import { ArrowLeft, Check, Pencil, Plus, Star, Timer, Trash2, X } from 'lucide-r
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { useUi } from '../../app/store'
+import { useAction } from '../../app/useAction'
 import { useWorld } from '../../app/useWorld'
-import { Button, EmptyState, SkillIcon, TextInput, XpBar } from '../../components/ui'
+import { Button, EmptyState, Sheet, SkillIcon, TextInput, XpBar } from '../../components/ui'
 import { skills as skillRepo } from '../../data/repositories'
 import { deleteSkill, prestigeSkill } from '../../data/services'
 import type { Skill } from '../../data/types'
@@ -23,6 +24,7 @@ export function SkillDetail() {
   const toast = useUi((s) => s.toast)
   const [editing, setEditing] = useState(false)
   const [timer, setTimer] = useState(false)
+  const [prestiging, setPrestiging] = useState(false)
 
   if (!world) return null
   const skill = world.skills.find((s) => s.id === id)
@@ -43,17 +45,6 @@ export function SkillDetail() {
     await deleteSkill(skill.id)
     toast(`${skill.name} deleted`)
     navigate('/skills')
-  }
-
-  const prestige = async () => {
-    if (
-      !window.confirm(
-        `Prestige ${skill.name}? It goes back to level 1 with a star and +10% XP for good.`,
-      )
-    )
-      return
-    await prestigeSkill(skill.id)
-    toast(`${skill.name} earned a prestige star`)
   }
 
   return (
@@ -118,7 +109,7 @@ export function SkillDetail() {
           </Button>
         </div>
         {p.level.level >= MAX_LEVEL && (
-          <Button className="mt-3 w-full" variant="primary" onClick={() => void prestige()}>
+          <Button className="mt-3 w-full" variant="primary" onClick={() => setPrestiging(true)}>
             <Star aria-hidden className="size-4" /> Prestige
           </Button>
         )}
@@ -210,6 +201,13 @@ export function SkillDetail() {
 
       <SkillEditor world={world} skill={skill} open={editing} onClose={() => setEditing(false)} />
       <StartTimerSheet skillId={skill.id} open={timer} onClose={() => setTimer(false)} />
+      <PrestigeSheet
+        skill={skill}
+        stars={p.prestige}
+        bonus={world.config.prestigeBonusPerStar}
+        open={prestiging}
+        onClose={() => setPrestiging(false)}
+      />
     </div>
   )
 }
@@ -383,5 +381,60 @@ function Notes({ skill }: { skill: Skill }) {
         className="bg-surface border-line placeholder:text-faint w-full rounded-xl border p-3 text-base sm:text-sm"
       />
     </section>
+  )
+}
+
+function PrestigeSheet({
+  skill,
+  stars,
+  bonus,
+  open,
+  onClose,
+}: {
+  skill: Skill
+  stars: number
+  bonus: number
+  open: boolean
+  onClose: () => void
+}) {
+  const run = useAction()
+  const toast = useUi((s) => s.toast)
+  const next = stars + 1
+  const confirm = async () => {
+    const diff = await run(() => prestigeSkill(skill.id))
+    if (diff) toast(`${skill.name} earned prestige star ${next}`, 'gold')
+    onClose()
+  }
+  return (
+    <Sheet
+      open={open}
+      onClose={onClose}
+      title={`Prestige ${skill.name}`}
+      footer={
+        <>
+          <Button onClick={onClose}>Not yet</Button>
+          <Button variant="primary" className="flex-1" onClick={() => void confirm()}>
+            <Star aria-hidden className="size-4" /> Prestige
+          </Button>
+        </>
+      }
+    >
+      <div className="flex flex-col items-center gap-4 text-center">
+        <p className="text-gold flex gap-1" aria-hidden>
+          {Array.from({ length: next }, (_, i) => (
+            <Star key={i} className="size-6 fill-current" />
+          ))}
+        </p>
+        <p>
+          You reached level 99. Start again from level 1 with prestige star {next} and a permanent{' '}
+          <strong>+{Math.round(next * bonus * 100)}% XP</strong> on every {skill.name} entry.
+        </p>
+        <ul className="text-muted list-disc pl-5 text-left text-sm">
+          <li>Your total XP, history and personal bests are kept.</li>
+          <li>Your character level never goes down: each star counts as a full 98 levels.</li>
+          <li>You can level all the way to 99 again and keep going.</li>
+        </ul>
+      </div>
+    </Sheet>
   )
 }

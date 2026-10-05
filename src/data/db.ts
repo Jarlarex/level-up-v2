@@ -1,13 +1,16 @@
 import Dexie, { type Table } from 'dexie'
 import type {
+  AchievementUnlock,
   Category,
   Entry,
   Habit,
   HabitCheck,
   MetaRecord,
   PrestigeEvent,
+  Purchase,
   Quest,
   QuestCompletion,
+  Reward,
   SettingsRecord,
   Skill,
 } from './types'
@@ -26,6 +29,9 @@ export class LevelUpDb extends Dexie {
   habits!: Table<Habit, string>
   habitChecks!: Table<HabitCheck, string>
   meta!: Table<MetaRecord, MetaRecord['key']>
+  achievementUnlocks!: Table<AchievementUnlock, string>
+  rewards!: Table<Reward, string>
+  purchases!: Table<Purchase, string>
 
   constructor(name: string) {
     super(name)
@@ -55,6 +61,11 @@ export class LevelUpDb extends Dexie {
             if (row.value.theme === 'system') row.value.theme = 'dark'
           })
       })
+    this.version(3).stores({
+      achievementUnlocks: 'id, achievementId, updatedAt',
+      rewards: 'id, updatedAt',
+      purchases: 'id, rewardId, updatedAt',
+    })
   }
 }
 

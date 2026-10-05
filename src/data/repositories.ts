@@ -1,14 +1,17 @@
 import { db } from './db'
 import { Repository } from './repository'
 import type {
+  AchievementUnlock,
   Category,
   DailyState,
   Entry,
   Habit,
   HabitCheck,
   PrestigeEvent,
+  Purchase,
   Quest,
   QuestCompletion,
+  Reward,
   Settings,
   Skill,
 } from './types'
@@ -21,9 +24,12 @@ export const quests = new Repository<Quest>(() => db().quests)
 export const questCompletions = new Repository<QuestCompletion>(() => db().questCompletions)
 export const habits = new Repository<Habit>(() => db().habits)
 export const habitChecks = new Repository<HabitCheck>(() => db().habitChecks)
+export const achievementUnlocks = new Repository<AchievementUnlock>(() => db().achievementUnlocks)
+export const rewards = new Repository<Reward>(() => db().rewards)
+export const purchases = new Repository<Purchase>(() => db().purchases)
 
 export const DEFAULT_SETTINGS: Settings = {
-  profile: { name: '', avatar: 'knight', onboarded: false },
+  profile: { name: '', avatar: 'knight', onboarded: false, titleId: null },
   theme: 'dark',
   reducedMotion: 'system',
   sounds: true,

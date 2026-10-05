@@ -1,5 +1,7 @@
+export * from './achievements'
 export * from './attributes'
 export * from './character'
+export * from './classes'
 export * from './config'
 export * from './dates'
 export * from './gold'

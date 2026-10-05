@@ -87,16 +87,16 @@ describe('quests', () => {
   it('ticks and unticks manual quests, and keeps rewards when the quest is deleted', async () => {
     const q = await createQuest(questDraft(), at(10, 9))
     await completeQuest(q.id, at(10, 10))
-    expect((await loadWorld(TODAY)).gold.balance).toBe(15)
+    expect((await loadWorld(TODAY)).gold.fromQuests).toBe(15)
     await expect(completeQuest(q.id, at(10, 11))).rejects.toThrow('can’t be completed')
     await uncompleteQuest(q.id, at(10, 12))
-    expect((await loadWorld(TODAY)).gold.balance).toBe(0)
+    expect((await loadWorld(TODAY)).gold.fromQuests).toBe(0)
 
     await completeQuest(q.id, at(10, 13))
     await deleteQuest(q.id, at(10, 14))
     const w = await loadWorld(TODAY)
     expect(w.quests).toEqual([])
-    expect(w.gold.balance).toBe(15)
+    expect(w.gold.fromQuests).toBe(15)
   })
 
   it('refuses to tick automatic quests by hand', async () => {

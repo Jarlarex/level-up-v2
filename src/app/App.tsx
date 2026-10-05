@@ -4,12 +4,15 @@ import { useEffect } from 'react'
 import { createHashRouter, RouterProvider } from 'react-router'
 import { ensureCategories } from '../data/onboarding'
 import { getSettings } from '../data/repositories'
+import { AchievementsScreen } from '../features/character/AchievementsScreen'
+import { CharacterScreen } from '../features/character/CharacterScreen'
 import { HabitsScreen } from '../features/habits/HabitsScreen'
 import { HomeScreen } from '../features/home/HomeScreen'
 import { Welcome } from '../features/onboarding/Welcome'
 import { NotFound, Placeholder } from '../features/placeholder/Placeholder'
 import { QuestsScreen } from '../features/quests/QuestsScreen'
 import { SkillDetail } from '../features/skills/SkillDetail'
+import { ShopScreen } from '../features/shop/ShopScreen'
 import { SkillsScreen } from '../features/skills/SkillsScreen'
 import { Shell } from './Shell'
 import { useTheme } from './useTheme'
@@ -25,7 +28,9 @@ const router = createHashRouter([
       { path: 'skills/:id', element: <SkillDetail /> },
       { path: 'quests', element: <QuestsScreen /> },
       { path: 'habits', element: <HabitsScreen /> },
-      { path: 'character', element: <Placeholder title="Character" phase={4} /> },
+      { path: 'character', element: <CharacterScreen /> },
+      { path: 'achievements', element: <AchievementsScreen /> },
+      { path: 'shop', element: <ShopScreen /> },
       { path: 'settings', element: <Placeholder title="Settings" phase={6} /> },
       { path: '*', element: <NotFound /> },
     ],

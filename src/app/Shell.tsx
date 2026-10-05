@@ -7,12 +7,14 @@ import {
   Settings,
   Shield,
   Sparkles,
+  Store,
+  Trophy,
 } from 'lucide-react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect } from 'react'
 import { Navigate, NavLink, Outlet } from 'react-router'
 import { getSettings } from '../data/repositories'
-import { LevelUpOverlay, Toasts } from '../features/celebrate/Celebrations'
+import { AchievementWatcher, LevelUpOverlay, Toasts } from '../features/celebrate/Celebrations'
 import { QuickLogHost } from '../features/log/QuickLog'
 import { TimerPill } from '../features/timer/Timer'
 import { useUi } from './store'
@@ -30,6 +32,8 @@ const NAV: NavItem[] = [
   { to: '/quests', label: 'Quests', icon: ScrollText, mobile: true },
   { to: '/habits', label: 'Habits', icon: CalendarCheck, mobile: false },
   { to: '/character', label: 'Character', icon: Shield, mobile: true },
+  { to: '/achievements', label: 'Achievements', icon: Trophy, mobile: false },
+  { to: '/shop', label: 'Shop', icon: Store, mobile: false },
   { to: '/settings', label: 'Settings', icon: Settings, mobile: false },
 ]
 
@@ -123,6 +127,7 @@ export function Shell() {
       <QuickLogHost />
       <Toasts />
       <LevelUpOverlay />
+      <AchievementWatcher />
     </div>
   )
 }

@@ -16,7 +16,8 @@ import { draftFromTemplate } from '../../data/onboarding'
 import { createSkill, updateSkill, wouldCreateCycle, type SkillDraft } from '../../data/services'
 import type { Skill } from '../../data/types'
 import type { World } from '../../data/world'
-import { ATTRIBUTES, type Attribute, type Difficulty, type TrackingMode } from '../../engine'
+import { ATTRIBUTES, type Difficulty, type TrackingMode } from '../../engine'
+import { ATTRIBUTE_LABELS } from '../../content/attributes'
 
 const MODES: { value: TrackingMode; label: string; hint: string }[] = [
   { value: 'time', label: 'Time', hint: 'XP per minute spent.' },
@@ -24,15 +25,6 @@ const MODES: { value: TrackingMode; label: string; hint: string }[] = [
   { value: 'session', label: 'Session', hint: 'A flat amount of XP each time.' },
   { value: 'timeAmount', label: 'Both', hint: 'Time and amount, added together.' },
 ]
-
-const ATTRIBUTE_LABELS: Record<Attribute, string> = {
-  strength: 'Strength',
-  endurance: 'Endurance',
-  intellect: 'Intellect',
-  creativity: 'Creativity',
-  charisma: 'Charisma',
-  discipline: 'Discipline',
-}
 
 const BLANK: SkillDraft = {
   name: '',

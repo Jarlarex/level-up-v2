@@ -1,8 +1,11 @@
+import { ACHIEVEMENTS } from '../content/achievements'
 import {
+  achievementGold,
   characterLevel,
   computeAttributes,
   computeGold,
   computeStreak,
+  deriveClass,
   habitStats,
   localDayKey,
   questRewards,
@@ -10,9 +13,11 @@ import {
   replay,
   resolveConfig,
   suggestDailies,
+  type AchievementStats,
   type AttributeScores,
   type BonusFacts,
   type CharacterLevel,
+  type ClassKey,
   type DayKey,
   type GoldBalance,
   type HabitStats,
@@ -22,17 +27,21 @@ import {
   type Suggestion,
   type XpConfig,
 } from '../engine'
+import { computeAchievementStats } from './achievementStats'
 import { db } from './db'
 import { getDailyState, getSettings } from './repositories'
 import type {
+  AchievementUnlock,
   Category,
   DailyState,
   Entry,
   Habit,
   HabitCheck,
   PrestigeEvent,
+  Purchase,
   Quest,
   QuestCompletion,
+  Reward,
   Settings,
   Skill,
 } from './types'
@@ -53,9 +62,16 @@ export interface World {
   habits: Habit[]
   checks: HabitCheck[]
   daily: DailyState
+  unlocks: AchievementUnlock[]
+  rewards: Reward[]
+  purchases: Purchase[]
   progress: ReplayResult
   character: CharacterLevel
   attributes: AttributeScores
+  characterClass: ClassKey
+  achievementStats: AchievementStats
+  /** Achievement id → when it was unlocked. */
+  unlocked: Map<string, number>
   streak: StreakState
   gold: GoldBalance
   questStates: Map<string, QuestState>
@@ -79,6 +95,9 @@ type WorldInput = Pick<
   | 'habits'
   | 'checks'
   | 'daily'
+  | 'unlocks'
+  | 'rewards'
+  | 'purchases'
 >
 
 const live = <T extends { deletedAt: number | null }>(rows: T[]) =>
@@ -157,83 +176,99 @@ export function deriveWorld(input: WorldInput, today: DayKey = localDayKey()): W
     ...input.completions.map((c) => c.dayKey),
   ])
 
+  const character = characterLevel(snapshots)
+  const attributes = computeAttributes(own).scores
+  const streak = computeStreak(activeDays, today)
+  const unlocked = new Map(input.unlocks.map((u) => [u.achievementId, u.createdAt]))
+  const spent = input.purchases.reduce((sum, p) => sum + (p.refundedAt === null ? p.price : 0), 0)
+  const gold = computeGold({
+    levelUps: progress.levelUps,
+    questGold: rewards.gold,
+    achievementGold: achievementGold(ACHIEVEMENTS, new Set(unlocked.keys())),
+    spent,
+  })
+
   return {
     ...input,
     today,
     config,
     progress,
     parents,
-    character: characterLevel(snapshots),
-    attributes: computeAttributes(own).scores,
-    streak: computeStreak(activeDays, today),
-    gold: computeGold({
-      levelUps: progress.levelUps,
-      questGold: rewards.gold,
-      achievementGold: 0,
-      spent: 0,
-    }),
+    character,
+    attributes,
+    characterClass: deriveClass(attributes),
+    streak,
+    gold,
     questStates,
     habitStats: habitStatsMap,
     suggestions,
+    unlocked,
+    achievementStats: computeAchievementStats({
+      ...input,
+      progress,
+      characterLevel: character.level,
+      streak,
+      habitStats: habitStatsMap,
+      goldFromLevelsAndQuests: gold.fromLevels + gold.fromQuests,
+    }),
   }
 }
 
 export async function loadWorld(today: DayKey = localDayKey()): Promise<World> {
   const d = db()
-  return d.transaction(
-    'r',
-    [
-      d.skills,
-      d.entries,
-      d.prestiges,
-      d.categories,
-      d.settings,
-      d.quests,
-      d.questCompletions,
-      d.habits,
-      d.habitChecks,
-      d.meta,
-    ],
-    async () => {
-      const [
-        settings,
-        skills,
-        categories,
-        entries,
-        prestiges,
-        quests,
-        completions,
-        habits,
-        checks,
-        daily,
-      ] = await Promise.all([
+  const tables = [
+    d.skills,
+    d.entries,
+    d.prestiges,
+    d.categories,
+    d.settings,
+    d.quests,
+    d.questCompletions,
+    d.habits,
+    d.habitChecks,
+    d.meta,
+    d.achievementUnlocks,
+    d.rewards,
+    d.purchases,
+  ]
+  return d.transaction('r', tables, async () => {
+    const [settings, daily, skills, categories, entries, prestiges, quests, completions] =
+      await Promise.all([
         getSettings(),
+        getDailyState(today),
         d.skills.toArray(),
         d.categories.toArray(),
         d.entries.toArray(),
         d.prestiges.toArray(),
         d.quests.toArray(),
         d.questCompletions.toArray(),
-        d.habits.toArray(),
-        d.habitChecks.toArray(),
-        getDailyState(today),
       ])
-      return deriveWorld(
-        {
-          settings,
-          skills: live(skills),
-          categories: live(categories).sort((a, b) => a.sortOrder - b.sortOrder),
-          entries: live(entries),
-          prestiges: live(prestiges),
-          quests: live(quests),
-          allQuests: quests,
-          completions: live(completions),
-          habits: live(habits).sort((a, b) => a.sortOrder - b.sortOrder),
-          checks: live(checks),
-          daily,
-        },
-        today,
-      )
-    },
-  )
+    const [habits, checks, unlocks, rewards, purchases] = await Promise.all([
+      d.habits.toArray(),
+      d.habitChecks.toArray(),
+      d.achievementUnlocks.toArray(),
+      d.rewards.toArray(),
+      d.purchases.toArray(),
+    ])
+    const bySort = (a: { sortOrder: number }, b: { sortOrder: number }) => a.sortOrder - b.sortOrder
+    return deriveWorld(
+      {
+        settings,
+        daily,
+        skills: live(skills),
+        categories: live(categories).sort(bySort),
+        entries: live(entries),
+        prestiges: live(prestiges),
+        quests: live(quests),
+        allQuests: quests,
+        completions: live(completions),
+        habits: live(habits).sort(bySort),
+        checks: live(checks),
+        unlocks: live(unlocks),
+        rewards: live(rewards),
+        purchases: live(purchases),
+      },
+      today,
+    )
+  })
 }

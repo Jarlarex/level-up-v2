@@ -4,7 +4,9 @@ import { Link } from 'react-router'
 import { useWorld } from '../../app/useWorld'
 import { EmptyState, SkillIcon, XpBar } from '../../components/ui'
 import { avatarFor } from '../../content/avatars'
+import { CLASSES } from '../../content/classes'
 import { daysLeft } from '../../data/quests'
+import { titleFor } from '../../data/shop'
 import type { World } from '../../data/world'
 import { addDays, dayRange, rankForLevel } from '../../engine'
 import { formatDay } from '../../lib/format'
@@ -84,13 +86,17 @@ function CharacterCard({ world }: { world: World }) {
           {avatarFor(settings.profile.avatar).emoji}
         </span>
         <div className="min-w-0">
-          <p className="text-muted text-sm">Welcome back</p>
           <h1
             id="character-heading"
             className="font-display truncate text-2xl font-bold tracking-tight"
           >
             {settings.profile.name || 'Adventurer'}
           </h1>
+          <p className="text-muted truncate text-sm">
+            {[titleFor(settings.profile.titleId), CLASSES[world.characterClass].name]
+              .filter(Boolean)
+              .join(' · ')}
+          </p>
         </div>
       </div>
       <div className="mt-4 flex items-end justify-between gap-4">

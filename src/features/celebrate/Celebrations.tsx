@@ -3,7 +3,9 @@ import { useEffect, useRef } from 'react'
 import { useUi } from '../../app/store'
 import { useWorld } from '../../app/useWorld'
 import { Button, SkillIcon } from '../../components/ui'
-import { RANKS, rankForLevel } from '../../engine'
+import { ACHIEVEMENTS } from '../../content/achievements'
+import { syncAchievements } from '../../data/services'
+import { RANKS, newlyUnlocked, rankForLevel } from '../../engine'
 
 /** Full-screen level-up moments, one at a time from the queue. */
 export function LevelUpOverlay() {
@@ -99,7 +101,7 @@ export function Toasts() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -8 }}
             transition={{ type: 'spring', stiffness: 500, damping: 32 }}
-            className={`bg-raised border-line pointer-events-auto rounded-full border px-4 py-2 text-sm font-semibold shadow-lg ${t.tone === 'xp' ? 'text-xp' : t.tone === 'warn' ? 'text-flame' : 'text-ink'}`}
+            className={`bg-raised border-line pointer-events-auto rounded-full border px-4 py-2 text-sm font-semibold shadow-lg ${t.tone === 'xp' ? 'text-xp' : t.tone === 'warn' ? 'text-flame' : t.tone === 'gold' ? 'text-gold' : 'text-ink'}`}
           >
             {t.text}
           </motion.button>
@@ -107,4 +109,24 @@ export function Toasts() {
       </AnimatePresence>
     </div>
   )
+}
+
+/**
+ * Some changes (creating a skill, editing settings) don't go through the commit pipeline. This
+ * catches any achievement they earned. syncAchievements only reports what it stored itself, so
+ * nothing is announced twice.
+ */
+export function AchievementWatcher() {
+  const world = useWorld()
+  const announce = useUi((s) => s.announceAchievements)
+  const pending = world
+    ? newlyUnlocked(ACHIEVEMENTS, world.achievementStats, new Set(world.unlocked.keys()))
+        .map((a) => a.id)
+        .join()
+    : ''
+  useEffect(() => {
+    if (!pending) return
+    void syncAchievements().then(announce)
+  }, [pending, announce])
+  return null
 }
