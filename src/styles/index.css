@@ -1,0 +1,85 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/inter';
+@import '@fontsource-variable/space-grotesk';
+
+/* Theme follows the OS unless the user picks one (html[data-theme]). */
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
+@theme {
+  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Space Grotesk Variable', var(--font-sans);
+
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-raised: var(--raised);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-faint: var(--faint);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-xp: var(--xp);
+  --color-gold: var(--gold);
+  --color-flame: var(--flame);
+  --color-danger: var(--danger);
+}
+
+:root {
+  color-scheme: light;
+  --bg: #f6f5f1;
+  --surface: #ffffff;
+  --raised: #efede7;
+  --line: #e2dfd6;
+  --ink: #17181c;
+  --muted: #55575f;
+  --faint: #6f717a;
+  --accent: #5b4bdb;
+  --accent-ink: #ffffff;
+  --xp: #2f8f5b;
+  --gold: #9a6a00;
+  --flame: #c2410c;
+  --danger: #b42318;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #0d0f14;
+  --surface: #151821;
+  --raised: #1d212c;
+  --line: #2a2f3c;
+  --ink: #eceef3;
+  --muted: #a3a8b6;
+  --faint: #7d8392;
+  --accent: #8b7dff;
+  --accent-ink: #0d0f14;
+  --xp: #4ade80;
+  --gold: #f5c04a;
+  --flame: #fb923c;
+  --danger: #f87171;
+}
+
+html,
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  min-height: 100dvh;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
