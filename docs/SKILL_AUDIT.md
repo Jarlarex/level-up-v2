@@ -85,17 +85,22 @@ General strength work outside a full gym log: home, bodyweight, kettlebells.
 - **Charts:** minutes per week · sessions by focus.
 - **Milestones:** 10 · 50 · 100 sessions.
 
-### Gym (new)
+### Gym (new, scoreboard)
 
-A proper training log: a split by category, an exercise library, and sets, reps and weight.
+A session summary. LiftOff, or any lifting app, keeps the sets; Level Up records that the session
+happened, which day of the split it was, and how hard it felt.
 
-- **Category (B, P):** your split, Push · Pull · Legs by default (E). It suggests the next day in
-  the rotation after your last session.
-- **Exercises (B):** chosen from the category's library (E, per category), each with sets of
-  reps × kg and an optional warm-up flag. The last session of the same category prefills
-  exercises, sets, reps and weights. Quick buttons add or copy a set, or nudge the weight by
-  ±2.5 kg.
-- **Optional:** Duration · Bodyweight, kg · Session effort (RPE 1–10).
+- **Day (B, P):** your split, Push · Pull · Legs by default (E). It suggests the next day in the
+  rotation after your last session.
+- **Duration (B, P):** 60 minutes to start, then whatever you logged last time. Presets 45 · 60 ·
+  75 · 90.
+- **Effort:** the log's difficulty control, labelled "Effort" for Gym (Easy · Normal · Hard ·
+  Brutal, Hard by default). It scales XP like every other skill's difficulty.
+- **Note:** shown in the main form.
+- **Add detail (optional, folded away):** top sets and PRs. A searchable exercise picker (your
+  library, the chosen day first, or any name you type) adds an exercise with one set, starting
+  from last time's top set. Reps and kg have +/− steppers (1 rep, 2.5 kg). Exercise detail is
+  never prefilled, so nothing has to be entered twice.
 - **Default library:**
   - Push: Bench press, Incline dumbbell press, Overhead press, Lateral raise, Chest fly, Dips,
     Triceps pushdown.
@@ -103,16 +108,16 @@ A proper training log: a split by category, an exercise library, and sets, reps 
     Hammer curl.
   - Legs: Back squat, Romanian deadlift, Leg press, Walking lunge, Leg curl, Leg extension, Hip
     thrust, Calf raise.
-- **XP:** 2/min when a duration is logged, otherwise 6 XP per working set (about 3 minutes of
-  effort each). Warm-up sets don't count. The session's total volume is its "primary amount", so
-  beating your best session volume earns the personal-best bonus.
-- **Personal records per exercise:** heaviest weight · best estimated 1RM (Epley formula) · most
-  reps in a set · best set volume. PRs are flagged in history.
-- **Stats:** sessions · total volume (kg) · working sets this week · PRs set · records table per
-  exercise.
-- **Charts:** estimated 1RM per session for a chosen exercise · weekly volume for a chosen
-  category.
-- **Milestones:** 10 · 50 · 100 sessions · 100,000 kg lifted · first PR.
+- **XP:** 2/min of the duration. A session with sets but no duration (logged before the slimmer
+  log) still earns 6 XP per working set, so old entries keep their XP. Noted volume is the
+  session's "primary amount" for the personal-best bonus.
+- **Stats:** sessions · this week · total time · most-trained day · PRs noted · volume noted (the
+  last two hide until something's been noted).
+- **Records:** per noted exercise, the heaviest set and best estimated 1RM (Epley).
+- **Charts:** sessions per week · sessions by day · estimated 1RM for a chosen exercise and weekly
+  volume for a chosen day (both appear only once something's been noted).
+- **Milestones:** 10 · 50 · 100 · 250 sessions · 100 hours · first PR noted.
+- **Removed from the form:** bodyweight and session RPE. Values already logged stay stored.
 
 ### Yoga (today: time only)
 

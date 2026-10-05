@@ -196,7 +196,7 @@ describe('every definition', () => {
           for (const e of es) {
             if (c.type === 'weekly') expect(Number.isFinite(c.value(e))).toBe(true)
             if (c.type === 'series') c.value(e)
-            if (c.type === 'breakdown') c.key(e)
+            if (c.type === 'breakdown') c.key(e, ctx)
             if (c.type === 'grouped') for (const g of c.groups(es, ctx)) c.value(e, g.value)
           }
         }
@@ -317,17 +317,32 @@ describe('gym', () => {
     expect(prsIn(c, [a, b, c])).toEqual([])
   })
 
-  it('prefills the next day of the split with that day’s last session', () => {
-    expect(prefillValues(gym, [], ctx).category).toBe('push')
+  it('prefills the next day of the split and the usual duration, never the sets', () => {
+    expect(prefillValues(gym, [], ctx)).toMatchObject({ category: 'push', minutes: 60 })
     const pull = logged({ category: 'pull', exercises: [ex('deadlift', [[5, 120]])] }, '2026-03-03')
-    const push = logged({ category: 'push', exercises: [ex('bench', [[5, 60]])] }, '2026-03-09')
-    // Newest first: last was push, so pull is next, copied from the last pull session.
+    const push = logged({ category: 'push', minutes: 50 }, '2026-03-09')
+    // Newest first: last was push, so pull is next. Sets live in the lifting app.
     const v = prefillValues(gym, [push, pull], ctx)
-    expect(v.category).toBe('pull')
-    expect(v.exercises).toEqual([ex('deadlift', [[5, 120]])])
-    // A copy, so editing the form never changes history.
-    ;(v.exercises as ExerciseLog[])[0]!.sets[0]!.kg = 999
-    expect((pull.values.exercises as ExerciseLog[])[0]!.sets[0]!.kg).toBe(120)
+    expect(v).toMatchObject({ category: 'pull', minutes: 50, exercises: [] })
+  })
+
+  it('logs a session from a day and a duration alone', () => {
+    const values = { category: 'legs', minutes: 60 }
+    expect(validateValues(gym, values)).toEqual([])
+    expect(evaluate(gym, values, ctx)).toMatchObject({ base: 60 * settings.timeRate, effort: 60 })
+    expect(gym.summary(values, ctx)).toBe('Legs · 1 h')
+  })
+
+  it('reads fine with no exercise detail at all', () => {
+    const es = [
+      logged({ category: 'push', minutes: 60 }),
+      logged({ category: 'pull', minutes: 45 }),
+    ]
+    const shown = gym.stats.map((s) => [s.key, s.compute(es, ctx)])
+    expect(Object.fromEntries(shown)).toMatchObject({ sessions: '2', prs: null, volume: null })
+    expect(gym.records!(es, ctx)).toEqual([])
+    const grouped = gym.charts.filter((c) => c.type === 'grouped')
+    for (const c of grouped) if (c.type === 'grouped') expect(c.groups(es, ctx)).toEqual([])
   })
 
   it('follows an edited split', () => {

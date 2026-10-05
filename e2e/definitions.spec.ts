@@ -25,6 +25,11 @@ async function dismissCelebrations(page: Page) {
   }
 }
 
+async function openRecords(page: Page) {
+  const tab = page.getByRole('tab', { name: 'Records' })
+  if (await tab.count()) await tab.click()
+}
+
 async function openQuickLog(page: Page) {
   await page
     .getByRole('button', { name: /Log activity/ })
@@ -35,30 +40,37 @@ async function openQuickLog(page: Page) {
   return dialog
 }
 
-test('log a gym session from the definition-driven form', async ({ page }) => {
+test('log a gym session in two taps, then note a top set', async ({ page }) => {
   await onboard(page, ['Gym'])
 
+  // The quick path: the day and a duration are already filled in.
   let dialog = await openQuickLog(page)
-  // A first session starts on the first day of the split.
   await expect(dialog.getByRole('radio', { name: 'Push' })).toHaveAttribute('aria-checked', 'true')
-  await dialog.getByRole('button', { name: 'Bench press' }).click()
-  await dialog.getByLabel('Bench press set 1 kg').fill('60')
-  await dialog.getByRole('button', { name: 'Add set' }).click()
-  await expect(dialog.getByLabel('Bench press set 2 kg')).toHaveValue('60')
+  await expect(dialog.getByLabel('Duration (min)')).toHaveValue('60')
   await dialog.getByRole('button', { name: /^Log \+\d+ XP$/ }).click()
-  await expect(page.getByText(/\+\d+ XP · Gym/)).toBeVisible()
+  await expect(page.getByText(/\+\d+ XP/).first()).toBeVisible()
   await dismissCelebrations(page)
 
-  // The next log moves on to the next day of the split.
+  // The next log moves on to the next day of the split; this time with a top set.
   dialog = await openQuickLog(page)
   await expect(dialog.getByRole('radio', { name: 'Pull' })).toHaveAttribute('aria-checked', 'true')
-  await page.keyboard.press('Escape')
+  await dialog.getByText('Add detail').click()
+  await dialog.getByRole('button', { name: 'Add exercise' }).click()
+  await dialog.getByLabel('Find an exercise').fill('dead')
+  await dialog.getByLabel('Find an exercise').press('Enter')
+  const kg = dialog.getByRole('textbox', { name: 'Deadlift set 1 kg' })
+  await expect(kg).toHaveValue('20')
+  await dialog.getByRole('button', { name: 'Deadlift set 1 kg, more' }).click()
+  await dialog.getByRole('button', { name: 'Deadlift set 1 kg, more' }).click()
+  await expect(kg).toHaveValue('25')
+  await dialog.getByRole('button', { name: /^Log \+\d+ XP$/ }).click()
+  await dismissCelebrations(page)
 
   await page.goto('./#/skills')
   await page.getByText('Gym', { exact: true }).first().click()
-  await expect(page.getByRole('heading', { name: 'Records' })).toBeVisible()
-  await expect(page.getByRole('rowheader', { name: 'Bench press' })).toBeVisible()
-  await expect(page.getByText('Push · 1 exercise · 2 sets')).toBeVisible()
+  await expect(page.getByText('Pull · 1 h · Deadlift')).toBeVisible()
+  await openRecords(page)
+  await expect(page.getByRole('rowheader', { name: 'Deadlift' })).toBeVisible()
 })
 
 test('create an avoid habit and tick it with one tap', async ({ page }) => {

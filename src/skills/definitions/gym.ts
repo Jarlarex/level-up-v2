@@ -98,23 +98,23 @@ function exerciseOptions(entries: LoggedEntry[]): Option[] {
     .sort((a, b) => a.label.localeCompare(b.label))
 }
 
-/** Next day in the split after the last session, and that day's last session as a template. */
+/**
+ * Next day in the split after the last session, and the usual length of a session. Exercise
+ * detail is never prefilled: LiftOff (or any lifting app) holds the sets, so a log here starts
+ * as a two-tap summary.
+ */
 function prefill(history: LoggedEntry[], ctx: SkillContext): Values {
   const groups = library(ctx)
-  const last = history[0]
-  const lastGroup = str(last?.values ?? {}, 'category')
+  const lastGroup = str(history[0]?.values ?? {}, 'category')
   const i = groups.findIndex((g) => g.id === lastGroup)
-  const next = groups.length ? groups[(i + 1) % groups.length]!.id : undefined
-  const template = history.find((e) => e.values.category === next)
   return {
-    category: next,
-    exercises: template
-      ? exercises(template.values).map((ex) => ({ ...ex, sets: ex.sets.map((s) => ({ ...s })) }))
-      : [],
+    category: groups.length ? groups[(i + 1) % groups.length]!.id : undefined,
+    exercises: [],
   }
 }
 
 const volumeOf = (e: LoggedEntry) => sessionVolume(exercises(e.values))
+const hasDetail = (es: LoggedEntry[]) => es.some((e) => workingSetCount(exercises(e.values)) > 0)
 
 export const gym: SkillDefinition = {
   key: 'gym',
@@ -122,27 +122,28 @@ export const gym: SkillDefinition = {
   icon: 'dumbbell',
   category: 'fitness',
   description:
-    'A lifting log: your split, an exercise library per category, sets of reps × kg, PRs and progression.',
+    'A session summary: which day of your split, how long and how hard. Note a top set or a PR if you like; your lifting app keeps the rest.',
   difficulty: 'hard',
+  difficultyLabel: 'Effort',
+  scoreboard: true,
   weights: { strength: 1, discipline: 0.4 },
   legacyMode: 'session',
   unit: 'kg',
   fields: [
     { key: 'category', label: 'Day', type: 'library-group', basic: true, required: true },
+    f.duration({ basic: true, presets: [45, 60, 75, 90], default: 60 }),
     {
       key: 'exercises',
-      label: 'Exercises',
+      label: 'Top sets and PRs',
       type: 'exercises',
       groupField: 'category',
-      basic: true,
+      prefill: false,
     },
-    f.duration({ presets: [45, 60, 75, 90], prefill: false }),
-    f.number('bodyweight', 'Bodyweight', { unit: 'kg', step: 0.1 }),
-    f.number('rpe', 'Session effort (RPE)', { min: 1, max: 10, prefill: false }),
   ],
-  requireAny: ['exercises', 'minutes'],
+  requireAny: ['minutes', 'exercises'],
   defaultConfig: { library: DEFAULT_GYM_LIBRARY },
   prefill,
+  // Unchanged since sets were the main log, so every session keeps the XP it earned.
   xp: (v, ctx) => {
     const logs = exercises(v)
     const sets = workingSetCount(logs)
@@ -157,33 +158,45 @@ export const gym: SkillDefinition = {
     const logs = exercises(v)
     return line(
       groupName(ctx, str(v, 'category')),
-      logs.length && `${logs.length} ${logs.length === 1 ? 'exercise' : 'exercises'}`,
+      num(v, 'minutes') && fmt.hours(num(v, 'minutes')!),
+      logs.length === 1 ? logs[0]!.name : logs.length && `${logs.length} exercises`,
       workingSetCount(logs) && `${workingSetCount(logs)} sets`,
       sessionVolume(logs) && fmt.kg(sessionVolume(logs)),
-      num(v, 'minutes') && fmt.hours(num(v, 'minutes')!),
     )
   },
   stats: [
     common.sessions(),
-    { key: 'volume', label: 'Total volume', compute: (es) => fmt.kg(sum(es, volumeOf)) },
     {
-      key: 'weekSets',
-      label: 'Working sets this week',
-      compute: (es, ctx) =>
-        fmt.n(sum(thisWeek(es, ctx.today), (e) => workingSetCount(exercises(e.values)))),
+      key: 'week',
+      label: 'This week',
+      compute: (es, ctx) => fmt.n(thisWeek(es, ctx.today).length),
+    },
+    common.time(),
+    {
+      key: 'fav-day',
+      label: 'Most trained',
+      compute: (es, ctx) => {
+        const counts = new Map<string, number>()
+        for (const e of es) {
+          const c = str(e.values, 'category')
+          if (c) counts.set(c, (counts.get(c) ?? 0) + 1)
+        }
+        const top = [...counts].sort((a, b) => b[1] - a[1])[0]
+        return top ? (groupName(ctx, top[0]) ?? null) : null
+      },
     },
     {
       key: 'prs',
-      label: 'PRs set',
-      compute: (es) => fmt.n(es.reduce((n, e) => n + prsIn(e, es).length, 0)),
+      label: 'PRs noted',
+      compute: (es) => {
+        const n = es.reduce((n, e) => n + prsIn(e, es).length, 0)
+        return n ? fmt.n(n) : null
+      },
     },
     {
-      key: 'bodyweight',
-      label: 'Bodyweight',
-      compute: (es) => {
-        const latest = es.find((e) => num(e.values, 'bodyweight'))
-        return latest ? fmt.kg(num(latest.values, 'bodyweight')!) : null
-      },
+      key: 'volume',
+      label: 'Volume noted',
+      compute: (es) => (sum(es, volumeOf) ? fmt.kg(sum(es, volumeOf)) : null),
     },
   ],
   records: (entries) =>
@@ -198,11 +211,10 @@ export const gym: SkillDefinition = {
         sets[0]!,
       )
       const best1rm = Math.max(...sets.map((x) => e1rm(x.s)))
-      const mostReps = Math.max(...sets.map((x) => x.s.reps))
       return {
         label,
         value: `${fmt.kg(heaviest.s.kg)} × ${heaviest.s.reps}`,
-        detail: `est. 1RM ${fmt.kg(best1rm)} · most reps ${mostReps} · last ${fmt.day(
+        detail: `est. 1RM ${fmt.kg(best1rm)} · last ${fmt.day(
           sets
             .map((x) => x.day)
             .sort()
@@ -211,6 +223,13 @@ export const gym: SkillDefinition = {
       }
     }),
   charts: [
+    common.entriesPerWeek(),
+    {
+      type: 'breakdown',
+      title: 'Sessions by day',
+      key: (e, ctx) => groupName(ctx, str(e.values, 'category')),
+      format: (n) => fmt.n(n),
+    },
     {
       type: 'grouped',
       title: 'Estimated 1RM by exercise',
@@ -226,7 +245,9 @@ export const gym: SkillDefinition = {
       type: 'grouped',
       title: 'Weekly volume by day',
       per: 'week',
-      groups: (_, ctx) => library(ctx).map((g) => ({ value: g.id, label: g.name })),
+      // Only once some sets have been noted; otherwise there's nothing to draw.
+      groups: (entries, ctx) =>
+        hasDetail(entries) ? library(ctx).map((g) => ({ value: g.id, label: g.name })) : [],
       value: (e, id) => (e.values.category === id ? volumeOf(e) : null),
       format: fmt.kg,
     },
@@ -235,10 +256,11 @@ export const gym: SkillDefinition = {
     common.sessionsMilestone(10),
     common.sessionsMilestone(50),
     common.sessionsMilestone(100),
-    common.total('volume100t', '100,000 kg lifted', 100_000, volumeOf),
+    common.sessionsMilestone(250),
+    common.hoursMilestone(100),
     {
       id: 'firstPr',
-      label: 'First PR',
+      label: 'First PR noted',
       progress: (es) => ({ current: es.some((e) => prsIn(e, es).length) ? 1 : 0, target: 1 }),
     },
   ],

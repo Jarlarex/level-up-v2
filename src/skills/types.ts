@@ -148,7 +148,7 @@ export type ChartDef =
   | {
       type: 'breakdown'
       title: string
-      key: (e: LoggedEntry) => string | null | undefined
+      key: (e: LoggedEntry, ctx: SkillContext) => string | null | undefined
       value?: (e: LoggedEntry) => number
       format: (n: number) => string
     }
@@ -200,4 +200,11 @@ export interface SkillDefinition {
   prefill?: (history: LoggedEntry[], ctx: SkillContext) => Values
   /** Custom skills built from a mode, not from a template. */
   generic?: boolean
+  /**
+   * A scoreboard skill: another app holds the detail, so this log only records that a session
+   * happened. Its note sits in the main form, and the optional extras are labelled "Add detail".
+   */
+  scoreboard?: boolean
+  /** What the log calls the difficulty control (Gym calls it "Effort"). */
+  difficultyLabel?: string
 }

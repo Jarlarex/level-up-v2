@@ -74,6 +74,9 @@ function recentSkills(world: World): Skill[] {
     .sort((a, b) => (last.get(b.id) ?? 0) - (last.get(a.id) ?? 0) || a.name.localeCompare(b.name))
 }
 
+const hasValue = (v: FieldValue) =>
+  v !== undefined && v !== '' && v !== false && !(Array.isArray(v) && v.length === 0)
+
 /** A fresh form for a skill: defaults, then last time's values, then the definition's prefill. */
 function startingValues(world: World, skill: Skill, timerMinutes?: number): Values {
   const { def, ctx } = viewFor(world, skill)
@@ -192,6 +195,18 @@ function QuickLogForm({
     toast('Entry deleted')
   }
 
+  // Scoreboard skills keep their note in view: it's the one free-text thing worth adding.
+  const noteInput = (
+    <textarea
+      aria-label="Note"
+      rows={def.scoreboard ? 1 : 2}
+      value={note}
+      onChange={(e) => setNote(e.target.value)}
+      placeholder={def.scoreboard ? 'Note (optional)' : 'What did you work on?'}
+      className={`${inputClass} h-auto py-2`}
+    />
+  )
+
   const dayOptions = [
     { value: world.today, label: 'Today' },
     { value: addDays(world.today, -1), label: 'Yesterday' },
@@ -260,12 +275,16 @@ function QuickLogForm({
         </div>
       )}
 
+      {def.scoreboard && noteInput}
+
       {extra.length > 0 && (
         <details
           className="group"
-          open={(editing && extra.some((f) => values[f.key] !== undefined)) || undefined}
+          open={(editing && extra.some((f) => hasValue(values[f.key]))) || undefined}
         >
-          <summary className="text-muted cursor-pointer text-sm font-medium">More details</summary>
+          <summary className="text-muted cursor-pointer text-sm font-medium">
+            {def.scoreboard ? 'Add detail' : 'More details'}
+          </summary>
           <div className="mt-3 flex flex-col gap-4">
             {extra.map((f) => (
               <FieldInput
@@ -304,9 +323,9 @@ function QuickLogForm({
           )}
         </div>
         <div className="flex flex-col gap-1.5">
-          <span className="text-sm font-medium">Difficulty</span>
+          <span className="text-sm font-medium">{def.difficultyLabel ?? 'Difficulty'}</span>
           <Segmented
-            label="Difficulty"
+            label={def.difficultyLabel ?? 'Difficulty'}
             value={difficulty}
             options={DIFFICULTY_OPTIONS}
             onChange={setDifficulty}
@@ -316,17 +335,10 @@ function QuickLogForm({
 
       <details className="group">
         <summary className="text-muted cursor-pointer text-sm font-medium">
-          Note, mood and photo
+          {def.scoreboard ? 'Mood and photo' : 'Note, mood and photo'}
         </summary>
         <div className="mt-3 flex flex-col gap-3">
-          <textarea
-            aria-label="Note"
-            rows={2}
-            value={note}
-            onChange={(e) => setNote(e.target.value)}
-            placeholder="What did you work on?"
-            className={`${inputClass} h-auto py-2`}
-          />
+          {!def.scoreboard && noteInput}
           <div role="radiogroup" aria-label="How did it feel?" className="flex flex-wrap gap-1.5">
             {MOODS.map((m) => (
               <button

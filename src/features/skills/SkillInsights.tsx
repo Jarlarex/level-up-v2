@@ -168,8 +168,13 @@ function SkillChart({
   const [active, setActive] = useState<number | null>(null)
   const [activeKey, setActiveKey] = useState<string | null>(null)
   const groups = chart.type === 'grouped' ? safe(() => chart.groups(history, ctx), []) : []
-  const [group, setGroup] = useState(groups[0]?.value ?? '')
+  const [picked, setGroup] = useState(groups[0]?.value ?? '')
+  // Groups can appear after the first render (the first exercise noted), so fall back to the first.
+  const group = groups.some((g) => g.value === picked) ? picked : (groups[0]?.value ?? '')
   const today = ctx.today
+
+  // A grouped chart with nothing to group (no exercises noted yet) isn't drawn at all.
+  if (chart.type === 'grouped' && !groups.length) return null
 
   if (chart.type === 'weekly' || (chart.type === 'grouped' && chart.per === 'week')) {
     const value = chart.type === 'weekly' ? chart.value : (e: LoggedEntry) => chart.value(e, group)
@@ -259,7 +264,7 @@ function SkillChart({
   // Breakdown: totals by a category, ranked.
   const totals = new Map<string, number>()
   for (const e of history) {
-    const k = safe(() => chart.key(e), null)
+    const k = safe(() => chart.key(e, ctx), null)
     if (!k) continue
     totals.set(k, (totals.get(k) ?? 0) + (chart.value ? safe(() => chart.value!(e), 0) : 1))
   }

@@ -173,24 +173,16 @@ export async function generateDemo(now = Date.now(), days = 90): Promise<void> {
   let gymDay = 0
   let gymSessions = 0
   const reading = { book: 'mark', chapter: 1 }
+  // Robin keeps the full sets in a lifting app; here it's the day, and now and then a top set.
   const gymDetails = (): Record<string, unknown> => {
     const group = DEFAULT_GYM_LIBRARY[gymDay++ % DEFAULT_GYM_LIBRARY.length]!
     const progress = 1 + Math.min(0.15, gymSessions++ * 0.004)
-    const exercises: ExerciseLog[] = group.items
-      .filter((item) => START_KG[item.id] !== undefined)
-      .slice(0, 4)
-      .map((item) => {
-        const kg = Math.round((START_KG[item.id]! * progress) / 2.5) * 2.5
-        const reps = 5 + Math.floor(rand() * 4)
-        return {
-          exerciseId: item.id,
-          name: item.name,
-          sets: [
-            { reps: 8, kg: Math.round(kg * 0.5), warmup: true },
-            ...Array.from({ length: 3 }, (_, k) => ({ reps: Math.max(3, reps - k), kg })),
-          ],
-        }
-      })
+    if (rand() > 0.3) return { category: group.id }
+    const item = group.items.find((it) => START_KG[it.id] !== undefined)!
+    const kg = Math.round((START_KG[item.id]! * progress) / 2.5) * 2.5
+    const exercises: ExerciseLog[] = [
+      { exerciseId: item.id, name: item.name, sets: [{ reps: 5 + Math.floor(rand() * 3), kg }] },
+    ]
     return { category: group.id, exercises }
   }
   const scriptureDetails = (): Record<string, unknown> => {
