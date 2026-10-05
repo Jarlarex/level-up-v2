@@ -17,7 +17,7 @@ Colour belongs to your skills and to a few meanings that never change. It isn't 
 - AI-design tell lists (avoid-ai-design, Mania, 925 Studios): avoid purple/indigo accents,
   Inter/Space Grotesk/Geist, the shadcn rounded-2xl + 1px border card, icons in rounded squares,
   tracked all-caps eyebrows, coloured left-border strips, and the "tasteful" second wave of cream
-  - terracotta or near-black + one acid green.
+  with terracotta, or near-black with one acid green.
 
 ## Colour
 
