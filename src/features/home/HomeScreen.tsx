@@ -1,7 +1,8 @@
-import { CalendarCheckIcon, CaretRightIcon, SnowflakeIcon } from '@phosphor-icons/react'
+import { CalendarCheckIcon, CaretRightIcon, PlusIcon, SnowflakeIcon } from '@phosphor-icons/react'
 import { Link } from 'react-router'
 import { useWorld } from '../../app/useWorld'
-import { Avatar, EmptyState, Group, SectionHeading, SkillIcon } from '../../components/ui'
+import { useUi } from '../../app/store'
+import { Avatar, Button, EmptyState, Group, SectionHeading, SkillIcon } from '../../components/ui'
 import { CLASSES } from '../../content/classes'
 import { lastWeekStart } from '../../data/insights'
 import { daysLeft } from '../../data/quests'
@@ -35,6 +36,12 @@ export function HomeScreen() {
         >
           No skills yet. Anything you practise can be a skill, from guitar to deadlifts to Spanish.
         </EmptyState>
+      ) : world.entries.length === 0 ? (
+        // Day one: one clear thing to do, and nothing competing with it.
+        <>
+          <FirstSession world={world} />
+          <Today world={world} fresh />
+        </>
       ) : (
         <>
           <ReviewPrompt world={world} />
@@ -184,7 +191,32 @@ function Hero({ world }: { world: World }) {
   )
 }
 
-function Today({ world }: { world: World }) {
+function FirstSession({ world }: { world: World }) {
+  const open = useUi((s) => s.openQuickLog)
+  const first = [...world.skills].sort((a, b) => a.sortOrder - b.sortOrder)[0]
+  return (
+    <section
+      aria-labelledby="first-heading"
+      className="bg-surface flex flex-col items-start gap-4 rounded-[var(--radius-group)] p-5"
+    >
+      <div>
+        <h2 id="first-heading" className="font-display text-2xl font-bold">
+          Log your first session
+        </h2>
+        <p className="text-muted mt-1 max-w-sm text-sm">
+          Anything you did today counts. It takes a few seconds, and the first log of the day earns
+          a bonus.
+        </p>
+      </div>
+      <Button variant="primary" onClick={() => open(first ? { skillId: first.id } : undefined)}>
+        <PlusIcon aria-hidden weight="bold" className="size-4" />
+        Log {first ? first.name : 'a session'}
+      </Button>
+    </section>
+  )
+}
+
+function Today({ world, fresh = false }: { world: World; fresh?: boolean }) {
   const quests = world.quests.filter((q) => {
     const s = world.questStates.get(q.id)!
     if (q.archived) return false
@@ -216,7 +248,9 @@ function Today({ world }: { world: World }) {
       </SectionHeading>
       {total === 0 ? (
         <EmptyState>
-          Nothing planned. Take a suggestion above, or add a{' '}
+          {fresh
+            ? 'Nothing planned yet. Add a'
+            : 'Nothing planned. Take a suggestion above, or add a'}{' '}
           <Link to="/quests" className="text-ink underline underline-offset-4">
             quest
           </Link>{' '}

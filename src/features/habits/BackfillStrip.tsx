@@ -1,4 +1,4 @@
-import { CheckIcon } from '@phosphor-icons/react'
+import { TickMark } from '../../components/TickMark'
 import { HABIT_EDIT_DAYS } from '../../data/habits'
 import type { Habit } from '../../data/types'
 import type { World } from '../../data/world'
@@ -47,7 +47,7 @@ export function BackfillStrip({ world, habit }: { world: World; habit: Habit }) 
             >
               <span>{d === world.today ? 'Today' : weekdayShort(d)}</span>
               {on ? (
-                <CheckIcon aria-hidden weight="bold" className="size-4" />
+                <TickMark className="size-4" />
               ) : (
                 <span className="font-num text-sm">{Number(d.slice(8))}</span>
               )}

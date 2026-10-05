@@ -118,7 +118,7 @@ export function Columns({
       </div>
       <div aria-hidden className="text-faint mt-1.5 flex gap-[2px] text-[11px]">
         {labels.map((l, i) => (
-          <span key={l} className="flex-1 text-center">
+          <span key={l} className="flex-1 text-center whitespace-nowrap">
             {i % tickEvery === 0 ? l : ''}
           </span>
         ))}

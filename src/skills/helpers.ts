@@ -216,8 +216,14 @@ export const daysSince = (day: DayKey, today: DayKey) => daysBetween(day, today)
 const nf = (digits = 0) => new Intl.NumberFormat(LOCALE, { maximumFractionDigits: digits })
 export const fmt = {
   n: (x: number, digits = 0) => nf(digits).format(x),
-  hours: (minutes: number) =>
-    minutes < 60 ? `${Math.round(minutes)} min` : `${nf(1).format(minutes / 60)} h`,
+  /** "45 min", "1 h", "1 h 15 min"; from 10 hours, "12.5 h". */
+  hours: (minutes: number) => {
+    const m = Math.round(minutes)
+    if (m < 60) return `${m} min`
+    if (m >= 600) return `${nf(1).format(m / 60)} h`
+    const h = Math.floor(m / 60)
+    return m % 60 ? `${h} h ${m % 60} min` : `${h} h`
+  },
   km: (x: number) => `${nf(x < 10 ? 2 : 1).format(x)} km`,
   m: (x: number) => `${nf().format(x)} m`,
   kg: (x: number) => `${nf(1).format(x)} kg`,

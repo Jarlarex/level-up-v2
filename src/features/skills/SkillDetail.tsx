@@ -170,7 +170,17 @@ export function SkillDetail() {
         idBase="skill-tab"
         tabs={TABS}
         value={tab}
-        onChange={(v) => setParams(v === 'overview' ? {} : { tab: v }, { replace: true })}
+        onChange={(v) => {
+          setParams(v === 'overview' ? {} : { tab: v }, { replace: true })
+          // If the bar is stuck to the top, start the new tab at its top rather than mid-page.
+          const bar = document.getElementById('skill-tab-overview')?.parentElement
+          if (bar && bar.getBoundingClientRect().top <= 0) {
+            const panel = document.getElementById('skill-tab-panel')
+            const y =
+              (panel?.getBoundingClientRect().top ?? 0) + window.scrollY - bar.offsetHeight - 8
+            window.scrollTo({ top: Math.max(0, y) })
+          }
+        }}
       />
 
       <div

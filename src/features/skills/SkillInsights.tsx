@@ -240,9 +240,11 @@ function SkillChart({
         readout={
           active !== null && points[active]
             ? describe(active)
-            : best !== null
-              ? `Best ${chart.format(best)} · latest ${chart.format(points[points.length - 1]!.v)}`
-              : 'Nothing logged for this yet'
+            : points.length === 1
+              ? `${chart.format(points[0]!.v)} on ${shortDate(points[0]!.e.dayKey)} so far`
+              : best !== null
+                ? `Best ${chart.format(best)} · latest ${chart.format(points[points.length - 1]!.v)}`
+                : 'Nothing logged for this yet'
         }
         table={{
           columns: ['Date', chart.title],
@@ -250,7 +252,7 @@ function SkillChart({
         }}
       >
         <GroupPicker groups={groups} value={group} onChange={setGroup} />
-        {points.length > 0 ? (
+        {points.length > 1 ? (
           <Series
             values={points.map((p) => p.v)}
             labels={points.map((p) => shortDate(p.e.dayKey))}
@@ -259,7 +261,9 @@ function SkillChart({
             lowerIsBetter={lowerIsBetter}
           />
         ) : (
-          <p className="text-faint text-sm">Log this to see it over time.</p>
+          <EarlyTrend>
+            {points.length ? 'Log twice to see a trend.' : 'Log this to see it over time.'}
+          </EarlyTrend>
         )}
       </ChartCard>
     )
@@ -295,6 +299,15 @@ function SkillChart({
         onActive={setActiveKey}
       />
     </ChartCard>
+  )
+}
+
+/** Where a trend line will go: one point isn't a trend, so say what's needed instead. */
+function EarlyTrend({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="border-line text-faint grid h-[140px] place-items-center rounded-[var(--radius-control)] border border-dashed px-4 text-center text-sm">
+      <p>{children}</p>
+    </div>
   )
 }
 

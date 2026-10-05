@@ -13,7 +13,8 @@ export function formatClock(ms: number): string {
 
 export function formatHours(minutes: number): string {
   if (minutes < 60) return `${minutes} min`
-  return `${(minutes / 60).toFixed(minutes < 600 ? 1 : 0)} h`
+  // Compact for the narrow stat row: 1.3 h, 12 h (never "1.0 h").
+  return `${Number((minutes / 60).toFixed(minutes < 600 ? 1 : 0))} h`
 }
 
 export function formatDay(day: string, today: string): string {

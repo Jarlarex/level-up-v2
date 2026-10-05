@@ -423,7 +423,11 @@ function QuickLogForm({
               .filter((s) => s.factor !== 1)
               .map((s) => (
                 <div key={s.kind} className="text-muted flex justify-between">
-                  <dt>{BONUS_LABELS[s.kind]}</dt>
+                  <dt>
+                    {s.kind === 'difficulty' && def.difficultyLabel
+                      ? def.difficultyLabel
+                      : BONUS_LABELS[s.kind]}
+                  </dt>
                   <dd className={`tabular-nums ${s.factor > 1 ? 'text-xp' : 'text-flame'}`}>
                     ×{Number(s.factor.toFixed(2))}
                   </dd>

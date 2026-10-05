@@ -1,4 +1,6 @@
-import { CheckIcon, FlameIcon } from '@phosphor-icons/react'
+import { FlameIcon } from '@phosphor-icons/react'
+import { m } from 'motion/react'
+import { TickMark } from '../../components/TickMark'
 import { SkillIcon } from '../../components/ui'
 import { HABIT_EDIT_DAYS, habitLabel } from '../../data/habits'
 import { useHabitToggle } from './useHabitToggle'
@@ -32,21 +34,26 @@ export function HabitRow({
 
   return (
     <div className="flex items-center gap-3 px-4 py-3">
-      <button
+      <m.button
         type="button"
         role="checkbox"
         aria-checked={stats.doneToday}
         aria-label={`${label}: ${avoid ? 'held' : 'done'} today`}
         onClick={() => void toggle(world.today)}
+        // A small pop when ticked; the check draws itself in. Nothing on first render.
+        initial={false}
+        animate={{ scale: stats.doneToday ? [1, 1.18, 1] : 1 }}
+        whileTap={{ scale: 0.9 }}
+        transition={{ duration: 0.32, ease: 'easeOut' }}
         // Habits are round, quests are square: same size, so a mixed list lines up.
-        className="flex size-6 shrink-0 items-center justify-center rounded-full border-2 transition-[background-color,border-color] duration-200 active:scale-90"
+        className="flex size-6 shrink-0 items-center justify-center rounded-full border-2 transition-[background-color,border-color] duration-200"
         style={{
           borderColor: habit.color,
           backgroundColor: stats.doneToday ? habit.color : 'transparent',
         }}
       >
-        {stats.doneToday && <CheckIcon aria-hidden className="text-bg size-3.5" weight="bold" />}
-      </button>
+        {stats.doneToday && <TickMark className="text-bg size-4" />}
+      </m.button>
       <SkillIcon icon={habit.icon} color={habit.color} size="sm" />
 
       <button
