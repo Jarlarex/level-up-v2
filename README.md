@@ -1,32 +1,129 @@
-# React + TypeScript + Vite
+# Level Up
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+**Real life is the game.** Level Up is a local-first skill tracker with RPG rules. Every hobby,
+habit, sport or study topic is a skill that earns XP and levels from 1 to 99. Quests and habits
+pay XP and gold, gold buys real-life rewards you set yourself, and your character grows with
+every level.
 
-Currently, two official plugins are available:
+It runs in the browser, installs on your phone, works offline and keeps everything on your
+device. There's no account and no tracking. You can export a backup whenever you like.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+This is version 2, a clean rebuild of `../life-app` that uses the original's notes as its spec.
 
-## React Compiler
+## What's in it
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+- **Skills.** Create your own or start from 44 templates. Track time, an amount (km, pages, reps,
+  words), sessions, or time plus amount. Sub-skills pass half their XP to their parent.
+- **Quick Log** (`L` anywhere). Recent skills come first, with repeat-last, backdating up to 7
+  days, difficulty, note, mood and a photo. Before you save, it shows every bonus that applies.
+- **Focus timer.** Stopwatch or Pomodoro. It stores timestamps, so it keeps time when your phone
+  is locked, and stopping it fills in the log.
+- **Quests.** Dailies and weeklies (repeating or one-off), one-off goals with deadlines, and epic
+  chains. They can complete themselves when you log enough. Three suggested dailies each morning
+  favour skills you've been neglecting.
+- **Habits.** Every day, chosen weekdays, or X times a week, with streaks, a 12-week history and
+  optional skill XP.
+- **Progression.** 57 achievements (7 hidden, 22 with titles), ranks every ten levels, prestige at
+  99, six attributes on a radar and 23 classes, plus a reward shop with refunds.
+- **Insights.** A year heatmap, where your XP came from, top skills, best weekdays, time of day,
+  streak history, level-ups, a journal written from your log, a weekly review and a skill tree.
+- **Settings.** Theme (dark by default), motion, sounds, vibration, units, week start,
+  reminders, category names, XP tuning, backup and restore, demo mode, and a guarded delete.
 
-## Expanding the Oxlint configuration
+Want a look first? On the welcome screen, tap **Just looking? Explore with demo data**. It builds
+90 days of history in a separate database, so nothing touches your real data, and leaving demo
+mode deletes it.
 
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `oxlint-tsgolint` and editing `.oxlintrc.json`:
+## Getting started
 
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+Requires Node.js 20 or newer.
+
+```bash
+npm install
+npm run dev
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+| Command                 | What it does                                                        |
+| ----------------------- | ------------------------------------------------------------------- |
+| `npm run dev`           | Development server                                                  |
+| `npm run build`         | Type-check and build into `dist/` (with the service worker)         |
+| `npm run preview`       | Serve the production build                                          |
+| `npm test`              | Unit and integration tests (Vitest)                                 |
+| `npm run test:coverage` | Tests with engine coverage (thresholds enforced)                    |
+| `npm run e2e`           | Playwright: journeys, offline and an axe scan, on phone and desktop |
+| `npm run check`         | Type-check, lint and unit tests                                     |
+| `npm run icons`         | Re-render the app icons from `public/favicon.svg`                   |
+
+The end-to-end tests use the Chromium build that Playwright 1.57 expects
+(`npx playwright install chromium` if it isn't there yet).
+
+## Install it on your phone
+
+A web app can only be installed from an HTTPS address. Build it, then put `dist/` on any static
+host (Netlify Drop, Cloudflare Pages, GitHub Pages, Vercel). It uses hash routing and relative
+paths, so a sub-folder works too, with no server rules needed.
+
+- **Android (Chrome):** menu › **Install app**.
+- **iPhone (Safari):** Share › **Add to Home Screen**.
+
+It then opens full screen, works offline, and asks before updating itself.
+
+## Your data
+
+Everything lives in the browser's IndexedDB on that device.
+
+- **Settings › Your data › Export backup** saves one JSON file, optionally with photos.
+- **Import backup** checks the file first and shows what's in it. Then choose **Merge**, which
+  keeps the newest copy of every record and is safe to repeat, or **Replace everything**.
+- **Protect my data** asks the browser not to clear storage when space runs low.
+
+To move to a new phone, export on the old one and import on the new one.
+
+## How XP works
+
+The full rules, with numbers taken from the live config, are under **Settings › How XP works**.
+In short: time earns 2 XP a minute, and amounts and sessions earn per skill. Then come
+difficulty, streak, first-of-the-day, personal-best, comeback and prestige bonuses, and long days
+slow down after 4 and 8 hours. Level L to L+1 costs `floor(4 × L^1.55 + 80)` XP, which makes
+level 2 one decent session and level 99 a multi-year goal. Everything is recalculated from your
+log, so editing an old entry re-prices what came after it.
+
+## Project layout
+
+```
+src/
+  engine/     pure game rules, no React or storage (levels, XP, replay, streaks, quests,
+              habits, achievements, classes, insights, tree layout), tested to 100% statements
+  content/    templates, categories, achievements, classes, icons, colours, avatars
+  data/       Dexie database and migrations, repositories, the derived World, services
+              (commit pipeline, quests, habits, shop, backup, demo, photos, insights)
+  features/   one folder per screen
+  components/ shared UI (sheet, level ring, grouped lists, charts, photo thumbnails)
+  app/        shell, routing, store, hooks (world, theme, reminders, actions)
+  lib/        formatting, sound and haptic cues, image resizing, chart steps
+e2e/          Playwright journeys, offline check and accessibility scan
+docs/         DESIGN.md (direction and research), TASKS.md (build log)
+scripts/      icon and grain generators
+```
+
+Screens talk to services, never to the database directly. Every derived number (XP, levels,
+gold, streaks, classes) is recomputed from the log by the engine and never stored.
+
+## Design
+
+The look is a training logbook crossed with a scoreboard. Chrome is neutral, colour comes from
+your skills and a few fixed meanings, numbers are set in condensed Archivo, and levels sit in
+rings. The research behind it (WHOOP, Oura, Structured, Gentler Streak and others) and the rules
+are in [docs/DESIGN.md](docs/DESIGN.md).
+
+## Tech
+
+Vite 8, React 19, TypeScript 6 (strict), Tailwind CSS 4, Dexie, Zustand, React Router, Motion,
+Phosphor icons, Zod, vite-plugin-pwa (Workbox), Vitest, Playwright and axe-core.
+
+## Quality
+
+- 129 unit and integration tests; the engine is at 100% statements and about 97% branches.
+- 14 Playwright tests on phone and desktop sizes: onboarding, logging and levelling up, a quest
+  completing itself, demo mode, a backup round trip, offline use, and an axe scan of 13 screens
+  in dark and light themes with no serious or critical issues.

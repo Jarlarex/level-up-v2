@@ -12,7 +12,7 @@ No code carried over.
       services: log/delete entry with level-up diff, skill CRUD with cycle guard, prestige, demo DB switch
 - [x] Shell: hash router, mobile tab bar + Log button, desktop sidebar, light/dark/system theme
 - [x] Visual check in the browser
-- [ ] Playwright + axe setup
+- [x] Playwright + axe setup (Phase 6)
 
 ## Phase 2: Skills and logging
 
@@ -28,8 +28,7 @@ No code carried over.
 - [x] Skill detail: level/XP, stats and PBs, 30-day XP chart, rank roadmap with own milestones, sub-skills, notes,
       activity log, prestige at 99
 - [x] Level-up overlay queue (skill, parents, character) with gold summed across levels crossed; toasts
-- [ ] Photos on entries (deferred: needs blob storage and backup support, do with Phase 6 backup)
-- [ ] Code-split the bundle (200 KB gzip now; Phase 6)
+- [x] Photos on entries and code-splitting (done in Phase 6)
 
 ## Phase 3: Quests, habits, dashboard
 
@@ -76,4 +75,27 @@ No code carried over.
 - [x] Journal with daily auto-summary and a note per day (DB v5); weekly review with prev/next and a Monday
       prompt on Today; zoomable, pannable, keyboard-operable skill tree
 
-## Phase 6: Polish and ship (PWA, notifications, settings, backup, a11y, perf)
+## Phase 6: Polish and ship
+
+- [x] Settings: theme, motion, sounds, vibration, units, week start, reminders, category names, XP tuning
+      with pacing preview and reset, How XP works page built from the live config
+- [x] Backup: versioned JSON, Zod-validated preview (bad rows skipped), merge by newest updatedAt (idempotent,
+      tombstones included) or replace, optional photos; guarded wipe (type DELETE)
+- [x] Demo mode in a separate database (deterministic 90-day generator), remembered across reloads
+- [x] Photos on entries (resized to 1600px JPEG, DB v6), synthesised sound cues and haptics, reminders while open
+- [x] PWA: generated icons incl. maskable, service worker with offline navigation, update prompt
+- [x] Performance: lazy routes, LazyMotion, palette split from icons (initial JS 256 → 184 KB gzip)
+- [x] Playwright: journeys, offline, axe scan of 13 screens × 2 themes (0 serious/critical), stable over repeats
+- [x] README
+
+### Fixed because of the e2e and accessibility runs
+
+- Two level-up overlays could overlap while one animated out (now one at a time)
+- Entering demo produced ~19 achievement toasts (now one summary toast, max three on screen)
+- Level numbers and tier labels used skill/tier colours for text (now text colours, colour on the mark)
+- Home figures put <p>/<div> inside a <dl>; heatmap scroll area wasn't keyboard reachable
+
+### Known follow-ups
+
+- Phosphor icons ship all six weights per icon and are the biggest remaining chunk of initial JS
+- Reminders need the app open or in the background; reliable closed-app reminders need a push server

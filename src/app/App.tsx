@@ -21,9 +21,15 @@ const lazy =
 
 // Hash routing keeps the build working from any static host or sub-folder with no rewrites.
 const router = createHashRouter([
-  { path: 'welcome', lazy: lazy(() => import('../features/onboarding/Welcome'), 'Welcome') },
+  {
+    path: 'welcome',
+    lazy: lazy(() => import('../features/onboarding/Welcome'), 'Welcome'),
+    // Shown for the moment the first screen's code is loading; the page background is enough.
+    hydrateFallbackElement: null,
+  },
   {
     element: <Shell />,
+    hydrateFallbackElement: null,
     children: [
       { index: true, element: <HomeScreen /> },
       {
