@@ -1,4 +1,6 @@
 import { useEffect, useRef } from 'react'
+import { habitLabel } from '../data/habits'
+import { currentHabitPrompts } from '../data/habitPrompts'
 import type { World } from '../data/world'
 import { useUi } from './store'
 
@@ -32,7 +34,8 @@ async function notify(title: string, body: string): Promise<boolean> {
 
 /**
  * Reminders without a server: checked once a minute while the app is open or in the background.
- * Each kind fires at most once a day. Falls back to an in-app toast if notifications are off.
+ * Each kind fires at most once a day (each timed habit once per day asked about). The daily and
+ * streak reminders fall back to an in-app toast if notifications are off.
  */
 export function useReminders(world: World | undefined) {
   const toast = useUi((s) => s.toast)
@@ -70,6 +73,23 @@ export function useReminders(world: World | undefined) {
         markSent('streak', w.today)
         const body = `Your ${w.streak.current}-day streak ends at midnight unless you log something.`
         if (!(await notify('Streak at risk', body))) toast(body, 'warn')
+      }
+
+      // Timed habits: a notification when the time comes, if allowed. Without permission the
+      // check-in card on screen asks instead, so there's no toast here.
+      if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+        for (const p of currentHabitPrompts(w, now)) {
+          const kind = `habit-${p.habitId}`
+          const habit = w.habits.find((h) => h.id === p.habitId)
+          if (!habit || sentToday(kind, p.dayKey)) continue
+          markSent(kind, p.dayKey)
+          await notify(
+            habitLabel(habit),
+            p.dayKey === w.today
+              ? 'Time to check in. Open Level Up to tick it.'
+              : 'How did last night go? Open Level Up to tick it.',
+          )
+        }
       }
     }
     void check()

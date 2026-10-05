@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { addDays } from './dates'
-import { HABIT_XP, habitCheckXp, habitStats, type HabitSchedule } from './habits'
+import { HABIT_XP, habitCheckXp, habitPrompts, habitStats, type HabitSchedule } from './habits'
 
 const daily: HabitSchedule = { type: 'daily' }
 // 2026-03-09 is a Monday.
@@ -70,5 +70,72 @@ describe('habitCheckXp', () => {
     // A perfect month of one habit is worth less than five hours of logged practice.
     const month = [...habitCheckXp(daily, new Set(days('2026-01-01', 30)), '2026-01-01').values()]
     expect(month.reduce((a, b) => a + b, 0)).toBeLessThan(5 * 60 * 2)
+  })
+})
+
+describe('habitPrompts', () => {
+  const base = { schedule: daily, startDay: '2026-03-01' }
+  const none = new Map<string, Set<string>>()
+  const at = (h: number, m = 0) => h * 60 + m
+
+  it('asks about a "before" habit once its time has passed, until it is ticked', () => {
+    const h = {
+      ...base,
+      id: 'phone',
+      kind: 'avoid' as const,
+      timeCondition: { type: 'before' as const, time: '08:00' },
+    }
+    expect(habitPrompts([h], none, '2026-03-10', at(7, 59))).toEqual([])
+    expect(habitPrompts([h], none, '2026-03-10', at(8))).toEqual([
+      { habitId: 'phone', dayKey: '2026-03-10', at: at(8) },
+    ])
+    const ticked = new Map([['phone', new Set(['2026-03-10'])]])
+    expect(habitPrompts([h], ticked, '2026-03-10', at(12))).toEqual([])
+  })
+
+  it('reminds a "do after" habit at its time', () => {
+    const h = {
+      ...base,
+      id: 'stretch',
+      kind: 'do' as const,
+      timeCondition: { type: 'after' as const, time: '18:30' },
+    }
+    expect(habitPrompts([h], none, '2026-03-10', at(18, 29))).toEqual([])
+    expect(habitPrompts([h], none, '2026-03-10', at(18, 30))).toHaveLength(1)
+  })
+
+  it('asks about an "avoid after" habit the next morning, for the night before', () => {
+    const h = {
+      ...base,
+      id: 'screens',
+      kind: 'avoid' as const,
+      timeCondition: { type: 'after' as const, time: '22:00' },
+    }
+    expect(habitPrompts([h], none, '2026-03-10', at(6, 59))).toEqual([])
+    expect(habitPrompts([h], none, '2026-03-10', at(7))).toEqual([
+      { habitId: 'screens', dayKey: '2026-03-09', at: at(7) },
+    ])
+    const held = new Map([['screens', new Set(['2026-03-09'])]])
+    expect(habitPrompts([h], held, '2026-03-10', at(9))).toEqual([])
+  })
+
+  it('skips habits without a time, days not due, and days before the habit began', () => {
+    const plain = { ...base, id: 'water', kind: 'do' as const }
+    const weekends = {
+      ...base,
+      id: 'run',
+      kind: 'do' as const,
+      schedule: { type: 'weekdays' as const, days: [0, 6] },
+      timeCondition: { type: 'before' as const, time: '09:00' },
+    }
+    const fresh = {
+      ...base,
+      id: 'new',
+      kind: 'avoid' as const,
+      startDay: '2026-03-10',
+      timeCondition: { type: 'after' as const, time: '22:00' },
+    }
+    // 2026-03-10 is a Tuesday.
+    expect(habitPrompts([plain, weekends, fresh], none, '2026-03-10', at(12))).toEqual([])
   })
 })

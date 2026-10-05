@@ -66,3 +66,10 @@ test('a missed habit day can be ticked from the habit sheet', async ({ page }) =
   await expect(days.nth(6)).toHaveAttribute('aria-checked', 'true')
   await expect(sheet.getByText('2 days').first()).toBeVisible()
 })
+
+test('the Log shortcut opens Quick Log over Today', async ({ page }) => {
+  await onboard(page, ['Guitar'])
+  await page.goto('./#/log')
+  await expect(page.getByRole('dialog', { name: 'Log activity' })).toBeVisible()
+  await expect(page).toHaveURL(/#\/$/)
+})

@@ -14,7 +14,17 @@ const maskable = (size) => `
   </div>`
 const plain = (size) => `<div style="width:${size}px;height:${size}px">${svg}</div>`
 
+// Shortcut icons: a plain glyph in ink on the app's background, like the bar's log button.
+const glyph = (paths) => (size) => `
+  <div style="width:${size}px;height:${size}px;background:#121413;border-radius:22%;display:grid;place-items:center">
+    <svg viewBox="0 0 256 256" style="width:56%;height:56%" fill="none" stroke="#eceae4" stroke-width="24" stroke-linecap="round" stroke-linejoin="round">${paths}</svg>
+  </div>`
+const plus = glyph('<path d="M40 128h176M128 40v176"/>')
+const check = glyph('<path d="M40 136l56 56L216 72"/>')
+
 const jobs = [
+  ['shortcut-log-96.png', 96, plus],
+  ['shortcut-habits-96.png', 96, check],
   ['icon-192.png', 192, plain],
   ['icon-512.png', 512, plain],
   ['maskable-512.png', 512, maskable],
@@ -29,7 +39,10 @@ for (const [name, size, html] of jobs) {
   await page.setContent(
     `<style>*{margin:0}svg{width:100%;height:100%;display:block}body{background:transparent}</style>${html(size)}`,
   )
-  await page.screenshot({ path: new URL(name, out).pathname.replace(/^\/([A-Z]:)/, '$1'), omitBackground: true })
+  await page.screenshot({
+    path: new URL(name, out).pathname.replace(/^\/([A-Z]:)/, '$1'),
+    omitBackground: true,
+  })
   console.log('wrote', name)
 }
 await browser.close()

@@ -30,7 +30,27 @@ export default defineConfig({
         icons: [
           { src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png' },
           { src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png' },
-          { src: 'icons/maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+          {
+            src: 'icons/maskable-512.png',
+            sizes: '512x512',
+            type: 'image/png',
+            purpose: 'maskable',
+          },
+        ],
+        // Long-press the installed icon for these.
+        shortcuts: [
+          {
+            name: 'Log activity',
+            short_name: 'Log',
+            url: './#/log',
+            icons: [{ src: 'icons/shortcut-log-96.png', sizes: '96x96', type: 'image/png' }],
+          },
+          {
+            name: 'Habits',
+            short_name: 'Habits',
+            url: './#/habits',
+            icons: [{ src: 'icons/shortcut-habits-96.png', sizes: '96x96', type: 'image/png' }],
+          },
         ],
       },
       workbox: {

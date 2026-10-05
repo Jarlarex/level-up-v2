@@ -90,6 +90,13 @@ function HabitForm({
 
   const save = async () => {
     setError(null)
+    // A habit with a time reminds you then. Ask while the tap still counts as the user's.
+    if (
+      d.timeCondition &&
+      typeof Notification !== 'undefined' &&
+      Notification.permission === 'default'
+    )
+      void Notification.requestPermission()
     try {
       if (habit) await updateHabit(habit.id, d)
       else await createHabit(d)
@@ -232,6 +239,12 @@ function HabitForm({
             { value: 'after', label: 'After' },
           ]}
         />
+        {d.timeCondition && (
+          <p className="text-faint text-xs">
+            You’ll get a reminder at this time if notifications are allowed. Otherwise the app asks
+            “{d.kind === 'avoid' ? 'Held?' : 'Done?'}” the next time you open it.
+          </p>
+        )}
         {d.timeCondition && (
           <TextInput
             type="time"

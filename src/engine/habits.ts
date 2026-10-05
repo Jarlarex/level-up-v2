@@ -166,3 +166,55 @@ export function habitCheckXp(
   }
   return out
 }
+
+/** The parts of a habit the time prompts need. */
+export interface TimedHabit {
+  id: string
+  kind: 'do' | 'avoid'
+  schedule: HabitSchedule
+  startDay: DayKey
+  timeCondition?: { type: 'before' | 'after'; time: string } | null
+}
+
+export interface HabitPrompt {
+  habitId: string
+  /** The day being asked about: today, or yesterday for an "avoid after" habit. */
+  dayKey: DayKey
+  /** When the reminder is due, as minutes after midnight on the day it's asked. */
+  at: number
+}
+
+const minutesOf = (hhmm: string) => {
+  const [h, m] = hhmm.split(':').map(Number)
+  return (h ?? 0) * 60 + (m ?? 0)
+}
+
+/**
+ * Which timed habits to ask about now, and for which day:
+ * - "before 08:00": from 08:00, about today, if it's due and not ticked (the window has closed).
+ * - "after 18:00", something to do: from 18:00, about today (it's time to do it).
+ * - "after 22:00", something to avoid: only the night can answer that, so the next morning asks
+ *   about yesterday (from `morning`, 07:00 by default, so nobody is pinged at midnight).
+ */
+export function habitPrompts(
+  habits: readonly TimedHabit[],
+  checked: ReadonlyMap<string, ReadonlySet<DayKey>>,
+  today: DayKey,
+  minutesNow: number,
+  morning = 7 * 60,
+): HabitPrompt[] {
+  const out: HabitPrompt[] = []
+  const yesterday = addDays(today, -1)
+  for (const h of habits) {
+    const t = h.timeCondition
+    if (!t) continue
+    const done = checked.get(h.id) ?? new Set<DayKey>()
+    const ask = (day: DayKey, at: number) => {
+      if (day < h.startDay || !isDueOn(h.schedule, day) || done.has(day)) return
+      if (minutesNow >= at) out.push({ habitId: h.id, dayKey: day, at })
+    }
+    if (t.type === 'after' && h.kind === 'avoid') ask(yesterday, morning)
+    else ask(today, minutesOf(t.time))
+  }
+  return out
+}

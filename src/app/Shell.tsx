@@ -17,6 +17,7 @@ import { Navigate, NavLink, Outlet } from 'react-router'
 import { exitDemo, isDemo } from '../data/demo'
 import { getSettings } from '../data/repositories'
 import { AchievementWatcher, MomentCard, Toasts } from '../features/celebrate/Celebrations'
+import { HabitPromptCard } from '../features/habits/HabitPromptCard'
 import { QuickLogHost } from '../features/log/QuickLog'
 import { TimerPill } from '../features/timer/Timer'
 import { useUi } from './store'
@@ -56,6 +57,13 @@ function useLogShortcut() {
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [open])
+}
+
+/** Where the "Log" shortcut on the installed app's icon lands: Today, with Quick Log open. */
+export function LogShortcut() {
+  const open = useUi((s) => s.openQuickLog)
+  useEffect(() => open(), [open])
+  return <Navigate to="/" replace />
 }
 
 export function Shell() {
@@ -127,6 +135,7 @@ export function Shell() {
             </button>
           </p>
         )}
+        {world && <HabitPromptCard world={world} />}
         <Outlet />
       </main>
 

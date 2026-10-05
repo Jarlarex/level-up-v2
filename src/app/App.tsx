@@ -7,7 +7,7 @@ import { getSettings } from '../data/repositories'
 import { HomeScreen } from '../features/home/HomeScreen'
 import { NotFound } from '../features/placeholder/Placeholder'
 import { setFeedbackPrefs } from '../lib/feedback'
-import { Shell } from './Shell'
+import { LogShortcut, Shell } from './Shell'
 import { UpdatePrompt } from './UpdatePrompt'
 import { useTheme } from './useTheme'
 
@@ -32,6 +32,8 @@ const router = createHashRouter([
     hydrateFallbackElement: null,
     children: [
       { index: true, element: <HomeScreen /> },
+      // The "Log" install shortcut: open Quick Log over Today.
+      { path: 'log', element: <LogShortcut /> },
       {
         path: 'skills',
         lazy: lazy(() => import('../features/skills/SkillsScreen'), 'SkillsScreen'),
