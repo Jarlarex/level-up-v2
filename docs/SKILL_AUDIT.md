@@ -36,6 +36,35 @@ books and chapters, grades, results.
 - **Editable menus** where your own list matters (gym split and exercises, prayer types, Bible
   translations, team sports). Everything else is a fixed, sensible list.
 
+## Level Up is the scoreboard, not the tracker
+
+Where a dedicated app obviously keeps the detail (LiftOff for the gym, Hallow for prayer, Strava
+for runs, a chess site, Duolingo, a meditation app), Level Up records that a session happened,
+with enough to award XP, keep streaks and show progress, and nothing that would have to be
+entered twice. These skills are marked `scoreboard` in their definition: the note sits in the
+main log form, and any optional extras are folded away under "Add detail".
+
+What the rule removed from the forms (values already logged stay stored and exported):
+
+| Skill             | Log now                                        | Removed from the form                           |
+| ----------------- | ---------------------------------------------- | ----------------------------------------------- |
+| Gym               | day, duration, effort, note; optional top sets | bodyweight, session RPE, prefilled sets         |
+| Prayer            | type, duration, note                           | setting, intentions, focus                      |
+| Scripture         | book and chapters, duration, note              | verses, mode, translation, memory verse         |
+| Running           | duration, distance, note                       | run type, elevation, heart rate, feel           |
+| Cycling           | duration, distance, note                       | ride type, elevation, heart rate                |
+| Swimming          | duration, distance, note                       | stroke, pool, feel                              |
+| Walking           | steps, duration, note                          | distance, walk type, elevation                  |
+| Strength Training | duration, focus, note                          | sets, RPE                                       |
+| Chess             | games, rating, duration, note                  | time control, where, wins/draws/losses, puzzles |
+| Language Learning | duration, language, level, note                | activity, new words                             |
+| Meditation        | duration, note                                 | practice, guided, calm before and after         |
+| Early Night       | bedtime, wake time, screens off                | sleep quality                                   |
+| Healthy Eating    | portions, water, home-cooked, no junk          | protein                                         |
+
+Stats, charts and milestones that only read a removed field went with it. XP rules didn't
+change, so entries that noted puzzles, new words or sets keep the XP they earned.
+
 Abbreviations below: **B** marks a basic field (the rest are optional details), **P** marks a field
 that prefills from the last entry, and **E** marks a menu you can edit.
 
@@ -490,34 +519,31 @@ happened, which day of the split it was, and how hard it felt.
 
 ## Faith (new category)
 
-### Prayer (new)
+### Prayer (new, scoreboard)
 
 - **Fields:** Type (B, P, E): Morning offering, Morning prayer, Evening prayer, Night prayer,
   Rosary, Mass, Adoration, Liturgy of the Hours, Lectio Divina, Contemplative prayer, Intercession,
   Thanksgiving, Spontaneous prayer, Grace before meals, Chaplet of Divine Mercy · Duration (B, P,
-  default 10) · Setting: Alone, With family, Church, Prayer group, Online (P) · Intentions, text ·
-  Focus, 1–5.
+  default 10) · Note, in the main form.
 - **XP:** 2/min (a short prayer with no duration counts as 5 minutes).
-- **Stats:** total time · sessions · days prayed this month · current daily prayer streak ·
-  average focus · longest session.
+- **Stats:** total time · times prayed · days prayed this month · current daily prayer streak ·
+  longest session.
 - **Charts:** minutes per week · time by type.
-- **Milestones:** 7-day prayer streak · 30-day prayer streak · 52 Masses (a year of Sundays) · first
-  Rosary · 50 hours.
+- **Milestones:** 7-day prayer streak · 30-day prayer streak · first Rosary · 52 Masses (a year of
+  Sundays) · 50 hours.
 
-### Scripture (new)
+### Scripture (new, scoreboard)
 
 - **Fields:** Book (B, P), the Bible's books grouped by Old Testament, New Testament and
-  Deuterocanonical · From chapter (B, prefilled with the next chapter after your last reading of
-  that book) · To chapter (B) · Verses, text, e.g. "1–12" · Mode: Reading, Study, Lectio Divina,
-  Memorising, Listening, Group study (P) · Translation (E, P): NRSV-CE, RSV-2CE, ESV, NIV, NABRE,
-  Douay–Rheims, King James, Jerusalem Bible, NLT · Duration · Memory verse, text.
+  Deuterocanonical · From chapter (B, prefilled with the next chapter after your last reading) ·
+  To chapter (B) · Duration (B, optional) · Note, in the main form.
 - **XP:** 2/min + 4 per chapter when a duration is logged; otherwise 12 per chapter (about 5
   minutes of effort each).
-- **Stats:** chapters read · unique chapters and coverage of the whole Bible · books completed ·
-  where to continue · memory verses learnt · reading streak.
-- **Charts:** chapters per week · coverage by testament.
+- **Stats:** chapters read · coverage of the whole Bible · books completed · where to continue ·
+  longest reading streak.
+- **Charts:** chapters per week · chapters by book.
 - **Milestones:** first book completed · a whole Gospel · 7-day reading streak · the whole New
-  Testament · the whole Bible · 10 memory verses.
+  Testament · the whole Bible.
 
 ## Custom skills (from scratch)
 

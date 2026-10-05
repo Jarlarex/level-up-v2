@@ -17,13 +17,6 @@ import {
 } from '../helpers'
 import type { LoggedEntry, SkillDefinition } from '../types'
 
-const feel = f.rating('feel', 'How it felt', { low: 'Rough', high: 'Great' })
-const heartRate = f.number('heartRate', 'Average heart rate', {
-  unit: 'bpm',
-  max: 230,
-  prefill: false,
-})
-const elevation = f.number('elevation', 'Elevation gain', { unit: 'm', step: 10, prefill: false })
 const rpe = f.number('rpe', 'Effort (RPE)', {
   min: 1,
   max: 10,
@@ -41,29 +34,20 @@ const pace = (e: LoggedEntry, minDistance = 0) => {
 
 // ── Running ─────────────────────────────────────────────────────────────────────────────────
 
-const runType = f.select(
-  'runType',
-  'Run type',
-  opts('Easy', 'Long run', 'Tempo', 'Intervals', 'Race', 'Recovery', 'Trail', 'Treadmill'),
-)
-
 export const running: SkillDefinition = {
   key: 'running',
   name: 'Running',
   icon: 'footprints',
   category: 'fitness',
-  description: 'Distance, time and pace, with run type, climbing and heart rate.',
+  description: 'Time and distance, with your pace worked out. Your running app keeps the rest.',
   weights: { endurance: 1, discipline: 0.3 },
   legacyMode: 'timeAmount',
+  scoreboard: true,
   unit: 'km',
   xpPerUnit: 20,
   fields: [
     f.duration({ basic: true, required: true, presets: [20, 30, 45, 60] }),
     f.amount('Distance', 'km', { basic: true, step: 0.01, presets: [5, 10, 21.1] }),
-    runType,
-    elevation,
-    heartRate,
-    feel,
   ],
   xp: (v, ctx) => ({
     base: timeXp(v, ctx) + (num(v, 'amount') ?? 0) * ctx.xpPerUnit,
@@ -73,12 +57,7 @@ export const running: SkillDefinition = {
   summary: (v) => {
     const d = num(v, 'amount')
     const m = num(v, 'minutes')
-    return line(
-      d && fmt.km(d),
-      m && fmt.hours(m),
-      d && m && fmt.pace(m / d),
-      optionLabel(runType, str(v, 'runType')),
-    )
+    return line(d && fmt.km(d), m && fmt.hours(m), d && m && fmt.pace(m / d))
   },
   stats: [
     { key: 'distance', label: 'Total distance', compute: (es) => fmt.km(sum(es, km)) },
@@ -134,11 +113,6 @@ export const running: SkillDefinition = {
 
 // ── Cycling ─────────────────────────────────────────────────────────────────────────────────
 
-const rideType = f.select(
-  'rideType',
-  'Ride type',
-  opts('Commute', 'Road', 'Gravel', 'Mountain bike', 'Indoor trainer', 'Spin class'),
-)
 const speed = (e: LoggedEntry) => {
   const d = km(e)
   const m = num(e.values, 'minutes')
@@ -150,17 +124,15 @@ export const cycling: SkillDefinition = {
   name: 'Cycling',
   icon: 'bike',
   category: 'fitness',
-  description: 'Distance, time and speed, with ride type and climbing.',
+  description: 'Time and distance, with your average speed worked out.',
   weights: { endurance: 1 },
   legacyMode: 'timeAmount',
+  scoreboard: true,
   unit: 'km',
   xpPerUnit: 5,
   fields: [
     f.duration({ basic: true, required: true }),
     f.amount('Distance', 'km', { basic: true, step: 0.1, presets: [10, 25, 50] }),
-    rideType,
-    elevation,
-    heartRate,
   ],
   xp: (v, ctx) => ({
     base: timeXp(v, ctx) + (num(v, 'amount') ?? 0) * ctx.xpPerUnit,
@@ -170,12 +142,7 @@ export const cycling: SkillDefinition = {
   summary: (v) => {
     const d = num(v, 'amount')
     const m = num(v, 'minutes')
-    return line(
-      d && fmt.km(d),
-      m && fmt.hours(m),
-      d && m && `${fmt.n(d / (m / 60), 1)} km/h`,
-      optionLabel(rideType, str(v, 'rideType')),
-    )
+    return line(d && fmt.km(d), m && fmt.hours(m), d && m && `${fmt.n(d / (m / 60), 1)} km/h`)
   },
   stats: [
     { key: 'distance', label: 'Total distance', compute: (es) => fmt.km(sum(es, km)) },
@@ -193,14 +160,6 @@ export const cycling: SkillDefinition = {
         return s ? `${fmt.n(s, 1)} km/h` : null
       },
     },
-    {
-      key: 'climb',
-      label: 'Total climbing',
-      compute: (es) =>
-        sum(es, (e) => num(e.values, 'elevation'))
-          ? fmt.m(sum(es, (e) => num(e.values, 'elevation')))
-          : null,
-    },
   ],
   charts: [
     { type: 'weekly', title: 'Distance per week', value: (e) => km(e) ?? 0, format: fmt.km },
@@ -215,22 +174,11 @@ export const cycling: SkillDefinition = {
     common.best('50k', 'A 50 km ride', 50, km),
     common.best('100k', 'A 100 km ride', 100, km),
     common.total('1000k', '1,000 km in total', 1000, km),
-    common.total('climb', '10,000 m climbed', 10000, (e) => num(e.values, 'elevation')),
   ],
 }
 
 // ── Swimming ────────────────────────────────────────────────────────────────────────────────
 
-const stroke = f.select(
-  'stroke',
-  'Main stroke',
-  opts('Freestyle', 'Breaststroke', 'Backstroke', 'Butterfly', 'Mixed / IM', 'Drills'),
-)
-const pool = f.select('pool', 'Pool', [
-  { value: '25', label: '25 m' },
-  { value: '50', label: '50 m' },
-  { value: 'open', label: 'Open water' },
-])
 const metres = (e: LoggedEntry) => num(e.values, 'metres')
 const per100 = (e: LoggedEntry) => {
   const d = metres(e)
@@ -243,9 +191,10 @@ export const swimming: SkillDefinition = {
   name: 'Swimming',
   icon: 'waves',
   category: 'fitness',
-  description: 'Time and distance, with stroke, pool and pace per 100 m.',
+  description: 'Time and distance, with your pace per 100 m worked out.',
   weights: { endurance: 1, strength: 0.3 },
   legacyMode: 'time',
+  scoreboard: true,
   fields: [
     f.duration({ basic: true, required: true }),
     f.number('metres', 'Distance', {
@@ -254,9 +203,6 @@ export const swimming: SkillDefinition = {
       step: 25,
       presets: [1000, 1500, 2000],
     }),
-    stroke,
-    pool,
-    feel,
   ],
   xp: (v, ctx) => ({
     base: timeXp(v, ctx) + ((num(v, 'metres') ?? 0) / 100) * 4,
@@ -270,7 +216,6 @@ export const swimming: SkillDefinition = {
       d && fmt.m(d),
       m && fmt.hours(m),
       d && m && d >= 200 && fmt.pace(m / (d / 100), '100 m'),
-      optionLabel(stroke, str(v, 'stroke')),
     )
   },
   stats: [
@@ -307,7 +252,6 @@ export const swimming: SkillDefinition = {
   milestones: [
     common.best('1k', 'A 1 km swim', 1000, metres),
     common.best('2k', 'A 2 km swim', 2000, metres),
-    common.once('open', 'An open-water swim', (e) => e.values.pool === 'open'),
     common.total('50k', '50 km in total', 50000, metres),
   ],
 }
@@ -334,37 +278,21 @@ export const strength: SkillDefinition = {
   icon: 'dumbbell',
   category: 'fitness',
   description:
-    'General strength work at home or anywhere: focus, sets and effort. Use Gym for a full lifting log.',
+    'General strength work at home or anywhere: how long and what you focused on. Use Gym for your split.',
   difficulty: 'hard',
   weights: { strength: 1, discipline: 0.3 },
   legacyMode: 'time',
-  fields: [
-    f.duration({ basic: true, required: true }),
-    strengthFocus,
-    f.number('sets', 'Sets', { prefill: false }),
-    rpe,
-  ],
+  scoreboard: true,
+  fields: [f.duration({ basic: true, required: true }), strengthFocus],
   xp: (v, ctx) => ({ base: timeXp(v, ctx), effort: effortOf(v, 0) }),
   summary: (v) =>
     line(
       num(v, 'minutes') && fmt.hours(num(v, 'minutes')!),
       optionLabel(strengthFocus, str(v, 'focus')),
-      num(v, 'sets') && `${num(v, 'sets')} sets`,
     ),
-  stats: [
-    common.sessions(),
-    common.time(),
-    common.favourite(strengthFocus, 'Most common focus'),
-    {
-      key: 'rpe',
-      label: 'Average effort',
-      compute: (es) => {
-        const r = es.map((e) => num(e.values, 'rpe')).filter((x): x is number => x !== undefined)
-        return r.length ? `${fmt.n(r.reduce((a, b) => a + b, 0) / r.length, 1)} / 10` : null
-      },
-    },
-  ],
+  stats: [common.sessions(), common.time(), common.favourite(strengthFocus, 'Most common focus')],
   charts: [common.minutesPerWeek(), common.countBy(strengthFocus, 'Sessions by focus')],
+
   milestones: [
     common.sessionsMilestone(10),
     common.sessionsMilestone(50),
@@ -536,7 +464,6 @@ export const climbing: SkillDefinition = {
 
 // ── Walking ─────────────────────────────────────────────────────────────────────────────────
 
-const walkType = f.select('walkType', 'Type', opts('Walk', 'Hike', 'Commute', 'Dog walk'))
 const steps = (e: LoggedEntry) => num(e.values, 'amount')
 
 export const walking: SkillDefinition = {
@@ -544,17 +471,15 @@ export const walking: SkillDefinition = {
   name: 'Walking',
   icon: 'footprints',
   category: 'fitness',
-  description: 'Steps, with time, distance and climbing for walks and hikes.',
+  description: 'Steps from your phone or watch, and how long if you like.',
   weights: { endurance: 0.6 },
   legacyMode: 'amount',
+  scoreboard: true,
   unit: 'steps',
   xpPerUnit: 0.01,
   fields: [
     f.amount('Steps', 'steps', { basic: true, step: 100, presets: [5000, 10000, 15000] }),
     f.duration(),
-    f.number('distance', 'Distance', { unit: 'km', step: 0.1, prefill: false }),
-    walkType,
-    elevation,
   ],
   xp: (v, ctx) => {
     const s = num(v, 'amount')
@@ -569,9 +494,7 @@ export const walking: SkillDefinition = {
   summary: (v) =>
     line(
       num(v, 'amount') && `${fmt.n(num(v, 'amount')!)} steps`,
-      num(v, 'distance') && fmt.km(num(v, 'distance')!),
       num(v, 'minutes') && fmt.hours(num(v, 'minutes')!),
-      optionLabel(walkType, str(v, 'walkType')),
     ),
   stats: [
     { key: 'steps', label: 'Total steps', compute: (es) => fmt.n(sum(es, steps)) },
@@ -584,19 +507,6 @@ export const walking: SkillDefinition = {
       key: 'avg',
       label: 'Average per walk',
       compute: (es) => (es.length ? fmt.n(sum(es, steps) / es.length) : null),
-    },
-    {
-      key: 'km',
-      label: 'Distance',
-      compute: (es) =>
-        sum(es, (e) => num(e.values, 'distance'))
-          ? fmt.km(sum(es, (e) => num(e.values, 'distance')))
-          : null,
-    },
-    {
-      key: 'hikes',
-      label: 'Hikes',
-      compute: (es) => fmt.n(es.filter((e) => e.values.walkType === 'hike').length),
     },
   ],
   charts: [
@@ -616,7 +526,6 @@ export const walking: SkillDefinition = {
   milestones: [
     common.best('10k', 'A 10,000-step day', 10000, steps),
     common.best('20k', 'A 20,000-step day', 20000, steps),
-    common.once('hike', 'First hike', (e) => e.values.walkType === 'hike'),
     common.total('million', 'A million steps', 1_000_000, steps),
   ],
 }

@@ -164,6 +164,24 @@ describe('every definition', () => {
     }
   })
 
+  it('keeps scoreboard skills to at most one choice on a first log', () => {
+    const scoreboard = DEFINITIONS.filter((d) => d.scoreboard)
+    expect(scoreboard.map((d) => d.key)).toEqual(
+      expect.arrayContaining(['gym', 'prayer', 'scripture', 'running', 'chess', 'meditation']),
+    )
+    for (const def of scoreboard) {
+      const ctx = ctxOf(def)
+      expect(validateValues(def, prefillValues(def, [], ctx)).length, def.key).toBeLessThanOrEqual(
+        1,
+      )
+      // The extras stay optional: nothing outside the basic fields is ever required.
+      expect(
+        def.fields.filter((f) => !f.basic && f.required),
+        def.key,
+      ).toEqual([])
+    }
+  })
+
   it('rejects an empty log when something is required', () => {
     for (const def of DEFINITIONS) {
       const needs = def.fields.some((f) => f.required) || def.requireAny

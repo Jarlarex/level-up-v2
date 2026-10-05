@@ -194,7 +194,7 @@ export async function generateDemo(now = Date.now(), days = 90): Promise<void> {
       reading.book = reading.book === 'mark' ? 'john' : 'mark'
       reading.chapter = 1
     }
-    return { book: book.id, from, to, mode: 'reading' }
+    return { book: book.id, from, to }
   }
   const prayerTypes = ['morning-prayer', 'spontaneous-prayer', 'rosary', 'evening-prayer']
 

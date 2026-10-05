@@ -70,6 +70,19 @@ without writing anything. It checks that:
 
 Add a focused test as well if the skill has its own maths, as Gym's PRs and Scripture's coverage do.
 
+## Scoreboard or tracker?
+
+Level Up is the scoreboard, not the tracker. If a dedicated app obviously keeps the detail for
+this activity (a lifting app, Strava, a chess site, a meditation or prayer app), log only what's
+needed to award XP, keep a streak and show progress: usually a duration, plus one headline
+number or choice. Don't add fields people would be copying out of the other app.
+
+Mark such a definition `scoreboard: true`. The log form then shows the note in the main form and
+labels the folded section "Add detail" instead of "More details". A test checks that a
+scoreboard skill's first log needs at most one choice and that nothing optional is required.
+
+`difficultyLabel` renames the log's difficulty control for a skill (Gym calls it "Effort").
+
 ## Fields
 
 Build fields with the `f` helpers in `src/skills/helpers.ts`:
@@ -182,6 +195,7 @@ change a `key`, a field `key` or an option `value` that has shipped. Add new one
 - [ ] Definition written, with a stable `key` and British/Irish spelling
 - [ ] Listed in `ALL_DEFINITIONS`
 - [ ] Required fields are basic, and a basic log takes under 5 seconds
+- [ ] Scoreboard or tracker decided; no fields that copy another app's detail
 - [ ] XP is in line with time spent; effort is estimated when there's no duration
 - [ ] Icon is from `src/content/icons.ts`; no colours or emoji in the definition
 - [ ] `npm run check` passes

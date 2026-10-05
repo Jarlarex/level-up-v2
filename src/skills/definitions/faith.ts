@@ -44,12 +44,6 @@ const prayerType = f.select(
   ),
   { basic: true, required: true, editable: true },
 )
-const setting = f.select(
-  'setting',
-  'Setting',
-  opts('Alone', 'With family', 'Church', 'Prayer group', 'Online'),
-)
-const focus = f.rating('focus', 'Focus', { low: 'Distracted', high: 'Recollected' })
 const isType = (t: string) => (e: LoggedEntry) => e.values.type === t
 
 export const prayer: SkillDefinition = {
@@ -57,22 +51,11 @@ export const prayer: SkillDefinition = {
   name: 'Prayer',
   icon: 'praying',
   category: 'faith',
-  description:
-    'Time in prayer by type and setting, with intentions, focus and a daily prayer streak.',
+  description: 'Which prayer and for how long, with a daily prayer streak.',
   weights: { discipline: 1, charisma: 0.2 },
   legacyMode: 'time',
-  fields: [
-    prayerType,
-    f.duration({ basic: true, presets: [5, 10, 15, 20, 30, 60], default: 10 }),
-    setting,
-    f.text('intentions', 'Intentions', {
-      multiline: true,
-      suggest: false,
-      placeholder: 'Who or what you prayed for',
-      prefill: false,
-    }),
-    focus,
-  ],
+  scoreboard: true,
+  fields: [prayerType, f.duration({ basic: true, presets: [5, 10, 15, 20, 30, 60], default: 10 })],
   xp: (v, ctx) => {
     const minutes = num(v, 'minutes') ?? DEFAULT_PRAYER_MINUTES
     return { base: minutes * ctx.timeRate, effort: minutes }
@@ -81,7 +64,6 @@ export const prayer: SkillDefinition = {
     line(
       optionLabel(prayerType, str(v, 'type'), ctx),
       num(v, 'minutes') && fmt.hours(num(v, 'minutes')!),
-      optionLabel(setting, str(v, 'setting')),
     ),
   stats: [
     common.time(),
@@ -95,14 +77,6 @@ export const prayer: SkillDefinition = {
       key: 'streak',
       label: 'Daily streak',
       compute: (es, ctx) => `${dayStreak(es, ctx.today)} days`,
-    },
-    {
-      key: 'focus',
-      label: 'Average focus',
-      compute: (es) => {
-        const r = es.map((e) => num(e.values, 'focus')).filter((x): x is number => x !== undefined)
-        return r.length ? `${fmt.n(r.reduce((a, b) => a + b, 0) / r.length, 1)} / 5` : null
-      },
     },
     common.longest(),
   ],
@@ -124,27 +98,6 @@ export const prayer: SkillDefinition = {
 
 const bookOptions: Option[] = BOOKS.map((b) => ({ value: b.id, label: b.name, group: b.section }))
 const book = f.select('book', 'Book', bookOptions, { basic: true, required: true })
-const translation = f.select(
-  'translation',
-  'Translation',
-  [
-    { value: 'nrsv-ce', label: 'NRSV-CE' },
-    { value: 'rsv-2ce', label: 'RSV-2CE' },
-    { value: 'esv', label: 'ESV' },
-    { value: 'niv', label: 'NIV' },
-    { value: 'nabre', label: 'NABRE' },
-    { value: 'douay-rheims', label: 'Douay–Rheims' },
-    { value: 'kjv', label: 'King James' },
-    { value: 'jerusalem', label: 'Jerusalem Bible' },
-    { value: 'nlt', label: 'NLT' },
-  ],
-  { editable: true },
-)
-const mode = f.select(
-  'mode',
-  'Mode',
-  opts('Reading', 'Study', 'Lectio Divina', 'Memorising', 'Listening', 'Group study'),
-)
 
 /** Minutes of effort a chapter represents when no duration is logged. */
 export const MINUTES_PER_CHAPTER = 5
@@ -207,23 +160,16 @@ export const scripture: SkillDefinition = {
   icon: 'bible',
   category: 'faith',
   description:
-    'Bible reading by book and chapter, with coverage of the whole Bible, study modes and memory verses.',
+    'What you read, by book and chapter, and for how long, with your coverage of the whole Bible.',
   weights: { intellect: 0.6, discipline: 0.6 },
   legacyMode: 'amount',
   unit: 'chapters',
+  scoreboard: true,
   fields: [
     book,
     f.number('from', 'From chapter', { basic: true, required: true, min: 1 }),
     f.number('to', 'To chapter', { basic: true, min: 1 }),
-    f.text('verses', 'Verses', { placeholder: 'e.g. 1–12', suggest: false, prefill: false }),
-    mode,
-    translation,
-    f.duration({ presets: [5, 10, 15, 20, 30], prefill: false }),
-    f.text('memoryVerse', 'Memory verse', {
-      placeholder: 'e.g. John 15:5',
-      suggest: false,
-      prefill: false,
-    }),
+    f.duration({ basic: true, presets: [5, 10, 15, 20, 30], prefill: false }),
   ],
   prefill: (history) => prefill(history),
   xp: (v, ctx) => {
@@ -240,16 +186,8 @@ export const scripture: SkillDefinition = {
   summary: (v) => {
     const b = BOOK_BY_ID.get(str(v, 'book') ?? '')
     const r = chapterRange(v)
-    const ref =
-      b && r.length
-        ? `${b.name} ${r[0]}${r.length > 1 ? `–${r.at(-1)}` : ''}${str(v, 'verses') && r.length === 1 ? `:${str(v, 'verses')}` : ''}`
-        : undefined
-    return line(
-      ref,
-      optionLabel(mode, str(v, 'mode')),
-      num(v, 'minutes') && fmt.hours(num(v, 'minutes')!),
-      str(v, 'memoryVerse') && `memorised ${str(v, 'memoryVerse')}`,
-    )
+    const ref = b && r.length ? `${b.name} ${r[0]}${r.length > 1 ? `–${r.at(-1)}` : ''}` : undefined
+    return line(ref, num(v, 'minutes') && fmt.hours(num(v, 'minutes')!))
   },
   stats: [
     { key: 'chapters', label: 'Chapters read', compute: (es) => fmt.n(sum(es, chapters)) },
@@ -270,11 +208,6 @@ export const scripture: SkillDefinition = {
         const b = BOOK_BY_ID.get(String(p.book ?? ''))
         return b ? `${b.name} ${p.from}` : null
       },
-    },
-    {
-      key: 'verses',
-      label: 'Memory verses',
-      compute: (es) => fmt.n(es.filter((e) => str(e.values, 'memoryVerse')).length),
     },
     {
       key: 'streak',
@@ -321,14 +254,6 @@ export const scripture: SkillDefinition = {
       progress: (es) => ({
         current: sectionRead(es, 'Old Testament') + sectionRead(es, 'New Testament'),
         target: BIBLE_CHAPTERS,
-      }),
-    },
-    {
-      id: 'verses10',
-      label: '10 memory verses',
-      progress: (es) => ({
-        current: es.filter((e) => str(e.values, 'memoryVerse')).length,
-        target: 10,
       }),
     },
   ],

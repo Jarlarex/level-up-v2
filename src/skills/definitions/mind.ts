@@ -138,21 +138,6 @@ export const reading: SkillDefinition = {
 // ── Language Learning ───────────────────────────────────────────────────────────────────────
 
 const CEFR = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'].map((l) => ({ value: l.toLowerCase(), label: l }))
-const languageActivity = f.select(
-  'activity',
-  'Activity',
-  opts(
-    'App lesson',
-    'Class',
-    'Conversation',
-    'Reading',
-    'Listening',
-    'Writing',
-    'Vocabulary review',
-    'Grammar',
-  ),
-)
-const words = (e: LoggedEntry) => num(e.values, 'words')
 const levelAt = (es: LoggedEntry[]) =>
   Math.max(-1, ...es.map((e) => CEFR.findIndex((c) => c.value === e.values.level)))
 
@@ -161,61 +146,32 @@ export const language: SkillDefinition = {
   name: 'Language Learning',
   icon: 'languages',
   category: 'mind',
-  description: 'Time by activity, new words, conversation practice and your CEFR level.',
+  description: 'Time by language, and your CEFR level when it changes. Your app keeps the lessons.',
   weights: { intellect: 0.8, charisma: 0.3 },
   legacyMode: 'time',
+  scoreboard: true,
   fields: [
     f.duration({ basic: true, required: true, presets: [10, 15, 30, 45, 60] }),
     f.text('language', 'Language', { placeholder: 'e.g. Spanish' }),
-    languageActivity,
-    f.number('words', 'New words learnt', { prefill: false }),
     f.select('level', 'Level now', CEFR),
   ],
+  // Words left the form; sessions that noted them keep the XP they earned.
   xp: (v, ctx) => ({ base: timeXp(v, ctx) + (num(v, 'words') ?? 0), effort: effortOf(v, 0) }),
-  summary: (v) =>
-    line(
-      num(v, 'minutes') && fmt.hours(num(v, 'minutes')!),
-      str(v, 'language'),
-      optionLabel(languageActivity, str(v, 'activity')),
-      num(v, 'words') && `${num(v, 'words')} new words`,
-    ),
+  summary: (v) => line(num(v, 'minutes') && fmt.hours(num(v, 'minutes')!), str(v, 'language')),
   stats: [
     common.time(),
     common.sessions(),
-    { key: 'words', label: 'Words learnt', compute: (es) => fmt.n(sum(es, words)) },
-    {
-      key: 'talk',
-      label: 'Conversation time',
-      compute: (es) =>
-        fmt.hours(
-          sum(
-            es.filter((e) => e.values.activity === 'conversation'),
-            (e) => num(e.values, 'minutes'),
-          ),
-        ),
-    },
     {
       key: 'level',
       label: 'Current level',
       compute: (es) => (levelAt(es) >= 0 ? CEFR[levelAt(es)]!.label : null),
     },
   ],
-  charts: [common.minutesPerWeek(), common.timeBy(languageActivity, 'Time by activity')],
+  charts: [common.minutesPerWeek(), textBreakdown('language', 'Time by language')],
   milestones: [
-    common.total('words100', '100 words', 100, words),
-    common.total('words1000', '1,000 words', 1000, words),
-    {
-      id: 'talk10',
-      label: '10 hours of conversation',
-      progress: (es) => ({
-        current:
-          sum(
-            es.filter((e) => e.values.activity === 'conversation'),
-            (e) => num(e.values, 'minutes'),
-          ) / 60,
-        target: 10,
-      }),
-    },
+    common.hoursMilestone(10),
+    common.hoursMilestone(50),
+    common.hoursMilestone(100),
     {
       id: 'b1',
       label: 'Reached B1',
@@ -357,54 +313,31 @@ export const chess: SkillDefinition = {
   name: 'Chess',
   icon: 'brain',
   category: 'mind',
-  description: 'Games by time control, results, rating and puzzles.',
+  description: 'Games played and your rating. Your chess site keeps the games themselves.',
   weights: { intellect: 1 },
   legacyMode: 'session',
+  scoreboard: true,
   sessionXp: 40,
   fields: [
     f.number('games', 'Games', { basic: true, min: 1, default: 1, presets: [1, 3, 5, 10] }),
-    f.select(
-      'control',
-      'Time control',
-      opts('Bullet', 'Blitz', 'Rapid', 'Classical', 'Correspondence'),
-    ),
-    f.select('where', 'Where', opts('Online', 'Over the board')),
-    f.number('wins', 'Wins', { prefill: false }),
-    f.number('draws', 'Draws', { prefill: false }),
-    f.number('losses', 'Losses', { prefill: false }),
     f.number('rating', 'Rating afterwards', { step: 1, prefill: false }),
-    f.number('puzzles', 'Puzzles solved', { prefill: false }),
     f.duration({ prefill: false }),
   ],
   xp: (v, ctx) => {
     if (num(v, 'minutes') !== undefined) return { base: timeXp(v, ctx), effort: num(v, 'minutes')! }
     const flat = ctx.sessionXp ?? 40
+    // Puzzles left the form, but sessions that noted them keep the XP they earned.
     const base = flat + Math.max(0, (num(v, 'games') ?? 1) - 1) * 15 + (num(v, 'puzzles') ?? 0) * 2
     return { base, effort: base / ctx.timeRate }
   },
-  summary: (v) => {
-    const w = num(v, 'wins') ?? 0
-    const d = num(v, 'draws') ?? 0
-    const l = num(v, 'losses') ?? 0
-    return line(
+  summary: (v) =>
+    line(
       `${num(v, 'games') ?? 1} ${(num(v, 'games') ?? 1) === 1 ? 'game' : 'games'}`,
-      w + d + l > 0 && `+${w} =${d} −${l}`,
       num(v, 'rating') && `rated ${num(v, 'rating')}`,
-      num(v, 'puzzles') && `${num(v, 'puzzles')} puzzles`,
-    )
-  },
+      num(v, 'minutes') && fmt.hours(num(v, 'minutes')!),
+    ),
   stats: [
     { key: 'games', label: 'Games', compute: (es) => fmt.n(sum(es, games)) },
-    {
-      key: 'winRate',
-      label: 'Win rate',
-      compute: (es) => {
-        const w = sum(es, (e) => num(e.values, 'wins'))
-        const t =
-          w + sum(es, (e) => num(e.values, 'draws')) + sum(es, (e) => num(e.values, 'losses'))
-        return t ? fmt.pct(w / t) : null
-      },
-    },
     {
       key: 'rating',
       label: 'Current rating',
@@ -414,11 +347,6 @@ export const chess: SkillDefinition = {
       key: 'peak',
       label: 'Peak rating',
       compute: (es) => (max(es, rating) ? fmt.n(max(es, rating)!) : null),
-    },
-    {
-      key: 'puzzles',
-      label: 'Puzzles solved',
-      compute: (es) => fmt.n(sum(es, (e) => num(e.values, 'puzzles'))),
     },
   ],
   charts: [
@@ -430,7 +358,6 @@ export const chess: SkillDefinition = {
     common.best('r1200', 'Rated 1,200', 1200, rating),
     common.best('r1500', 'Rated 1,500', 1500, rating),
     common.best('r1800', 'Rated 1,800', 1800, rating),
-    common.total('puz500', '500 puzzles', 500, (e) => num(e.values, 'puzzles')),
   ],
 }
 

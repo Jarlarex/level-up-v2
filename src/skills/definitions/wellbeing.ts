@@ -23,68 +23,20 @@ const minutesLine = (v: Values) => num(v, 'minutes') && fmt.hours(num(v, 'minute
 
 // ── Wellbeing ───────────────────────────────────────────────────────────────────────────────
 
-const practice = f.select(
-  'practice',
-  'Practice',
-  opts(
-    'Breath',
-    'Body scan',
-    'Loving-kindness',
-    'Mindfulness',
-    'Visualisation',
-    'Mantra',
-    'Walking',
-    'Christian meditation',
-  ),
-)
-const calmChange = (e: LoggedEntry) => {
-  const b = num(e.values, 'calmBefore')
-  const a = num(e.values, 'calmAfter')
-  return b !== undefined && a !== undefined ? a - b : undefined
-}
-
 export const meditation: SkillDefinition = {
   key: 'meditation',
   name: 'Meditation',
   icon: 'sun',
   category: 'wellbeing',
-  description: 'Sits by practice, guided or not, with how calm you felt before and after.',
+  description: 'Time sat. Your meditation app keeps the rest.',
   weights: { discipline: 1 },
   legacyMode: 'time',
-  fields: [
-    f.duration({ basic: true, required: true, presets: [5, 10, 15, 20, 30] }),
-    practice,
-    f.toggle('guided', 'Guided', { prefill: true }),
-    f.rating('calmBefore', 'Calm before'),
-    f.rating('calmAfter', 'Calm after'),
-  ],
+  scoreboard: true,
+  fields: [f.duration({ basic: true, required: true, presets: [5, 10, 15, 20, 30] })],
   xp: timeOnly,
-  summary: (v) =>
-    line(minutesLine(v), optionLabel(practice, str(v, 'practice')), bool(v, 'guided') && 'guided'),
-  stats: [
-    common.sessions(),
-    common.time(),
-    common.longest('Longest sit'),
-    {
-      key: 'calm',
-      label: 'Average change in calm',
-      compute: (es) => {
-        const c = es.map(calmChange).filter((x): x is number => x !== undefined)
-        return c.length
-          ? `${c.reduce((a, b) => a + b, 0) / c.length >= 0 ? '+' : ''}${fmt.n(c.reduce((a, b) => a + b, 0) / c.length, 1)}`
-          : null
-      },
-    },
-  ],
-  charts: [
-    common.minutesPerWeek(),
-    {
-      type: 'series',
-      title: 'Calm afterwards',
-      value: (e) => num(e.values, 'calmAfter') ?? null,
-      format: (n) => `${n} / 5`,
-    },
-  ],
+  summary: (v) => line(minutesLine(v)),
+  stats: [common.sessions(), common.time(), common.longest('Longest sit')],
+  charts: [common.minutesPerWeek()],
   milestones: [
     common.best('sit20', 'A 20-minute sit', 20, minutesOf),
     common.best('sit45', 'A 45-minute sit', 45, minutesOf),
@@ -167,7 +119,7 @@ export const sleep: SkillDefinition = {
   name: 'Early Night',
   icon: 'moon',
   category: 'wellbeing',
-  description: 'Bedtime and wake time (24-hour), hours slept, quality and screens off before bed.',
+  description: 'Bedtime and wake time (24-hour), hours slept and screens off before bed.',
   difficulty: 'easy',
   weights: { discipline: 0.8, endurance: 0.3 },
   legacyMode: 'session',
@@ -175,10 +127,8 @@ export const sleep: SkillDefinition = {
   fields: [
     f.time('bedtime', 'Bedtime', { basic: true }),
     f.time('wake', 'Woke at', { basic: true }),
-    f.rating('quality', 'Sleep quality'),
     f.toggle('screensOff', 'Screens off an hour before bed'),
   ],
-  // Quality never changes XP, so there's nothing to game.
   xp: (v, ctx) => sessionXp(v, ctx),
   summary: (v) =>
     line(
@@ -248,7 +198,7 @@ export const nutrition: SkillDefinition = {
   name: 'Healthy Eating',
   icon: 'apple',
   category: 'wellbeing',
-  description: 'Fruit and veg portions, water, home cooking and protein.',
+  description: 'Fruit and veg portions, water and home cooking.',
   weights: { discipline: 0.8, endurance: 0.3 },
   legacyMode: 'session',
   sessionXp: 30,
@@ -257,7 +207,6 @@ export const nutrition: SkillDefinition = {
     f.number('water', 'Water', { unit: 'L', step: 0.25, presets: [1.5, 2, 2.5] }),
     f.toggle('homeCooked', 'Home-cooked'),
     f.toggle('noJunk', 'No junk food'),
-    f.number('protein', 'Protein', { unit: 'g', step: 5, prefill: false }),
   ],
   xp: (v, ctx) => sessionXp(v, ctx),
   summary: (v) =>
