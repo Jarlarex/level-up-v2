@@ -1,3 +1,4 @@
+import type { SkillConfig } from '../skills/types'
 import type {
   AttributeWeights,
   DayKey,
@@ -48,6 +49,13 @@ export interface Skill extends BaseRecord {
   notes: string
   archived: boolean
   sortOrder: number
+  /**
+   * Which built-in definition drives this skill's log, page and XP (see src/skills). Null for
+   * skills built from scratch, which get a generic definition from their mode.
+   */
+  definitionKey?: string | null
+  /** The skill's own edited option lists and library (for example its gym split). */
+  config?: SkillConfig
 }
 
 export type Mood = 1 | 2 | 3 | 4 | 5
@@ -64,6 +72,13 @@ export interface Entry extends BaseRecord {
   note?: string
   mood?: Mood
   photoId?: string
+  /** Definition-specific fields (distance, sets, chapters...). Minutes and amount stay top-level. */
+  details?: Record<string, unknown>
+  /**
+   * Set on entries logged since skill definitions, which price them. Entries without it keep
+   * the original tracking-mode rule, so nothing logged before ever changes its XP.
+   */
+  pricing?: 'definition'
 }
 
 export interface PrestigeEvent extends BaseRecord {
@@ -86,6 +101,7 @@ export interface Settings {
   reducedMotion: 'system' | 'on' | 'off'
   sounds: boolean
   haptics: boolean
+  /** Always metric now. Kept so older backups and records still read cleanly. */
   units: 'metric' | 'imperial'
   weekStartsOn: 0 | 1
   xpOverrides: Partial<XpConfig>
@@ -133,8 +149,22 @@ export interface QuestCompletion extends BaseRecord {
   dayKey: DayKey
 }
 
+/** "Do" habits are things to do; "avoid" habits are things to hold off from, ticked when you held. */
+export type HabitKind = 'do' | 'avoid'
+
+/** An optional time attached to a habit, such as "no phone before 07:00" or "pray before 08:00". */
+export interface TimeCondition {
+  type: 'before' | 'after'
+  /** "HH:MM", 24-hour. */
+  time: string
+}
+
 export interface Habit extends BaseRecord {
   title: string
+  /** What lists show instead of the title, for habits you'd rather keep private. */
+  displayName?: string
+  kind: HabitKind
+  timeCondition?: TimeCondition | null
   icon: string
   color: string
   schedule: HabitSchedule

@@ -30,8 +30,12 @@ export interface CharacterLevel {
   progress: number
 }
 
-export function characterLevel(skills: readonly SkillLevelSnapshot[]): CharacterLevel {
-  const points = characterPoints(skills)
+/** `bonusPoints` lets non-skill progress (habits) count, at whatever weight the caller chooses. */
+export function characterLevel(
+  skills: readonly SkillLevelSnapshot[],
+  bonusPoints = 0,
+): CharacterLevel {
+  const points = characterPoints(skills) + Math.max(0, bonusPoints)
   const level = characterLevelFromPoints(points)
   // Points needed for level L: ((L - 1) / 3)².
   const need = (l: number) => ((l - 1) / 3) ** 2

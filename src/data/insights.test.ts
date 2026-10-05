@@ -38,6 +38,7 @@ describe('journal and review', () => {
         icon: 'wind',
         color: '#7d9b6a',
         schedule: { type: 'daily' },
+        kind: 'do',
         skillId: null,
         xp: 0,
       },

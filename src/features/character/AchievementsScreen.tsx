@@ -8,6 +8,7 @@ import { iconFor } from '../../content/icons'
 import { TIER_GOLD, achievementProgress, type AchievementTier } from '../../engine'
 import { formatDay } from '../../lib/format'
 import { localDayKey } from '../../engine'
+import { LOCALE } from '../../lib/locale'
 
 /** Tier colours: metal names, muted so they sit with the rest of the palette. */
 const TIER_COLOR: Record<AchievementTier, string> = {
@@ -135,9 +136,9 @@ export function AchievementsScreen() {
 /** Time is tracked in minutes but reads better in hours. */
 function formatProgress(metric: string, current: number, target: number): string {
   if (metric === 'minutes') {
-    const h = (m: number) => (m / 60).toLocaleString(undefined, { maximumFractionDigits: 1 })
+    const h = (m: number) => (m / 60).toLocaleString(LOCALE, { maximumFractionDigits: 1 })
     return `${h(current)}/${h(target)} h`
   }
   if (metric === 'longestSession') return `${Math.floor(current)}/${target} min`
-  return `${Math.floor(current).toLocaleString()}/${target.toLocaleString()}`
+  return `${Math.floor(current).toLocaleString(LOCALE)}/${target.toLocaleString(LOCALE)}`
 }

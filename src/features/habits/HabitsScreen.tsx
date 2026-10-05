@@ -23,7 +23,7 @@ export function HabitsScreen() {
           {list.length > 0 && (
             <p className="text-muted text-sm">
               {due.filter((h) => world.habitStats.get(h.id)!.doneToday).length} of {due.length} done
-              today
+              today · Habit level {world.habitXp.level.level}
             </p>
           )}
         </div>
@@ -40,8 +40,8 @@ export function HabitsScreen() {
             </Button>
           }
         >
-          Habits are small things you want to do regularly. Check them off to build streaks, and
-          link a skill to earn XP.
+          A daily yes or no: things to do, like stretching, or things to avoid, like your phone
+          before 08:00. One tap marks today, streaks build, and every tick earns a little XP.
         </EmptyState>
       ) : (
         <>

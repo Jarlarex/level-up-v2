@@ -20,6 +20,11 @@ export interface HabitStats {
   doneToday: boolean
   /** Check-offs this week, for "X times a week" habits. */
   thisWeek: number
+  /** Due days (or weeks) met, out of those so far. Today counts once it's done. */
+  met: number
+  due: number
+  /** met ÷ due, 0–1; 0 before anything was due. */
+  rate: number
 }
 
 /**
@@ -43,17 +48,26 @@ export function habitStats(
 
   let current = 0
   let longest = 0
+  let met = 0
+  let due = 0
   const hit = () => {
     current++
+    met++
     longest = Math.max(longest, current)
   }
+  const rate = () => (due ? met / due : 0)
 
   if (schedule.type === 'perWeek') {
     for (let w = startOfWeek(start, weekStartsOn); w <= thisWeekStart; w = addDays(w, 7)) {
       let count = 0
       for (let i = 0; i < 7; i++) if (checked.has(addDays(w, i))) count++
-      if (count >= schedule.times) hit()
-      else if (w !== thisWeekStart) current = 0
+      if (count >= schedule.times) {
+        due++
+        hit()
+      } else if (w !== thisWeekStart) {
+        due++
+        current = 0
+      }
     }
     return {
       current,
@@ -62,13 +76,21 @@ export function habitStats(
       dueToday: thisWeek < schedule.times,
       doneToday: checked.has(today),
       thisWeek,
+      met,
+      due,
+      rate: rate(),
     }
   }
 
   for (let d = start; d <= today; d = addDays(d, 1)) {
     if (!isDueOn(schedule, d)) continue
-    if (checked.has(d)) hit()
-    else if (d !== today) current = 0
+    if (checked.has(d)) {
+      due++
+      hit()
+    } else if (d !== today) {
+      due++
+      current = 0
+    }
   }
   return {
     current,
@@ -77,6 +99,9 @@ export function habitStats(
     dueToday: isDueOn(schedule, today),
     doneToday: checked.has(today),
     thisWeek,
+    met,
+    due,
+    rate: rate(),
   }
 }
 
@@ -88,4 +113,56 @@ export function describeSchedule(schedule: HabitSchedule): string {
   if (days.length === 5 && !days.includes(0) && !days.includes(6)) return 'Weekdays'
   if (days.length === 2 && days.includes(0) && days.includes(6)) return 'Weekends'
   return days.map((d) => names[d]).join(', ')
+}
+
+/**
+ * Habit XP is deliberately modest: a check-off is worth about five minutes of real practice, and
+ * a long streak adds at most half again.
+ */
+export const HABIT_XP = { base: 10, perStreakStep: 0.05, cap: 0.5 }
+
+/**
+ * XP for each checked day of one habit. The bonus grows with the streak as it stood on that day
+ * (consecutive due days for daily and weekday habits, consecutive weeks met for weekly targets).
+ */
+export function habitCheckXp(
+  schedule: HabitSchedule,
+  checked: ReadonlySet<DayKey>,
+  startDay: DayKey,
+  weekStartsOn: 0 | 1 = 1,
+): Map<DayKey, number> {
+  const out = new Map<DayKey, number>()
+  const days = [...checked].sort()
+  if (!days.length) return out
+  const first = days[0]! < startDay ? days[0]! : startDay
+  const last = days[days.length - 1]!
+  const xp = (streakSteps: number) =>
+    Math.round(HABIT_XP.base * (1 + Math.min(HABIT_XP.cap, HABIT_XP.perStreakStep * streakSteps)))
+
+  if (schedule.type === 'perWeek') {
+    let weeksMet = 0
+    for (let w = startOfWeek(first, weekStartsOn); w <= last; w = addDays(w, 7)) {
+      let count = 0
+      for (let i = 0; i < 7; i++) {
+        const d = addDays(w, i)
+        if (!checked.has(d)) continue
+        count++
+        out.set(d, xp(weeksMet))
+      }
+      weeksMet = count >= schedule.times ? weeksMet + 1 : 0
+    }
+    return out
+  }
+
+  let streak = 0
+  for (let d = first; d <= last; d = addDays(d, 1)) {
+    const due = isDueOn(schedule, d)
+    if (checked.has(d)) {
+      if (due) streak++
+      out.set(d, xp(Math.max(0, streak - 1)))
+    } else if (due) {
+      streak = 0
+    }
+  }
+  return out
 }

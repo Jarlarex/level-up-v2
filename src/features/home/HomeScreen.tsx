@@ -13,6 +13,7 @@ import { HabitRow } from '../habits/HabitRow'
 import { QuestCard } from '../quests/QuestCard'
 import { SuggestedDailies } from '../quests/SuggestedDailies'
 import { SkillRow } from '../skills/SkillRow'
+import { LOCALE } from '../../lib/locale'
 
 export function HomeScreen() {
   const world = useWorld()
@@ -76,7 +77,7 @@ function Hero({ world }: { world: World }) {
   const change = lastWeek > 0 ? Math.round(((week - lastWeek) / lastWeek) * 100) : null
   const max = Math.max(1, ...values)
   const pct = Math.round(character.progress * 100)
-  const date = new Date(`${world.today}T12:00:00`).toLocaleDateString(undefined, {
+  const date = new Date(`${world.today}T12:00:00`).toLocaleDateString(LOCALE, {
     weekday: 'long',
     day: 'numeric',
     month: 'long',
@@ -150,7 +151,7 @@ function Hero({ world }: { world: World }) {
         <div className="px-4">
           <dt className="text-muted text-xs font-medium">This week</dt>
           <dd className="mt-1 flex items-baseline gap-1">
-            <span className="font-num text-3xl">{week.toLocaleString()}</span>
+            <span className="font-num text-3xl">{week.toLocaleString(LOCALE)}</span>
             <span className="text-faint text-xs">XP</span>
           </dd>
           <dd aria-hidden className="mt-1.5 flex h-5 items-end gap-[2px]">
@@ -173,7 +174,7 @@ function Hero({ world }: { world: World }) {
           <dt className="text-muted text-xs font-medium">Gold</dt>
           <dd className="mt-1">
             <Link to="/shop" className="font-num text-gold text-3xl hover:underline">
-              {gold.balance.toLocaleString()}
+              {gold.balance.toLocaleString(LOCALE)}
             </Link>
           </dd>
           <dd className="text-faint mt-0.5 text-xs">Spend it in the shop</dd>

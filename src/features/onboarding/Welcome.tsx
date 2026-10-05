@@ -4,17 +4,20 @@ import { useNavigate } from 'react-router'
 import { AvatarPicker } from '../../components/AvatarPicker'
 import { Button, Field, SkillIcon, TextInput } from '../../components/ui'
 import { AVATARS } from '../../content/avatars'
-import { DEFAULT_CATEGORIES, SKILL_TEMPLATES } from '../../content/templates'
+import { DEFAULT_CATEGORIES } from '../../content/categories'
+import { DEFINITIONS } from '../../skills/registry'
 import { enterDemo } from '../../data/demo'
 import { completeOnboarding } from '../../data/onboarding'
 
 const SUGGESTED = [
-  'reading',
+  'gym',
   'running',
+  'reading',
+  'prayer',
+  'scripture',
   'guitar',
   'meditation',
   'language',
-  'strength',
   'cooking',
   'programming',
 ]
@@ -31,8 +34,8 @@ export function Welcome() {
   const toggle = (key: string) =>
     setPicked((p) => (p.includes(key) ? p.filter((k) => k !== key) : [...p, key]))
   const templates = showAll
-    ? SKILL_TEMPLATES
-    : SKILL_TEMPLATES.filter((t) => SUGGESTED.includes(t.key) || picked.includes(t.key))
+    ? DEFINITIONS
+    : DEFINITIONS.filter((t) => SUGGESTED.includes(t.key) || picked.includes(t.key))
 
   const finish = async () => {
     setBusy(true)
@@ -119,7 +122,7 @@ export function Welcome() {
           </div>
           {!showAll && (
             <Button variant="ghost" onClick={() => setShowAll(true)}>
-              Show all {SKILL_TEMPLATES.length} templates
+              Show all {DEFINITIONS.length} templates
             </Button>
           )}
           <div className="flex gap-2">

@@ -1,0 +1,400 @@
+import { describe, expect, it } from 'vitest'
+import { DEFAULT_CATEGORIES } from '../content/categories'
+import { ICONS } from '../content/icons'
+import { DEFAULT_CONFIG, baseXp, type TrackingMode } from '../engine'
+import { BOOKS } from './definitions/bible'
+import {
+  DEFAULT_PRAYER_MINUTES,
+  chapterRange,
+  prayer,
+  scripture,
+  scriptureInternals,
+} from './definitions/faith'
+import {
+  DEFAULT_GYM_LIBRARY,
+  MINUTES_PER_SET,
+  e1rm,
+  gym,
+  prsIn,
+  sessionVolume,
+} from './definitions/gym'
+import { genericDefinition } from './generic'
+import { legacyDefinitionKey } from './legacy'
+import {
+  DEFINITIONS,
+  contextFor,
+  definitionFor,
+  entryValues,
+  evaluate,
+  optionsFor,
+  prefillValues,
+  splitValues,
+  validateValues,
+} from './registry'
+import type {
+  ExerciseLog,
+  FieldDef,
+  LoggedEntry,
+  SkillContext,
+  SkillDefinition,
+  Values,
+} from './types'
+
+const TODAY = '2026-03-10'
+const settings = { timeRate: DEFAULT_CONFIG.timeRate, sessionXp: DEFAULT_CONFIG.sessionXp }
+const ctxOf = (def: SkillDefinition, extra: Partial<Parameters<typeof contextFor>[0]> = {}) =>
+  contextFor(
+    {
+      definitionKey: def.key,
+      mode: def.legacyMode,
+      unit: def.unit ?? '',
+      xpPerUnit: def.xpPerUnit ?? 0,
+      sessionXp: def.sessionXp,
+      ...extra,
+    },
+    settings,
+    TODAY,
+  )
+
+/** A plausible value for any field, so every definition can be exercised generically. */
+function sampleValue(field: FieldDef, ctx: SkillContext, values: Values) {
+  switch (field.type) {
+    case 'duration':
+      return 30
+    case 'number':
+      return field.default ?? field.presets?.[0] ?? Math.max(field.min ?? 0, 5)
+    case 'select':
+    case 'library-group':
+      return optionsFor(field, ctx)[0]?.value
+    case 'multiselect':
+      return optionsFor(field, ctx)
+        .slice(0, 2)
+        .map((o) => o.value)
+    case 'rating':
+      return 4
+    case 'text':
+      return 'Something'
+    case 'toggle':
+      return true
+    case 'time':
+      return '22:30'
+    case 'exercises': {
+      const group = (ctx.config.library ?? []).find((g) => g.id === values[field.groupField])
+      return (group?.items ?? []).slice(0, 2).map((it): ExerciseLog => ({
+        exerciseId: it.id,
+        name: it.name,
+        sets: [
+          { reps: 10, kg: 20, warmup: true },
+          { reps: 5, kg: 60 },
+          { reps: 5, kg: 60 },
+        ],
+      }))
+    }
+  }
+}
+
+function sampleValues(def: SkillDefinition, ctx: SkillContext): Values {
+  const v: Values = {}
+  // Library groups first so exercise fields can pick from the chosen group.
+  const ordered = [...def.fields].sort(
+    (a, b) => (a.type === 'exercises' ? 1 : 0) - (b.type === 'exercises' ? 1 : 0),
+  )
+  for (const f of ordered) v[f.key] = sampleValue(f, ctx, v)
+  return v
+}
+
+let seq = 0
+const logged = (values: Values, dayKey = TODAY, xp = 10): LoggedEntry => ({
+  id: `e${++seq}`,
+  dayKey,
+  hour: 9,
+  createdAt: Date.parse(`${dayKey}T09:00:00Z`) + seq,
+  values,
+  xp,
+})
+
+describe('every definition', () => {
+  it('has a unique key and well-formed fields', () => {
+    const keys = DEFINITIONS.map((d) => d.key)
+    expect(new Set(keys).size).toBe(keys.length)
+    const categories = new Set(DEFAULT_CATEGORIES.map((c) => c.key))
+    for (const def of DEFINITIONS) {
+      const fieldKeys = def.fields.map((f) => f.key)
+      expect(new Set(fieldKeys).size, def.key).toBe(fieldKeys.length)
+      expect(ICONS[def.icon], `${def.key} icon`).toBeDefined()
+      expect(categories.has(def.category), `${def.key} category`).toBe(true)
+      // A basic log is always possible without opening "More details".
+      expect(
+        def.fields.filter((f) => f.required).every((f) => f.basic),
+        def.key,
+      ).toBe(true)
+      for (const k of def.requireAny ?? []) expect(fieldKeys, def.key).toContain(k)
+      for (const f of def.fields) {
+        if (f.type === 'exercises') expect(fieldKeys).toContain(f.groupField)
+        if ((f.type === 'select' || f.type === 'multiselect') && f.options.length) {
+          const values = f.options.map((o) => o.value)
+          expect(new Set(values).size, `${def.key}.${f.key} options`).toBe(values.length)
+        }
+      }
+    }
+  })
+
+  it('includes Gym, Prayer and Scripture, and every old template', () => {
+    for (const key of ['gym', 'prayer', 'scripture'])
+      expect(DEFINITIONS.map((d) => d.key)).toContain(key)
+    expect(DEFINITIONS.length).toBeGreaterThanOrEqual(47)
+  })
+
+  it('prices sample and empty values as finite, non-negative XP', () => {
+    for (const def of DEFINITIONS) {
+      const ctx = ctxOf(def)
+      for (const values of [{}, sampleValues(def, ctx)]) {
+        const r = evaluate(def, values, ctx)
+        expect(Number.isFinite(r.base) && r.base >= 0, `${def.key} base`).toBe(true)
+        expect(Number.isFinite(r.effort) && r.effort >= 0, `${def.key} effort`).toBe(true)
+      }
+      expect(evaluate(def, sampleValues(def, ctx), ctx).base, def.key).toBeGreaterThan(0)
+    }
+  })
+
+  it('accepts its own sample values and its prefill for a first log', () => {
+    for (const def of DEFINITIONS) {
+      const ctx = ctxOf(def)
+      expect(validateValues(def, sampleValues(def, ctx)), def.key).toEqual([])
+    }
+  })
+
+  it('rejects an empty log when something is required', () => {
+    for (const def of DEFINITIONS) {
+      const needs = def.fields.some((f) => f.required) || def.requireAny
+      if (needs) expect(validateValues(def, {}).length, def.key).toBeGreaterThan(0)
+    }
+  })
+
+  it('summarises, computes stats, charts, records and milestones on empty and real history', () => {
+    for (const def of DEFINITIONS) {
+      const ctx = ctxOf(def)
+      const history = [
+        logged(sampleValues(def, ctx), TODAY),
+        logged(sampleValues(def, ctx), '2026-03-09'),
+        logged({}, '2026-03-02'),
+      ]
+      expect(typeof def.summary(sampleValues(def, ctx), ctx)).toBe('string')
+      expect(typeof def.summary({}, ctx)).toBe('string')
+      for (const es of [[], history]) {
+        for (const s of def.stats) {
+          const v = s.compute(es, ctx)
+          expect(v === null || typeof v === 'string', `${def.key}.${s.key}`).toBe(true)
+        }
+        for (const m of def.milestones) {
+          const p = m.progress(es, ctx)
+          expect(p.target, `${def.key}.${m.id}`).toBeGreaterThan(0)
+          expect(Number.isFinite(p.current), `${def.key}.${m.id}`).toBe(true)
+        }
+        def.records?.(es, ctx)
+        for (const c of def.charts) {
+          for (const e of es) {
+            if (c.type === 'weekly') expect(Number.isFinite(c.value(e))).toBe(true)
+            if (c.type === 'series') c.value(e)
+            if (c.type === 'breakdown') c.key(e)
+            if (c.type === 'grouped') for (const g of c.groups(es, ctx)) c.value(e, g.value)
+          }
+        }
+      }
+    }
+  })
+})
+
+describe('legacy compatibility', () => {
+  const modes: TrackingMode[] = ['time', 'amount', 'session', 'timeAmount']
+
+  it('generic definitions price exactly as the original tracking-mode rule', () => {
+    for (const mode of modes) {
+      const def = genericDefinition(mode, 'pages')
+      const skill = { mode, unit: 'pages', xpPerUnit: 3, sessionXp: 70 }
+      const ctx = contextFor(skill, settings, TODAY)
+      for (const [minutes, amount] of [
+        [45, 12],
+        [10, undefined],
+        [undefined, 7],
+      ] as const) {
+        const values = entryValues({ minutes, amount })
+        const legacy = baseXp(
+          { ...skill, rustEnabled: false, id: 's', parentId: null },
+          { minutes, amount },
+          DEFAULT_CONFIG,
+        )
+        expect(evaluate(def, values, ctx).base, `${mode} ${minutes}/${amount}`).toBeCloseTo(legacy)
+      }
+    }
+  })
+
+  it('links template-made skills by name and mode, and nothing else', () => {
+    expect(legacyDefinitionKey('Running', 'timeAmount')).toBe('running')
+    expect(legacyDefinitionKey('running ', 'timeAmount')).toBe('running')
+    expect(legacyDefinitionKey('Running', 'time')).toBeNull()
+    expect(legacyDefinitionKey('Strength Training', 'time')).toBe('strength')
+    expect(legacyDefinitionKey('Underwater basket weaving', 'time')).toBeNull()
+  })
+
+  it('falls back to a generic definition for unknown or missing keys', () => {
+    expect(
+      definitionFor({ definitionKey: 'nope', mode: 'time', unit: '', xpPerUnit: 0 }).generic,
+    ).toBe(true)
+    expect(definitionFor({ mode: 'amount', unit: 'km', xpPerUnit: 1 }).generic).toBe(true)
+    expect(
+      definitionFor({ definitionKey: 'gym', mode: 'session', unit: 'kg', xpPerUnit: 0 }).key,
+    ).toBe('gym')
+  })
+
+  it('round-trips form values through the stored entry', () => {
+    const values: Values = { minutes: 30, amount: 5, runType: 'tempo', note: '  ', empty: '' }
+    const stored = splitValues(values)
+    expect(stored).toEqual({ minutes: 30, amount: 5, details: { runType: 'tempo' } })
+    expect(entryValues(stored)).toEqual({ minutes: 30, amount: 5, runType: 'tempo' })
+  })
+})
+
+// ── Gym ─────────────────────────────────────────────────────────────────────────────────────
+
+const ex = (id: string, sets: [number, number, boolean?][]): ExerciseLog => ({
+  exerciseId: id,
+  name: id,
+  sets: sets.map(([reps, kg, warmup]) => ({ reps, kg, ...(warmup && { warmup }) })),
+})
+
+describe('gym', () => {
+  const ctx = ctxOf(gym)
+
+  it('estimates one-rep maxes and ignores warm-ups in volume', () => {
+    expect(e1rm({ reps: 1, kg: 100 })).toBe(100)
+    expect(e1rm({ reps: 5, kg: 100 })).toBeCloseTo(116.67, 1)
+    expect(
+      sessionVolume([
+        ex('bench', [
+          [10, 20, true],
+          [5, 60],
+          [5, 60],
+        ]),
+      ]),
+    ).toBe(600)
+  })
+
+  it('earns XP from working sets, or from the duration when given', () => {
+    const values = {
+      category: 'push',
+      exercises: [
+        ex('bench', [
+          [10, 20, true],
+          [5, 60],
+          [5, 60],
+        ]),
+      ],
+    }
+    const r = evaluate(gym, values, ctx)
+    expect(r.base).toBe(2 * MINUTES_PER_SET * settings.timeRate)
+    expect(r.effort).toBe(2 * MINUTES_PER_SET)
+    expect(r.primary).toBe(600)
+    expect(evaluate(gym, { ...values, minutes: 60 }, ctx).base).toBe(60 * settings.timeRate)
+  })
+
+  it('needs exercises or a duration', () => {
+    expect(validateValues(gym, { category: 'push' })).not.toEqual([])
+    expect(validateValues(gym, { category: 'push', minutes: 45 })).toEqual([])
+    expect(
+      validateValues(gym, { category: 'push', exercises: [ex('bench', [[-1, 60]])] }),
+    ).toContain('Reps and weights can’t be negative.')
+  })
+
+  it('flags personal records against everything before', () => {
+    const a = logged({ category: 'push', exercises: [ex('bench', [[5, 60]])] }, '2026-03-02')
+    const b = logged(
+      { category: 'push', exercises: [ex('bench', [[5, 62.5]]), ex('ohp', [[5, 40]])] },
+      '2026-03-05',
+    )
+    const c = logged({ category: 'push', exercises: [ex('bench', [[3, 60]])] }, '2026-03-09')
+    expect(prsIn(b, [a, b, c])).toEqual(['bench'])
+    expect(prsIn(c, [a, b, c])).toEqual([])
+  })
+
+  it('prefills the next day of the split with that day’s last session', () => {
+    expect(prefillValues(gym, [], ctx).category).toBe('push')
+    const pull = logged({ category: 'pull', exercises: [ex('deadlift', [[5, 120]])] }, '2026-03-03')
+    const push = logged({ category: 'push', exercises: [ex('bench', [[5, 60]])] }, '2026-03-09')
+    // Newest first: last was push, so pull is next, copied from the last pull session.
+    const v = prefillValues(gym, [push, pull], ctx)
+    expect(v.category).toBe('pull')
+    expect(v.exercises).toEqual([ex('deadlift', [[5, 120]])])
+    // A copy, so editing the form never changes history.
+    ;(v.exercises as ExerciseLog[])[0]!.sets[0]!.kg = 999
+    expect((pull.values.exercises as ExerciseLog[])[0]!.sets[0]!.kg).toBe(120)
+  })
+
+  it('follows an edited split', () => {
+    const custom = ctxOf(gym, {
+      config: {
+        library: [
+          { id: 'upper', name: 'Upper', items: [] },
+          { id: 'lower', name: 'Lower', items: [] },
+        ],
+      },
+    })
+    expect(prefillValues(gym, [], custom).category).toBe('upper')
+    expect(optionsFor(gym.fields[0]!, custom).map((o) => o.label)).toEqual(['Upper', 'Lower'])
+    expect(optionsFor(gym.fields[0]!, ctx).map((o) => o.label)).toEqual(
+      DEFAULT_GYM_LIBRARY.map((g) => g.name),
+    )
+  })
+})
+
+// ── Faith ───────────────────────────────────────────────────────────────────────────────────
+
+describe('prayer', () => {
+  it('counts a prayer with no duration as a few minutes', () => {
+    const ctx = ctxOf(prayer)
+    expect(evaluate(prayer, { type: 'rosary' }, ctx).effort).toBe(DEFAULT_PRAYER_MINUTES)
+    expect(evaluate(prayer, { type: 'rosary', minutes: 20 }, ctx).base).toBe(20 * settings.timeRate)
+    expect(prefillValues(prayer, [], ctx).minutes).toBe(10)
+  })
+})
+
+describe('scripture', () => {
+  const ctx = ctxOf(scripture)
+
+  it('reads chapter ranges clamped to the book', () => {
+    expect(chapterRange({ book: 'jude', from: 1, to: 5 })).toEqual([1])
+    expect(chapterRange({ book: 'mark', from: 3 })).toEqual([3])
+    expect(chapterRange({ book: 'nowhere', from: 1 })).toEqual([])
+  })
+
+  it('continues from the next chapter, then the next book', () => {
+    expect(prefillValues(scripture, [], ctx)).toMatchObject({ book: 'john', from: 1, to: 1 })
+    const mid = logged({ book: 'mark', from: 3, to: 4 })
+    expect(prefillValues(scripture, [mid], ctx)).toMatchObject({ book: 'mark', from: 5, to: 6 })
+    const end = logged({ book: 'mark', from: 16, to: 16 })
+    expect(prefillValues(scripture, [end], ctx)).toMatchObject({ book: 'luke', from: 1, to: 1 })
+  })
+
+  it('tracks coverage and finished books', () => {
+    const jude = logged({ book: 'jude', from: 1, to: 1 })
+    const ruth = logged({ book: 'ruth', from: 1, to: 3 })
+    expect(scriptureInternals.completedBooks([jude, ruth]).map((b) => b.id)).toEqual(['jude'])
+    expect(scriptureInternals.readSet([jude, ruth]).size).toBe(4)
+  })
+
+  it('earns XP per chapter, more with time spent', () => {
+    const r = evaluate(scripture, { book: 'mark', from: 1, to: 2 }, ctx)
+    expect(r.primary).toBe(2)
+    expect(r.base).toBeGreaterThan(0)
+    expect(evaluate(scripture, { book: 'mark', from: 1, to: 2, minutes: 30 }, ctx).base).toBe(
+      30 * settings.timeRate + 8,
+    )
+  })
+
+  it('knows the canon', () => {
+    expect(BOOKS.filter((b) => b.section !== 'Deuterocanonical')).toHaveLength(66)
+    expect(
+      BOOKS.filter((b) => b.section !== 'Deuterocanonical').reduce((n, b) => n + b.chapters, 0),
+    ).toBe(1189)
+  })
+})

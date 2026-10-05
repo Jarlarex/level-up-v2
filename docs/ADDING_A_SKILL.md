@@ -1,0 +1,188 @@
+# Adding a skill
+
+Every built-in skill is one **definition** in `src/skills/definitions/`. The definition is the
+only place a skill's behaviour lives. Everything below is generated from it, and no skill has its
+own screen:
+
+- the Quick Log form: basic fields, then "More details";
+- prefill and presets;
+- validation messages;
+- XP (base and effort);
+- the skill page: stats, records, charts and milestones;
+- history and journal lines;
+- the template picker and onboarding list.
+
+To add a skill, write a definition and list it. That's the whole job.
+
+## 1. Write the definition
+
+Pick the file for its category (`fitness.ts`, `mind.ts`, `faith.ts`…), or add a file if none
+fits. This is a complete, real example:
+
+```ts
+const practice = f.select('practice', 'Practice', opts('Breath', 'Body scan', 'Mantra'))
+
+export const meditation: SkillDefinition = {
+  key: 'meditation', // permanent: stored on skills, never rename it
+  name: 'Meditation',
+  icon: 'sun', // a key from src/content/icons.ts
+  category: 'wellbeing', // a key from src/content/categories.ts
+  description: 'Sits by practice, with how calm you felt before and after.',
+  weights: { discipline: 1 }, // attributes it trains, 0–1
+  legacyMode: 'time', // closest plain tracking mode, see below
+  fields: [
+    f.duration({ basic: true, required: true, presets: [5, 10, 20] }),
+    practice,
+    f.rating('calmAfter', 'Calm after'),
+  ],
+  xp: timeOnly,
+  summary: (v) =>
+    line(
+      num(v, 'minutes') && fmt.hours(num(v, 'minutes')!),
+      optionLabel(practice, str(v, 'practice')),
+    ),
+  stats: [common.sessions(), common.time(), common.longest('Longest sit')],
+  charts: [common.minutesPerWeek()],
+  milestones: [common.best('sit20', 'A 20-minute sit', 20, minutesOf), common.hoursMilestone(50)],
+}
+```
+
+## 2. List it
+
+Add it to `ALL_DEFINITIONS` in `src/skills/definitions/index.ts`, in its category's block. That
+order is the order of the template picker.
+
+## 3. Run the tests
+
+```bash
+npm run test
+```
+
+`src/skills/definitions.test.ts` checks every definition automatically, so a new one is tested
+without writing anything. It checks that:
+
+- keys and option values are unique;
+- the icon and category exist;
+- every required field is basic, so a one-tap log is always possible;
+- sample values validate and earn positive XP;
+- empty values never earn negative XP or NaN;
+- every stat, chart, record and milestone runs on empty and on real history.
+
+Add a focused test as well if the skill has its own maths, as Gym's PRs and Scripture's coverage do.
+
+## Fields
+
+Build fields with the `f` helpers in `src/skills/helpers.ts`:
+
+| Helper                              | Renders as                                     | Value              |
+| ----------------------------------- | ---------------------------------------------- | ------------------ |
+| `f.duration()`                      | minutes, with preset chips                     | `minutes` (number) |
+| `f.amount(label, unit)`             | the skill's main amount                        | `amount` (number)  |
+| `f.number(key, label, { unit })`    | a decimal input with optional presets          | number             |
+| `f.select(key, label, opts(...))`   | chips for up to 8 options, a menu for more     | option value       |
+| `f.multi(key, label, opts(...))`    | toggle chips                                   | string[]           |
+| `f.rating(key, label)`              | 1–5 buttons                                    | number             |
+| `f.text(key, label)`                | text, optionally with suggestions from history | string             |
+| `f.toggle(key, label)`              | a switch                                       | boolean            |
+| `f.time(key, label)`                | 24-hour time                                   | "HH:MM"            |
+| `{ type: 'library-group' }`         | a day or group from the skill's library        | group id           |
+| `{ type: 'exercises', groupField }` | the exercise and set editor (see Gym)          | ExerciseLog[]      |
+
+Options common to all fields:
+
+- `basic: true` shows the field straight away. Anything else goes under "More details".
+  Keep a basic log down to one or two taps.
+- `required: true` must be filled in. A required field must also be basic.
+- A required duration starts at 30 minutes.
+- `default` sets the starting value for a first log.
+- `prefill: false` stops the field copying from the last entry. Use it for things that change
+  every time, such as distance, notes or a score.
+- On a select, `editable: true` lets people change the option list in the skill editor. Their
+  list is saved on the skill as `config.options[key]`.
+
+Two values have fixed keys: `minutes` and `amount`. They're stored on the entry itself, because
+the XP engine, quests and insights read them. Every other key is stored in `entry.details`.
+
+Use `requireAny: ['amount', 'minutes']` when a log needs either one, as Reading takes pages or
+a duration.
+
+## XP
+
+`xp(values, ctx)` returns:
+
+- `base`: XP before the multipliers. Difficulty, streak, first of the day, personal best,
+  comeback, prestige and the long-day damper are all applied afterwards by the engine, exactly as
+  for every other skill.
+- `effort`: minutes of effort. It feeds the daily diminishing-returns budget, which stops spam:
+  past 4 and 8 hours of effort a day, XP is halved and then quartered. If there's no duration,
+  estimate one. Gym uses 3 minutes per working set.
+- `primary` (optional): the headline amount (distance, volume, chapters) used for personal bests.
+
+Rules of thumb:
+
+- Time is worth `ctx.timeRate` XP a minute (2 by default). Anything else should land in the same
+  range as the equivalent time.
+- Use `ctx.xpPerUnit` and `ctx.sessionXp` rather than hard-coded rates, so people can tune them
+  in the editor.
+- Never pay XP for money, or for anything you can inflate without effort.
+- The result is cleaned before use: negative numbers and NaN become 0.
+
+Helpers: `timeOnly`, `timeXp`, `sessionXp`, `effortOf`.
+
+## Stats, charts, records and milestones
+
+These all receive the skill's history as `LoggedEntry[]`, newest first. Each entry has its
+`values`, `dayKey` and the XP it earned.
+
+- **Stats** return a formatted string, or `null` to hide the stat until there's data.
+- **Charts** come in four types. Each gets one hue, a readout line and a "Show as table" option
+  for free.
+  - `weekly`: a total or maximum per week, as columns over 12 weeks.
+  - `series`: one point per entry, as a line. Set `lowerIsBetter` for pace.
+  - `breakdown`: totals by a key, as ranked bars.
+  - `grouped`: a series or weekly total for one chosen group, such as one exercise. It comes
+    with a picker.
+- **Records** are a table of label, value and detail rows (Gym uses one row per exercise).
+- **Milestones** return `{ current, target }` and show as progress bars.
+
+The `common.*` factories cover the usual cases: sessions, total time, longest, minutes per week,
+time by an option, hours, sessions and streak milestones.
+
+Format with `fmt` (`fmt.hours`, `fmt.km`, `fmt.kg`, `fmt.pace`, `fmt.day`…). It uses the
+`en-IE` locale: metric units, 24-hour time and day-month dates. Weeks start on Monday unless the
+person changes it.
+
+## Prefill
+
+By default a new log starts from the field defaults, then copies the last entry's prefillable
+values. For anything smarter, add `prefill(history, ctx)`. Two examples:
+
+- Gym picks the next day of the split and copies that day's last session.
+- Scripture continues from the chapter after the last reading.
+
+## Editable lists and libraries
+
+`defaultConfig` holds the starting option lists or library. The skill editor's "Lists and
+options" section edits a copy saved on the skill, so the definition's defaults never change.
+Removing an option only hides it from the form: old entries keep their value and their label.
+
+## Legacy mode and old data
+
+`legacyMode` is the plain tracking mode closest to the skill (`time`, `amount`, `session` or
+`timeAmount`). It is stored on the skill, so backups stay readable by older versions.
+
+Entries logged before definitions existed have no `pricing` flag. The engine keeps pricing them
+by that mode, so their XP never changes. Entries logged since are priced by the definition.
+
+If you rename a skill's display name, nothing breaks, because skills are linked by `key`. Never
+change a `key`, a field `key` or an option `value` that has shipped. Add new ones instead.
+
+## Checklist
+
+- [ ] Definition written, with a stable `key` and British/Irish spelling
+- [ ] Listed in `ALL_DEFINITIONS`
+- [ ] Required fields are basic, and a basic log takes under 5 seconds
+- [ ] XP is in line with time spent; effort is estimated when there's no duration
+- [ ] Icon is from `src/content/icons.ts`; no colours or emoji in the definition
+- [ ] `npm run check` passes
+- [ ] A row added to `docs/SKILL_AUDIT.md`

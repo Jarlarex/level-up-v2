@@ -4,6 +4,7 @@ import { LevelRing, SkillIcon } from '../../components/ui'
 import type { Skill } from '../../data/types'
 import type { World } from '../../data/world'
 import { rankForLevel } from '../../engine'
+import { LOCALE } from '../../lib/locale'
 
 /** A skill as a row inside a Group: level ring, name, rank and XP to go. */
 export function SkillRow({ world, skill }: { world: World; skill: Skill }) {
@@ -35,7 +36,7 @@ export function SkillRow({ world, skill }: { world: World; skill: Skill }) {
         <p className="text-faint truncate text-xs">
           {rankForLevel(p.level.level).name}
           {parent && ` · part of ${parent.name}`}
-          {!p.level.isMax && ` · ${toGo.toLocaleString()} XP to ${p.level.level + 1}`}
+          {!p.level.isMax && ` · ${toGo.toLocaleString(LOCALE)} XP to ${p.level.level + 1}`}
         </p>
       </div>
       <CaretRightIcon aria-hidden className="text-faint size-4" />

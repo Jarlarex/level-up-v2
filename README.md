@@ -12,22 +12,30 @@ This is version 2, a clean rebuild of `../life-app` that uses the original's not
 
 ## What's in it
 
-- **Skills.** Create your own or start from 44 templates. Track time, an amount (km, pages, reps,
-  words), sessions, or time plus amount. Sub-skills pass half their XP to their parent.
-- **Quick Log** (`L` anywhere). Recent skills come first, with repeat-last, backdating up to 7
-  days, difficulty, note, mood and a photo. Before you save, it shows every bonus that applies.
+- **Skills.** 47 built-in skills, each with its own log fields, stats, charts, records and
+  milestones. Gym has an editable split (Push, Pull, Legs to start), an exercise library, sets of
+  reps × kg, the last session prefilled, PRs and progression charts. Prayer and Scripture track
+  types, settings, books, chapters and whole-Bible coverage. Or build your own from time, an
+  amount, sessions or both. Sub-skills pass half their XP to their parent.
+- **Quick Log** (`L` anywhere). Built from the skill's definition: the basics first, the rest
+  under "More details", filled in from last time, so a basic log is a tap or two. Recent skills
+  come first, with repeat-last, backdating up to 7 days, difficulty, note, mood and a photo.
+  Before you save, it shows every bonus that applies.
 - **Focus timer.** Stopwatch or Pomodoro. It stores timestamps, so it keeps time when your phone
   is locked, and stopping it fills in the log.
 - **Quests.** Dailies and weeklies (repeating or one-off), one-off goals with deadlines, and epic
   chains. They can complete themselves when you log enough. Three suggested dailies each morning
   favour skills you've been neglecting.
-- **Habits.** Every day, chosen weekdays, or X times a week, with streaks, a 12-week history and
-  optional skill XP.
+- **Habits.** A daily yes or no, separate from skills. "Do" habits and "avoid" habits (tick the
+  days you held), every day or chosen weekdays, an optional before/after time and an optional
+  discreet display name. Today's checklist comes first, with streaks, best streak, completion
+  rate, a 16-week heatmap and ticking back over the last 7 days. Ticks earn modest XP with a
+  streak bonus that feeds your character level at half weight.
 - **Progression.** 57 achievements (7 hidden, 22 with titles), ranks every ten levels, prestige at
   99, six attributes on a radar and 23 classes, plus a reward shop with refunds.
 - **Insights.** A year heatmap, where your XP came from, top skills, best weekdays, time of day,
   streak history, level-ups, a journal written from your log, a weekly review and a skill tree.
-- **Settings.** Theme (dark by default), motion, sounds, vibration, units, week start,
+- **Settings.** Theme (dark by default), motion, sounds, vibration, week start,
   reminders, category names, XP tuning, backup and restore, demo mode, and a guarded delete.
 
 Want a look first? On the welcome screen, tap **Just looking? Explore with demo data**. It builds
@@ -94,7 +102,9 @@ log, so editing an old entry re-prices what came after it.
 src/
   engine/     pure game rules, no React or storage (levels, XP, replay, streaks, quests,
               habits, achievements, classes, insights, tree layout), tested to 100% statements
-  content/    templates, categories, achievements, classes, icons, colours, avatars
+  skills/     one definition per built-in skill (fields, XP, stats, charts, milestones), the
+              registry and helpers; see docs/ADDING_A_SKILL.md
+  content/    categories, achievements, classes, icons, colours, avatars
   data/       Dexie database and migrations, repositories, the derived World, services
               (commit pipeline, quests, habits, shop, backup, demo, photos, insights)
   features/   one folder per screen
@@ -102,7 +112,8 @@ src/
   app/        shell, routing, store, hooks (world, theme, reminders, actions)
   lib/        formatting, sound and haptic cues, image resizing, chart steps
 e2e/          Playwright journeys, offline check and accessibility scan
-docs/         DESIGN.md (direction and research), TASKS.md (build log)
+docs/         DESIGN.md (direction and research), TASKS.md (build log), SKILL_AUDIT.md
+              (every skill's fields, XP and stats), ADDING_A_SKILL.md
 scripts/      icon and grain generators
 ```
 

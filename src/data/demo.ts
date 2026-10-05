@@ -1,10 +1,13 @@
 import Dexie from 'dexie'
 import { REWARD_IDEAS } from '../content/rewards'
-import { SKILL_TEMPLATES } from '../content/templates'
 import { SKILL_COLORS } from '../content/colors'
 import { addDays, localDayKey, seededRandom, startOfWeek, type DayKey } from '../engine'
 import { DEMO_DB, MAIN_DB, db, switchDatabase } from './db'
-import { categoryId, draftFromTemplate, ensureCategories } from './onboarding'
+import { DEFAULT_GYM_LIBRARY } from '../skills/definitions/gym'
+import { BOOK_BY_ID } from '../skills/definitions/bible'
+import { DEFINITION_BY_KEY } from '../skills/registry'
+import type { ExerciseLog } from '../skills/types'
+import { categoryId, draftFromDefinition, ensureCategories } from './onboarding'
 import { DEFAULT_SETTINGS } from './repositories'
 import { newId } from './repository'
 import type { Entry, Habit, HabitCheck, Purchase, Quest, QuestCompletion, Skill } from './types'
@@ -65,16 +68,16 @@ interface Plan {
 }
 
 const PLANS: Plan[] = [
-  { template: 'strength', odds: [0.18, 0.1], minutes: [40, 70], hours: [17, 19] },
+  { template: 'gym', odds: [0.4, 0.15], minutes: [45, 75], hours: [17, 19] },
   {
     template: 'running',
-    parent: 'strength',
+    parent: 'gym',
     odds: [0.3, 0.5],
     minutes: [25, 60],
     hours: [6, 8],
     rate: 1 / 6,
   },
-  { template: 'yoga', parent: 'strength', odds: [0.15, 0.25], minutes: [15, 40], hours: [7, 9] },
+  { template: 'yoga', parent: 'gym', odds: [0.15, 0.25], minutes: [15, 40], hours: [7, 9] },
   { template: 'guitar', odds: [0.45, 0.6], minutes: [15, 60], hours: [19, 22] },
   { template: 'reading', odds: [0.6, 0.7], minutes: [10, 40], hours: [21, 23], rate: 0.9 },
   { template: 'language', odds: [0.55, 0.35], minutes: [10, 25], hours: [7, 9] },
@@ -83,7 +86,28 @@ const PLANS: Plan[] = [
   { template: 'cooking', odds: [0.3, 0.5], minutes: [30, 60], hours: [18, 19] },
   { template: 'drawing', odds: [0.12, 0.3], minutes: [20, 60], hours: [14, 17] },
   { template: 'finance', odds: [0.05, 0.12], minutes: [20, 40], hours: [10, 12] },
+  { template: 'prayer', odds: [0.7, 0.75], minutes: [5, 20], hours: [6, 8] },
+  { template: 'scripture', odds: [0.45, 0.5], minutes: [10, 25], hours: [21, 22] },
 ]
+
+/** Starting working weights (kg) for the demo lifter; they creep up over the 90 days. */
+const START_KG: Record<string, number> = {
+  'bench-press': 60,
+  'overhead-press': 37.5,
+  'incline-dumbbell-press': 22,
+  'lateral-raise': 8,
+  'triceps-pushdown': 25,
+  deadlift: 110,
+  'barbell-row': 60,
+  'lat-pulldown': 55,
+  'biceps-curl': 14,
+  'face-pull': 20,
+  'back-squat': 90,
+  'romanian-deadlift': 80,
+  'leg-press': 140,
+  'leg-curl': 40,
+  'calf-raise': 60,
+}
 
 /** About 90 days of believable history: busy weeks, quiet weeks, an evening person who runs early. */
 export async function generateDemo(now = Date.now(), days = 90): Promise<void> {
@@ -110,15 +134,15 @@ export async function generateDemo(now = Date.now(), days = 90): Promise<void> {
 
   const skills = new Map<string, Skill>()
   for (const [i, plan] of PLANS.entries()) {
-    const tpl = SKILL_TEMPLATES.find((t) => t.key === plan.template)!
+    const def = DEFINITION_BY_KEY.get(plan.template)!
     const at = stamp(start, 8) + i
-    const draft = draftFromTemplate(tpl, 'metric', i)
+    const draft = draftFromDefinition(def, i)
     const skill: Skill = {
       ...draft,
       id: newId(),
       color: SKILL_COLORS[i % SKILL_COLORS.length]!,
       parentId: plan.parent ? skills.get(plan.parent)!.id : null,
-      categoryId: categoryId(tpl.category),
+      categoryId: categoryId(def.category),
       milestones: [],
       notes: '',
       archived: false,
@@ -145,6 +169,43 @@ export async function generateDemo(now = Date.now(), days = 90): Promise<void> {
     'Tried something new',
     'Short on time',
   ]
+  // Gym rotates push, pull, legs; scripture reads on through Mark, then John.
+  let gymDay = 0
+  let gymSessions = 0
+  const reading = { book: 'mark', chapter: 1 }
+  const gymDetails = (): Record<string, unknown> => {
+    const group = DEFAULT_GYM_LIBRARY[gymDay++ % DEFAULT_GYM_LIBRARY.length]!
+    const progress = 1 + Math.min(0.15, gymSessions++ * 0.004)
+    const exercises: ExerciseLog[] = group.items
+      .filter((item) => START_KG[item.id] !== undefined)
+      .slice(0, 4)
+      .map((item) => {
+        const kg = Math.round((START_KG[item.id]! * progress) / 2.5) * 2.5
+        const reps = 5 + Math.floor(rand() * 4)
+        return {
+          exerciseId: item.id,
+          name: item.name,
+          sets: [
+            { reps: 8, kg: Math.round(kg * 0.5), warmup: true },
+            ...Array.from({ length: 3 }, (_, k) => ({ reps: Math.max(3, reps - k), kg })),
+          ],
+        }
+      })
+    return { category: group.id, exercises }
+  }
+  const scriptureDetails = (): Record<string, unknown> => {
+    const book = BOOK_BY_ID.get(reading.book)!
+    const from = reading.chapter
+    const to = Math.min(book.chapters, from + Math.floor(rand() * 2))
+    reading.chapter = to + 1
+    if (reading.chapter > book.chapters) {
+      reading.book = reading.book === 'mark' ? 'john' : 'mark'
+      reading.chapter = 1
+    }
+    return { book: book.id, from, to, mode: 'reading' }
+  }
+  const prayerTypes = ['morning-prayer', 'spontaneous-prayer', 'rosary', 'evening-prayer']
+
   const entries: Entry[] = []
   for (let day = addDays(start, 1); day <= today; day = addDays(day, 1)) {
     const weekend = [0, 6].includes(new Date(`${day}T12:00:00`).getDay())
@@ -167,7 +228,11 @@ export async function generateDemo(now = Date.now(), days = 90): Promise<void> {
         createdAt: at,
         updatedAt: at,
         deletedAt: null,
+        pricing: 'definition',
       }
+      if (plan.template === 'gym') entry.details = gymDetails()
+      if (plan.template === 'scripture') entry.details = scriptureDetails()
+      if (plan.template === 'prayer') entry.details = { type: pick(prayerTypes) }
       if (skill.mode !== 'amount') entry.minutes = minutes
       if (skill.mode === 'amount' || skill.mode === 'timeAmount') {
         entry.amount = Math.max(1, Math.round(minutes * (plan.rate ?? 1) * 10) / 10)
@@ -181,11 +246,15 @@ export async function generateDemo(now = Date.now(), days = 90): Promise<void> {
   await d.entries.bulkAdd(entries)
 
   const habitAt = stamp(start, 9)
-  const habitSpecs: (Pick<Habit, 'title' | 'icon' | 'schedule' | 'skillId' | 'xp'> & {
+  const habitSpecs: (Pick<
+    Habit,
+    'title' | 'icon' | 'schedule' | 'skillId' | 'xp' | 'kind' | 'displayName' | 'timeCondition'
+  > & {
     odds: number
   })[] = [
     {
       title: 'Drink water first thing',
+      kind: 'do',
       icon: 'sun',
       schedule: { type: 'daily' },
       skillId: null,
@@ -194,6 +263,7 @@ export async function generateDemo(now = Date.now(), days = 90): Promise<void> {
     },
     {
       title: 'Stretch',
+      kind: 'do',
       icon: 'wind',
       schedule: { type: 'weekdays', days: [1, 3, 5] },
       skillId: skills.get('yoga')!.id,
@@ -201,9 +271,11 @@ export async function generateDemo(now = Date.now(), days = 90): Promise<void> {
       odds: 0.75,
     },
     {
-      title: 'No phone in bed',
+      title: 'No phone before 08:00',
+      kind: 'avoid',
       icon: 'moon',
-      schedule: { type: 'perWeek', times: 4 },
+      schedule: { type: 'daily' },
+      timeCondition: { type: 'before', time: '08:00' },
       skillId: null,
       xp: 0,
       odds: 0.55,

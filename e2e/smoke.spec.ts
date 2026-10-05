@@ -24,7 +24,7 @@ test('onboard, log, level up, and see it everywhere', async ({ page }) => {
 
   await openQuickLog(page)
   const dialog = page.getByRole('dialog', { name: 'Log activity' })
-  await dialog.getByRole('button', { name: '45m' }).click()
+  await dialog.getByRole('radio', { name: '45 min' }).click()
   await expect(dialog.getByText('Reaches level 2')).toBeVisible()
   await dialog.getByRole('button', { name: 'Log +99 XP' }).click()
 
@@ -54,7 +54,7 @@ test('a quest completes itself when logging meets its target', async ({ page }) 
 
   await openQuickLog(page)
   const dialog = page.getByRole('dialog', { name: 'Log activity' })
-  await dialog.getByLabel('Minutes').fill('20')
+  await dialog.getByLabel('Duration (min)').fill('20')
   await dialog.getByRole('button', { name: /^Log \+/ }).click()
   await expect(page.getByText('Quest complete: Practise for 20 minutes')).toBeVisible()
 })

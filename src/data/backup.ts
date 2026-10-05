@@ -1,7 +1,7 @@
 import { z } from 'zod'
-import { db, type LevelUpDb } from './db'
+import { db, linkDefinition, type LevelUpDb } from './db'
 import { DEFAULT_SETTINGS } from './repositories'
-import type { Photo, Settings } from './types'
+import type { Habit, Photo, Settings, Skill } from './types'
 
 /** Bump when the file layout changes; older files are migrated on import. */
 export const BACKUP_FORMAT = 1
@@ -59,6 +59,23 @@ const SCHEMAS: Record<RecordTable, z.ZodType> = {
     notes: z.string(),
     archived: z.boolean(),
     sortOrder: z.number(),
+    definitionKey: z.string().nullable().optional(),
+    config: z
+      .looseObject({
+        options: z
+          .record(z.string(), z.array(z.object({ value: z.string(), label: z.string() })))
+          .optional(),
+        library: z
+          .array(
+            z.object({
+              id: z.string(),
+              name: z.string(),
+              items: z.array(z.object({ id: z.string(), name: z.string() })),
+            }),
+          )
+          .optional(),
+      })
+      .optional(),
   }),
   entries: z.looseObject({
     ...base,
@@ -72,6 +89,8 @@ const SCHEMAS: Record<RecordTable, z.ZodType> = {
     note: z.string().optional(),
     mood: z.number().int().min(1).max(5).optional(),
     photoId: z.string().optional(),
+    details: z.record(z.string(), z.unknown()).optional(),
+    pricing: z.literal('definition').optional(),
   }),
   prestiges: z.looseObject({ ...base, skillId: z.string() }),
   categories: z.looseObject({
@@ -112,6 +131,15 @@ const SCHEMAS: Record<RecordTable, z.ZodType> = {
     skillId: z.string().nullable(),
     xp: z.number().min(0),
     startDay: dayKey,
+    kind: z.enum(['do', 'avoid']).optional(),
+    displayName: z.string().optional(),
+    timeCondition: z
+      .object({
+        type: z.enum(['before', 'after']),
+        time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
+      })
+      .nullable()
+      .optional(),
   }),
   habitChecks: z.looseObject({ ...base, habitId: z.string(), dayKey }),
   achievementUnlocks: z.looseObject({ ...base, achievementId: z.string() }),
@@ -248,6 +276,23 @@ export function readBackup(text: string): BackupPreview {
 type Row = { id: string; updatedAt: number }
 
 /**
+ * Brings rows from backups made before skill definitions up to date, the same way the v7
+ * database migration does: link template-made skills to their definition, and mark old habits
+ * as "do" habits.
+ */
+export function upgradeRow(name: RecordTable, row: Row): Row {
+  if (name === 'skills') {
+    const s = row as Row & Skill
+    if (s.definitionKey === undefined) return { ...s, definitionKey: linkDefinition(s) } as Row
+  }
+  if (name === 'habits') {
+    const h = row as Row & Partial<Habit>
+    if (!h.kind) return { ...h, kind: 'do' } as Row
+  }
+  return row
+}
+
+/**
  * Merge keeps the newest copy of every record (by updatedAt, tombstones included), so importing
  * the same file twice changes nothing. Replace wipes this device first.
  */
@@ -267,7 +312,7 @@ export async function importBackup(
         await d.photos.clear()
       }
       for (const name of RECORD_TABLES) {
-        const incoming = (file.tables[name] ?? []) as Row[]
+        const incoming = ((file.tables[name] ?? []) as Row[]).map((r) => upgradeRow(name, r))
         const t = table(d, name)
         const existing =
           mode === 'merge'

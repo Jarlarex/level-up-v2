@@ -27,6 +27,7 @@ import {
 } from '../../engine'
 import { HEAT_STEPS } from '../../lib/charts'
 import { formatHours } from '../../lib/format'
+import { LOCALE } from '../../lib/locale'
 
 type Range = '30' | '90' | '365' | 'all'
 
@@ -40,7 +41,7 @@ const RANGE_LABEL: Record<Range, string> = {
 const longDate = (
   d: string,
   opts: Intl.DateTimeFormatOptions = { weekday: 'short', day: 'numeric', month: 'short' },
-) => new Date(`${d}T12:00:00`).toLocaleDateString(undefined, opts)
+) => new Date(`${d}T12:00:00`).toLocaleDateString(LOCALE, opts)
 
 export function InsightsScreen() {
   const world = useWorld()
@@ -159,7 +160,7 @@ function Delta({ now, before, unit }: { now: number; before: number; unit: strin
       {Math.abs(pct)}% ({diff >= 0 ? '+' : '−'}
       {unit === 'min'
         ? describeMinutes(Math.abs(diff))
-        : `${Math.abs(Math.round(diff)).toLocaleString()} ${unit}`}
+        : `${Math.abs(Math.round(diff)).toLocaleString(LOCALE)} ${unit}`}
       )
     </span>
   )
@@ -174,7 +175,7 @@ function ThisWeek({ world, acts }: { world: World; acts: Activity[] }) {
   const figures = [
     {
       label: 'XP',
-      value: Math.round(now.xp).toLocaleString(),
+      value: Math.round(now.xp).toLocaleString(LOCALE),
       d: <Delta now={now.xp} before={before.xp} unit="XP" />,
     },
     {
@@ -259,7 +260,7 @@ function YearHeatmap({ world, acts }: { world: World; acts: Activity[] }) {
             longDate(`${m}-15`, { month: 'long', year: 'numeric' }),
             r.days,
             formatHours(r.minutes),
-            Math.round(r.xp).toLocaleString(),
+            Math.round(r.xp).toLocaleString(LOCALE),
           ]),
       }}
     >
@@ -340,7 +341,7 @@ function ByCategory({ world, acts, range }: { world: World; acts: Activity[]; ra
       title="Where your XP came from"
       readout={
         hit
-          ? `${hit.label}: ${Math.round(hit.value).toLocaleString()} XP${hit.minutes ? `, ${describeMinutes(hit.minutes)}` : ''}`
+          ? `${hit.label}: ${Math.round(hit.value).toLocaleString(LOCALE)} XP${hit.minutes ? `, ${describeMinutes(hit.minutes)}` : ''}`
           : `By category, across ${RANGE_LABEL[range]}`
       }
       table={{
@@ -349,7 +350,7 @@ function ByCategory({ world, acts, range }: { world: World; acts: Activity[]; ra
           r.label,
           r.display,
           r.minutes ? formatHours(r.minutes) : '–',
-          Math.round(r.value).toLocaleString(),
+          Math.round(r.value).toLocaleString(LOCALE),
         ]),
       }}
     >
@@ -370,7 +371,7 @@ function TopSkills({ world, acts, range }: { world: World; acts: Activity[]; ran
               label: s.name,
               marker: s.color,
               value: t.xp,
-              display: Math.round(t.xp).toLocaleString(),
+              display: Math.round(t.xp).toLocaleString(LOCALE),
               minutes: t.minutes,
               entries: t.entries,
             },
@@ -405,7 +406,7 @@ function Weekdays({ world, acts, range }: { world: World; acts: Activity[]; rang
   const wso = world.settings.weekStartsOn
   const totals = weekdayTotals(acts, wso)
   const names = Array.from({ length: 7 }, (_, i) =>
-    new Date(Date.UTC(2026, 2, 1 + ((i + wso) % 7))).toLocaleDateString(undefined, {
+    new Date(Date.UTC(2026, 2, 1 + ((i + wso) % 7))).toLocaleDateString(LOCALE, {
       weekday: 'short',
       timeZone: 'UTC',
     }),
@@ -413,7 +414,7 @@ function Weekdays({ world, acts, range }: { world: World; acts: Activity[]; rang
   const [active, setActive] = useState<number | null>(null)
   const best = totals.reduce((b, t, i) => (t.xp > totals[b]!.xp ? i : b), 0)
   const line = (i: number) =>
-    `${names[i]}: ${Math.round(totals[i]!.xp).toLocaleString()} XP over ${totals[i]!.entries} ${totals[i]!.entries === 1 ? 'entry' : 'entries'}`
+    `${names[i]}: ${Math.round(totals[i]!.xp).toLocaleString(LOCALE)} XP over ${totals[i]!.entries} ${totals[i]!.entries === 1 ? 'entry' : 'entries'}`
 
   return (
     <ChartCard
@@ -426,7 +427,7 @@ function Weekdays({ world, acts, range }: { world: World; acts: Activity[]; rang
       }
       table={{
         columns: ['Day', 'Entries', 'XP'],
-        rows: totals.map((t, i) => [names[i]!, t.entries, Math.round(t.xp).toLocaleString()]),
+        rows: totals.map((t, i) => [names[i]!, t.entries, Math.round(t.xp).toLocaleString(LOCALE)]),
       }}
     >
       <Columns
@@ -459,7 +460,9 @@ function Hours({ acts, range }: { acts: Activity[]; range: Range }) {
       table={{
         columns: ['Hour', 'Entries', 'XP'],
         rows: totals.flatMap((t, h) =>
-          t.entries ? [[`${labels[h]}:00`, t.entries, Math.round(t.xp).toLocaleString()]] : [],
+          t.entries
+            ? [[`${labels[h]}:00`, t.entries, Math.round(t.xp).toLocaleString(LOCALE)]]
+            : [],
         ),
       }}
     >

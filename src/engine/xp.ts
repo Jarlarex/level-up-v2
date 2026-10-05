@@ -85,8 +85,9 @@ export function computeEntryXp(
   history: SkillHistoryContext,
   config: XpConfig,
 ): XpBreakdown {
-  const base = baseXp(skill, entry, config)
-  const effortMinutes = entry.minutes ?? (config.timeRate > 0 ? base / config.timeRate : 0)
+  const base = entry.base ?? baseXp(skill, entry, config)
+  const effortMinutes =
+    entry.effort ?? entry.minutes ?? (config.timeRate > 0 ? base / config.timeRate : 0)
   const backdated = entry.dayKey < entry.loggedDayKey
 
   const steps: XpStep[] = []

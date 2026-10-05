@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import { useNavigate } from 'react-router'
 import { useWorld } from '../../app/useWorld'
 import { RANKS, levelUpGold, totalXpForLevel, xpToNext } from '../../engine'
+import { LOCALE } from '../../lib/locale'
 
 const pct = (n: number) => `${Math.round(n * 100)}%`
 
@@ -107,10 +108,10 @@ export function HowXpWorks() {
               <tr key={l}>
                 <td className="font-num py-1.5 text-base">{l}</td>
                 <td className="font-num py-1.5 text-right text-base">
-                  {l < 99 ? xpToNext(l, c.levelCurve).toLocaleString() : '–'}
+                  {l < 99 ? xpToNext(l, c.levelCurve).toLocaleString(LOCALE) : '–'}
                 </td>
                 <td className="font-num py-1.5 text-right text-base">
-                  {totalXpForLevel(l, c.levelCurve).toLocaleString()}
+                  {totalXpForLevel(l, c.levelCurve).toLocaleString(LOCALE)}
                 </td>
                 <td className="font-num py-1.5 text-right text-base">
                   {Math.round(totalXpForLevel(l, c.levelCurve) / c.timeRate / 60)}

@@ -6,7 +6,9 @@ import {
   computeGold,
   computeStreak,
   deriveClass,
+  habitCheckXp,
   habitStats,
+  levelFromXp,
   localDayKey,
   questRewards,
   questState,
@@ -19,6 +21,8 @@ import {
   type CharacterLevel,
   type ClassKey,
   type DayKey,
+  type EntryFacts,
+  type LevelInfo,
   type GoldBalance,
   type HabitStats,
   type QuestState,
@@ -27,6 +31,7 @@ import {
   type Suggestion,
   type XpConfig,
 } from '../engine'
+import { contextFor, definitionFor, entryValues, evaluate } from '../skills/registry'
 import { computeAchievementStats } from './achievementStats'
 import { db } from './db'
 import { getDailyState, getSettings } from './repositories'
@@ -45,6 +50,55 @@ import type {
   Settings,
   Skill,
 } from './types'
+
+export interface HabitXp {
+  total: number
+  level: LevelInfo
+  /** Check-off id → XP it earned. */
+  byCheck: Map<string, number>
+  /** Habit id → XP it has earned. */
+  byHabit: Map<string, number>
+}
+
+/**
+ * Habit levels count for half a skill level towards the character, so a full checklist helps
+ * without outweighing actual practice.
+ */
+export const HABIT_CHARACTER_WEIGHT = 0.5
+
+export function computeHabitXp(
+  habits: Habit[],
+  checks: HabitCheck[],
+  weekStartsOn: 0 | 1,
+): HabitXp {
+  const byHabitChecks = new Map<string, HabitCheck[]>()
+  for (const c of checks) {
+    const list = byHabitChecks.get(c.habitId) ?? []
+    list.push(c)
+    byHabitChecks.set(c.habitId, list)
+  }
+  const byCheck = new Map<string, number>()
+  const byHabit = new Map<string, number>()
+  let total = 0
+  for (const h of habits) {
+    const list = byHabitChecks.get(h.id) ?? []
+    const perDay = habitCheckXp(
+      h.schedule,
+      new Set(list.map((c) => c.dayKey)),
+      h.startDay,
+      weekStartsOn,
+    )
+    let sum = 0
+    for (const c of list) {
+      const xp = perDay.get(c.dayKey) ?? 0
+      byCheck.set(c.id, xp)
+      sum += xp
+    }
+    byHabit.set(h.id, sum)
+    total += sum
+  }
+  return { total, level: levelFromXp(total), byCheck, byHabit }
+}
 
 /** Everything the UI shows, derived from the log in one pass. Never persisted. */
 export interface World {
@@ -76,6 +130,8 @@ export interface World {
   gold: GoldBalance
   questStates: Map<string, QuestState>
   habitStats: Map<string, HabitStats>
+  /** XP earned by ticking habits, which feeds the character level at half weight. */
+  habitXp: HabitXp
   /** Today's suggested dailies not yet accepted or dismissed. */
   suggestions: Suggestion[]
   /** Skill → parent, for quest conditions that count descendants. */
@@ -103,6 +159,28 @@ type WorldInput = Pick<
 const live = <T extends { deletedAt: number | null }>(rows: T[]) =>
   rows.filter((r) => r.deletedAt === null)
 
+/**
+ * Entries as the engine sees them. Entries logged since skill definitions carry the base XP,
+ * effort and headline amount their definition works out; older ones are left to the original
+ * tracking-mode rule so their XP never changes.
+ */
+export function entryFacts(
+  skills: Skill[],
+  entries: Entry[],
+  config: XpConfig,
+  today: DayKey,
+): EntryFacts[] {
+  const byId = new Map(skills.map((s) => [s.id, s]))
+  return entries.map((e) => {
+    const skill = byId.get(e.skillId)
+    if (!skill || e.pricing !== 'definition') return e
+    const def = definitionFor(skill)
+    const ctx = contextFor(skill, config, today)
+    const r = evaluate(def, entryValues(e), ctx)
+    return { ...e, base: r.base, effort: r.effort, amount: r.primary ?? e.amount }
+  })
+}
+
 /** Habit check-offs pay flat XP into their linked skill. */
 function habitBonuses(habits: Habit[], checks: HabitCheck[]): BonusFacts[] {
   const byId = new Map(habits.map((h) => [h.id, h]))
@@ -119,7 +197,8 @@ export function deriveWorld(input: WorldInput, today: DayKey = localDayKey()): W
   const config = resolveConfig(input.settings.xpOverrides)
   const wso = input.settings.weekStartsOn
   const rewards = questRewards(input.allQuests, input.completions)
-  const progress = replay(input.skills, input.entries, input.prestiges, config, [
+  const facts = entryFacts(input.skills, input.entries, config, today)
+  const progress = replay(input.skills, facts, input.prestiges, config, [
     ...rewards.bonuses,
     ...habitBonuses(input.habits, input.checks),
   ])
@@ -176,7 +255,12 @@ export function deriveWorld(input: WorldInput, today: DayKey = localDayKey()): W
     ...input.completions.map((c) => c.dayKey),
   ])
 
-  const character = characterLevel(snapshots)
+  const habitXp = computeHabitXp(input.habits, input.checks, wso)
+  const character = characterLevel(
+    snapshots,
+    (habitXp.level.level - 1 + (habitXp.level.isMax ? 0 : habitXp.level.progress)) *
+      HABIT_CHARACTER_WEIGHT,
+  )
   const attributes = computeAttributes(own).scores
   const streak = computeStreak(activeDays, today)
   const unlocked = new Map(input.unlocks.map((u) => [u.achievementId, u.createdAt]))
@@ -201,6 +285,7 @@ export function deriveWorld(input: WorldInput, today: DayKey = localDayKey()): W
     gold,
     questStates,
     habitStats: habitStatsMap,
+    habitXp,
     suggestions,
     unlocked,
     achievementStats: computeAchievementStats({

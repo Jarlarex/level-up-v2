@@ -29,6 +29,12 @@ export interface EntryFacts {
   amount?: number
   /** Effective difficulty, snapshotted when logged. */
   difficulty: Difficulty
+  /**
+   * Base XP and effort minutes worked out by the skill's definition from the entry's fields.
+   * Without them the engine falls back to the skill's tracking mode.
+   */
+  base?: number
+  effort?: number
 }
 
 /** Flat XP paid into a skill by a quest reward or habit check-off. Doesn't count as practice. */

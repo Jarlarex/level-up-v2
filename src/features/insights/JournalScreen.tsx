@@ -9,6 +9,8 @@ import { Button, EmptyState, Group, SkillIcon, inputClass } from '../../componen
 import { journalDays, setJournalNote, type JournalDay } from '../../data/insights'
 import { journal } from '../../data/repositories'
 import { formatDay } from '../../lib/format'
+import { LOCALE } from '../../lib/locale'
+import { entrySummary } from '../../data/skillView'
 
 const PAGE = 14
 const MOOD = ['', 'rough', 'meh', 'okay', 'good', 'great']
@@ -21,6 +23,7 @@ export function JournalScreen() {
 
   const noteByDay = new Map((notes ?? []).map((n) => [n.dayKey, n.text]))
   const days = journalDays(world)
+  const summaries = new Map(world.entries.map((e) => [e.id, entrySummary(world, e)]))
   // Today always appears so there's somewhere to write, even before logging anything.
   if (!days.some((d) => d.dayKey === world.today)) {
     days.unshift({
@@ -56,7 +59,13 @@ export function JournalScreen() {
 
       <ol className="flex flex-col gap-7">
         {days.slice(0, shown).map((d) => (
-          <Day key={d.dayKey} day={d} today={world.today} note={noteByDay.get(d.dayKey) ?? ''} />
+          <Day
+            key={d.dayKey}
+            day={d}
+            today={world.today}
+            note={noteByDay.get(d.dayKey) ?? ''}
+            summaries={summaries}
+          />
         ))}
       </ol>
       {days.length > shown && (
@@ -68,11 +77,21 @@ export function JournalScreen() {
   )
 }
 
-function Day({ day, today, note }: { day: JournalDay; today: string; note: string }) {
+function Day({
+  day,
+  today,
+  note,
+  summaries,
+}: {
+  day: JournalDay
+  today: string
+  note: string
+  summaries: Map<string, string>
+}) {
   const openQuickLog = useUi((s) => s.openQuickLog)
   const [editing, setEditing] = useState(false)
   const [text, setText] = useState(note)
-  const date = new Date(`${day.dayKey}T12:00:00`).toLocaleDateString(undefined, {
+  const date = new Date(`${day.dayKey}T12:00:00`).toLocaleDateString(LOCALE, {
     weekday: 'long',
     day: 'numeric',
     month: 'long',
@@ -113,8 +132,7 @@ function Day({ day, today, note }: { day: JournalDay; today: string; note: strin
                   <span className="font-semibold">{skill?.name ?? 'Deleted skill'}</span>
                   <span className="text-muted">
                     {[
-                      entry.minutes !== undefined && ` · ${entry.minutes} min`,
-                      entry.amount !== undefined && ` · ${entry.amount} ${skill?.unit ?? ''}`,
+                      summaries.get(entry.id) && ` · ${summaries.get(entry.id)}`,
                       entry.mood && ` · felt ${MOOD[entry.mood]}`,
                     ]
                       .filter(Boolean)

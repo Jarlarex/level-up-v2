@@ -1,5 +1,7 @@
 import Dexie, { type Table } from 'dexie'
 import { LEGACY_SKILL_COLORS } from '../content/colors'
+import { legacyDefinitionKey } from '../skills/legacy'
+import { DEFINITION_BY_KEY } from '../skills/registry'
 import type {
   AchievementUnlock,
   Category,
@@ -85,7 +87,42 @@ export class LevelUpDb extends Dexie {
       })
     this.version(5).stores({ journal: 'id, dayKey, updatedAt' })
     this.version(6).stores({ photos: 'id, entryId, updatedAt' })
+    this.version(7)
+      .stores({})
+      .upgrade(async (tx) => {
+        // Skill definitions: link skills made from the old templates to their definition, so
+        // they get the richer log and page. Old entries keep their minutes and amount, and the
+        // definitions price them exactly as before.
+        await tx
+          .table<Skill, string>('skills')
+          .toCollection()
+          .modify((s) => {
+            if (s.definitionKey !== undefined) return
+            s.definitionKey = linkDefinition(s)
+          })
+        // Habits gained a kind; everything before was a "do" habit.
+        await tx
+          .table<Habit, string>('habits')
+          .toCollection()
+          .modify((h) => {
+            h.kind ??= 'do'
+          })
+      })
   }
+}
+
+/**
+ * The definition an existing skill should use: the template it was made from, if its name and
+ * tracking mode still match and an amount is in the same unit (an imperial "mi" skill stays
+ * generic rather than being relabelled km). Otherwise null, the generic definition.
+ */
+export function linkDefinition(s: Pick<Skill, 'name' | 'mode' | 'unit'>): string | null {
+  const key = legacyDefinitionKey(s.name, s.mode)
+  const def = key ? DEFINITION_BY_KEY.get(key) : undefined
+  if (!def) return null
+  const usesAmount = s.mode === 'amount' || s.mode === 'timeAmount'
+  if (usesAmount && (def.unit ?? '') !== s.unit) return null
+  return def.key
 }
 
 let current: LevelUpDb | null = null

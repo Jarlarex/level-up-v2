@@ -3,7 +3,17 @@ import { habitChecks, habits } from './repositories'
 import { commit, type ChangeDiff } from './services'
 import type { Habit } from './types'
 
-export type HabitDraft = Pick<Habit, 'title' | 'icon' | 'color' | 'schedule' | 'skillId' | 'xp'>
+export type HabitDraft = Pick<
+  Habit,
+  'title' | 'icon' | 'color' | 'schedule' | 'skillId' | 'xp' | 'kind'
+> &
+  Partial<Pick<Habit, 'displayName' | 'timeCondition'>>
+
+/** What lists show: the discreet name when there is one. */
+export const habitLabel = (h: Pick<Habit, 'title' | 'displayName'>) =>
+  h.displayName?.trim() || h.title
+
+const TIME = /^([01]\d|2[0-3]):[0-5]\d$/
 
 /** Check-offs can be added or removed for today and the six days before. */
 export const HABIT_EDIT_DAYS = 7
@@ -16,6 +26,17 @@ function validate(d: HabitDraft) {
     throw new Error('Times a week must be between 1 and 7.')
   }
   if (d.xp < 0) throw new Error('XP can’t be negative.')
+  if (d.timeCondition && !TIME.test(d.timeCondition.time))
+    throw new Error('Use a 24-hour time like 07:00.')
+}
+
+function clean(d: HabitDraft): HabitDraft {
+  return {
+    ...d,
+    title: d.title.trim(),
+    displayName: d.displayName?.trim() || undefined,
+    timeCondition: d.timeCondition ?? null,
+  }
 }
 
 export async function createHabit(draft: HabitDraft, now = Date.now()): Promise<Habit> {
@@ -23,8 +44,7 @@ export async function createHabit(draft: HabitDraft, now = Date.now()): Promise<
   const count = (await habits.all()).length
   return habits.create(
     {
-      ...draft,
-      title: draft.title.trim(),
+      ...clean(draft),
       startDay: localDayKey(now),
       archived: false,
       sortOrder: count,
@@ -39,8 +59,7 @@ export async function updateHabit(
   now = Date.now(),
 ): Promise<ChangeDiff> {
   validate(draft)
-  return (await commit(now, () => habits.update(id, { ...draft, title: draft.title.trim() }, now)))
-    .diff
+  return (await commit(now, () => habits.update(id, clean(draft), now))).diff
 }
 
 /** Deleting a habit removes its check-offs, and the XP they paid, like deleting a skill. */
@@ -59,19 +78,22 @@ export async function toggleHabit(
   habitId: string,
   dayKey: DayKey,
   now = Date.now(),
-): Promise<ChangeDiff & { checked: boolean }> {
+): Promise<ChangeDiff & { checked: boolean; xp: number }> {
   const age = daysBetween(dayKey, localDayKey(now))
   if (age < 0 || age >= HABIT_EDIT_DAYS) throw new Error('You can only change the last 7 days.')
   let checked = false
-  const { diff } = await commit(now, async () => {
+  let checkId: string | null = null
+  const { diff, after } = await commit(now, async () => {
     const existing = (await habitChecks.all()).find(
       (c) => c.habitId === habitId && c.dayKey === dayKey,
     )
     if (existing) await habitChecks.remove(existing.id, now)
     else {
-      await habitChecks.create({ habitId, dayKey }, now)
+      checkId = (await habitChecks.create({ habitId, dayKey }, now)).id
       checked = true
     }
   })
-  return { ...diff, checked }
+  // XP the tick itself earned, for the toast (later days' streak bonuses can shift too).
+  const xp = checkId ? (after.habitXp.byCheck.get(checkId) ?? 0) : 0
+  return { ...diff, checked, xp }
 }

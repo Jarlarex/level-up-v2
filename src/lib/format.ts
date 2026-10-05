@@ -1,4 +1,5 @@
 import { addDays } from '../engine'
+import { LOCALE } from './locale'
 
 export function formatClock(ms: number): string {
   const total = Math.floor(ms / 1000)
@@ -18,7 +19,7 @@ export function formatHours(minutes: number): string {
 export function formatDay(day: string, today: string): string {
   if (day === today) return 'Today'
   if (day === addDays(today, -1)) return 'Yesterday'
-  return new Date(`${day}T12:00:00`).toLocaleDateString(undefined, {
+  return new Date(`${day}T12:00:00`).toLocaleDateString(LOCALE, {
     weekday: 'short',
     day: 'numeric',
     month: 'short',

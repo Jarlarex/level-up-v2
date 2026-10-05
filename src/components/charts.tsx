@@ -172,3 +172,86 @@ export function BarList({
     </ol>
   )
 }
+
+/**
+ * A value over time: a 2px ink line with dots, one per point, from a zero or fitted baseline.
+ * Points are focusable hit areas wider than the dot and report to the readout. The best point
+ * (highest, or lowest when lower is better) is drawn solid; the rest are hollow.
+ */
+export function Series({
+  values,
+  labels,
+  describe,
+  onActive,
+  lowerIsBetter = false,
+  height = 140,
+}: {
+  values: number[]
+  labels: string[]
+  describe: (i: number) => string
+  onActive: (i: number | null) => void
+  lowerIsBetter?: boolean
+  height?: number
+}) {
+  const n = values.length
+  if (!n) return null
+  const hi = Math.max(...values)
+  const lo = Math.min(...values)
+  // Fit the range with some headroom so small changes in a big number are still visible.
+  const pad = (hi - lo) * 0.15 || hi * 0.1 || 1
+  const top = hi + pad
+  const bottom = Math.max(0, lo - pad)
+  const x = (i: number) => (n === 1 ? 50 : 4 + (i / (n - 1)) * 92)
+  const y = (v: number) => 92 - ((v - bottom) / (top - bottom || 1)) * 84
+  const best = values.indexOf(lowerIsBetter ? lo : hi)
+  const path = values.map((v, i) => `${i ? 'L' : 'M'}${x(i)},${y(v)}`).join(' ')
+  return (
+    <div>
+      <div className="border-line relative border-b" style={{ height }}>
+        <svg
+          aria-hidden
+          viewBox="0 0 100 100"
+          preserveAspectRatio="none"
+          className="absolute inset-0 size-full overflow-visible"
+        >
+          <path
+            d={path}
+            fill="none"
+            stroke="var(--ink)"
+            strokeOpacity={0.55}
+            strokeWidth={2}
+            vectorEffect="non-scaling-stroke"
+            strokeLinejoin="round"
+            strokeLinecap="round"
+          />
+        </svg>
+        {values.map((v, i) => (
+          <span
+            key={labels[i]! + i}
+            aria-hidden
+            className={`absolute size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 ${i === best ? 'bg-ink border-ink' : 'bg-surface border-ink/70'}`}
+            style={{ left: `${x(i)}%`, top: `${y(v)}%` }}
+          />
+        ))}
+        <div className="absolute inset-0 flex">
+          {values.map((_, i) => (
+            <button
+              key={labels[i]! + i}
+              type="button"
+              aria-label={describe(i)}
+              onMouseEnter={() => onActive(i)}
+              onMouseLeave={() => onActive(null)}
+              onFocus={() => onActive(i)}
+              onBlur={() => onActive(null)}
+              className="h-full flex-1 focus-visible:outline-offset-0"
+            />
+          ))}
+        </div>
+      </div>
+      <div aria-hidden className="text-faint mt-1.5 flex justify-between text-[11px]">
+        <span>{labels[0]}</span>
+        {n > 1 && <span>{labels[n - 1]}</span>}
+      </div>
+    </div>
+  )
+}

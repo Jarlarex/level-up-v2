@@ -3,10 +3,17 @@ import { useUi } from '../../app/store'
 import { useAction } from '../../app/useAction'
 import { Button, Field, Segmented, Sheet, TextInput, inputClass } from '../../components/ui'
 import { ICONS, SKILL_COLORS } from '../../content/icons'
-import { createHabit, deleteHabit, updateHabit, type HabitDraft } from '../../data/habits'
+import {
+  createHabit,
+  deleteHabit,
+  habitLabel,
+  updateHabit,
+  type HabitDraft,
+} from '../../data/habits'
 import type { Habit } from '../../data/types'
 import type { World } from '../../data/world'
-import { addDays, startOfWeek, type HabitSchedule } from '../../engine'
+import { addDays, isDueOn, startOfWeek, type HabitSchedule } from '../../engine'
+import { LOCALE } from '../../skills/helpers'
 
 const WEEKDAYS = [
   { value: 1, label: 'M' },
@@ -31,10 +38,10 @@ export function HabitEditor({
   onClose: () => void
 }) {
   return (
-    <Sheet open={open} onClose={onClose} title={habit ? habit.title : 'New habit'}>
+    <Sheet open={open} onClose={onClose} title={habit ? habitLabel(habit) : 'New habit'}>
       {open && (
         <div className="flex flex-col gap-6">
-          {habit && <HabitHeatmap world={world} habit={habit} />}
+          {habit && <HabitHistory world={world} habit={habit} />}
           <HabitForm world={world} habit={habit} onClose={onClose} />
         </div>
       )}
@@ -48,7 +55,8 @@ const BLANK: HabitDraft = {
   color: SKILL_COLORS[2],
   schedule: { type: 'daily' },
   skillId: null,
-  xp: 10,
+  xp: 0,
+  kind: 'do',
 }
 
 function HabitForm({
@@ -62,7 +70,7 @@ function HabitForm({
 }) {
   const run = useAction()
   const toast = useUi((s) => s.toast)
-  const [d, setD] = useState<HabitDraft>(habit ?? BLANK)
+  const [d, setD] = useState<HabitDraft>(habit ? { ...habit, kind: habit.kind ?? 'do' } : BLANK)
   const [error, setError] = useState<string | null>(null)
   const set = <K extends keyof HabitDraft>(k: K, v: HabitDraft[K]) =>
     setD((p) => ({ ...p, [k]: v }))
@@ -92,7 +100,7 @@ function HabitForm({
   const remove = async () => {
     if (
       !habit ||
-      !window.confirm(`Delete “${habit.title}” and its history? XP it earned is removed too.`)
+      !window.confirm(`Delete “${habitLabel(habit)}” and its history? XP it earned is removed too.`)
     )
       return
     await run(() => deleteHabit(habit.id))
@@ -107,15 +115,50 @@ function HabitForm({
         void save()
       }}
     >
+      <div className="flex flex-col gap-2">
+        <span className="text-sm font-medium">Kind</span>
+        <Segmented
+          label="Kind"
+          value={d.kind}
+          onChange={(v) => set('kind', v)}
+          options={[
+            { value: 'do', label: 'Something to do' },
+            { value: 'avoid', label: 'Something to avoid' },
+          ]}
+        />
+        <p className="text-faint text-xs">
+          {d.kind === 'avoid'
+            ? 'Tick each day you held. A day you didn’t simply stays unticked.'
+            : 'Tick each day you do it.'}
+        </p>
+      </div>
+
       <Field label="Habit">
         {(p) => (
           <TextInput
             {...p}
             data-autofocus={habit ? undefined : true}
             maxLength={60}
-            placeholder="e.g. Drink water, Floss, Stretch"
+            placeholder={
+              d.kind === 'avoid' ? 'e.g. No phone in bed, No takeaway' : 'e.g. Drink water, Stretch'
+            }
             value={d.title}
             onChange={(e) => set('title', e.target.value)}
+          />
+        )}
+      </Field>
+
+      <Field
+        label="Display name (optional)"
+        hint="Shown on the checklist and home screen instead of the name above, for anything you’d rather keep private."
+      >
+        {(p) => (
+          <TextInput
+            {...p}
+            maxLength={40}
+            placeholder="e.g. Habit 3"
+            value={d.displayName ?? ''}
+            onChange={(e) => set('displayName', e.target.value)}
           />
         )}
       </Field>
@@ -128,8 +171,11 @@ function HabitForm({
           onChange={setScheduleType}
           options={[
             { value: 'daily', label: 'Every day' },
-            { value: 'weekdays', label: 'Some days' },
-            { value: 'perWeek', label: 'X a week' },
+            { value: 'weekdays', label: 'Chosen days' },
+            // Weekly targets came first; kept for habits that already use one.
+            ...(habit?.schedule.type === 'perWeek'
+              ? [{ value: 'perWeek' as const, label: 'X a week' }]
+              : []),
           ]}
         />
         {d.schedule.type === 'weekdays' && (
@@ -169,6 +215,37 @@ function HabitForm({
         )}
       </div>
 
+      <div className="flex flex-col gap-2">
+        <span className="text-sm font-medium">Time</span>
+        <Segmented
+          label="Time"
+          value={d.timeCondition?.type ?? 'none'}
+          onChange={(v) =>
+            set(
+              'timeCondition',
+              v === 'none' ? null : { type: v, time: d.timeCondition?.time ?? '08:00' },
+            )
+          }
+          options={[
+            { value: 'none', label: 'Any time' },
+            { value: 'before', label: 'Before' },
+            { value: 'after', label: 'After' },
+          ]}
+        />
+        {d.timeCondition && (
+          <TextInput
+            type="time"
+            step={60}
+            aria-label={d.timeCondition.type === 'before' ? 'Before' : 'After'}
+            value={d.timeCondition.time}
+            onChange={(e) => {
+              const type = d.timeCondition?.type ?? 'before'
+              if (e.target.value) set('timeCondition', { type, time: e.target.value })
+            }}
+          />
+        )}
+      </div>
+
       <fieldset>
         <legend className="mb-2 text-sm font-medium">Icon and colour</legend>
         <div className="mb-3 grid grid-cols-9 gap-1">
@@ -200,37 +277,43 @@ function HabitForm({
         </div>
       </fieldset>
 
-      <div className="grid grid-cols-[1fr_6rem] gap-3">
-        <Field label="Earns XP for" hint="Optional. Each check-off pays this skill.">
-          {(p) => (
-            <select
-              {...p}
-              className={inputClass}
-              value={d.skillId ?? ''}
-              onChange={(e) => set('skillId', e.target.value || null)}
-            >
-              <option value="">No skill</option>
-              {world.skills.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.name}
-                </option>
-              ))}
-            </select>
-          )}
-        </Field>
-        <Field label="XP">
-          {(p) => (
-            <TextInput
-              {...p}
-              type="number"
-              min={0}
-              disabled={!d.skillId}
-              value={d.xp}
-              onChange={(e) => set('xp', Math.max(0, Number(e.target.value)))}
-            />
-          )}
-        </Field>
-      </div>
+      <details>
+        <summary className="cursor-pointer text-sm font-medium">Also pay a skill</summary>
+        <p className="text-faint mt-1 text-xs">
+          Every tick earns habit XP towards your character. Optionally, it can pay a skill too.
+        </p>
+        <div className="mt-3 grid grid-cols-[1fr_6rem] gap-3">
+          <Field label="Skill">
+            {(p) => (
+              <select
+                {...p}
+                className={inputClass}
+                value={d.skillId ?? ''}
+                onChange={(e) => set('skillId', e.target.value || null)}
+              >
+                <option value="">No skill</option>
+                {world.skills.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.name}
+                  </option>
+                ))}
+              </select>
+            )}
+          </Field>
+          <Field label="Skill XP">
+            {(p) => (
+              <TextInput
+                {...p}
+                type="number"
+                min={0}
+                disabled={!d.skillId}
+                value={d.xp}
+                onChange={(e) => set('xp', Math.max(0, Number(e.target.value)))}
+              />
+            )}
+          </Field>
+        </div>
+      </details>
 
       {error && (
         <p role="alert" className="text-danger text-sm">
@@ -251,49 +334,72 @@ function HabitForm({
   )
 }
 
-/** Last 12 weeks, one column per week, with streak stats. */
-function HabitHeatmap({ world, habit }: { world: World; habit: Habit }) {
+const dayName = (d: string) =>
+  new Date(`${d}T12:00:00`).toLocaleDateString(LOCALE, {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+  })
+
+/** The last 16 weeks, a column per week, with streaks, completion rate and XP. */
+function HabitHistory({ world, habit }: { world: World; habit: Habit }) {
   const stats = world.habitStats.get(habit.id)!
   const checked = new Set(world.checks.filter((c) => c.habitId === habit.id).map((c) => c.dayKey))
-  const wso = world.settings.weekStartsOn
-  const firstWeek = addDays(startOfWeek(world.today, wso), -7 * 11)
-  const weeks = Array.from({ length: 12 }, (_, w) =>
+  const firstWeek = addDays(startOfWeek(world.today, world.settings.weekStartsOn), -7 * 15)
+  const weeks = Array.from({ length: 16 }, (_, w) =>
     Array.from({ length: 7 }, (_, d) => addDays(firstWeek, w * 7 + d)),
   )
-  const total = [...checked].filter((d) => d >= firstWeek).length
   const unit = stats.unit === 'week' ? 'week' : 'day'
+  const plural = (n: number) => `${n} ${unit}${n === 1 ? '' : 's'}`
+  const xp = world.habitXp.byHabit.get(habit.id) ?? 0
+  const doneWord = habit.kind === 'avoid' ? 'held' : 'done'
+  const state = (d: string, due: boolean) =>
+    checked.has(d) ? doneWord : d > world.today ? 'to come' : due ? 'missed' : 'not due'
 
   return (
     <section aria-label="History" className="flex flex-col gap-3">
-      <dl className="grid grid-cols-3 gap-2 text-center">
+      <dl className="grid grid-cols-4 gap-2 text-center">
         {[
-          ['Current', `${stats.current} ${unit}${stats.current === 1 ? '' : 's'}`],
-          ['Best', `${stats.longest} ${unit}${stats.longest === 1 ? '' : 's'}`],
-          ['12 weeks', `${total} done`],
+          ['Streak', plural(stats.current)],
+          ['Best', plural(stats.longest)],
+          ['Rate', stats.due ? `${Math.round(stats.rate * 100)}%` : '–'],
+          ['XP', String(xp)],
         ].map(([label, value]) => (
           <div key={label} className="bg-bg rounded-lg p-2">
             <dt className="text-faint text-xs">{label}</dt>
-            <dd className="font-display font-semibold">{value}</dd>
+            <dd className="font-num font-semibold">{value}</dd>
           </div>
         ))}
       </dl>
-      <div aria-hidden className="flex justify-between gap-[3px]">
+      <div
+        role="img"
+        aria-label={`Last 16 weeks: ${stats.met} of ${stats.due} ${unit}s ${doneWord}`}
+        className="flex justify-between gap-[3px]"
+      >
         {weeks.map((week) => (
           <div key={week[0]} className="flex flex-1 flex-col gap-[3px]">
-            {week.map((d) => (
-              <div
-                key={d}
-                title={d}
-                className="aspect-square rounded-[3px]"
-                style={{
-                  backgroundColor: checked.has(d) ? habit.color : 'var(--raised)',
-                  opacity: d > world.today ? 0.3 : 1,
-                }}
-              />
-            ))}
+            {week.map((d) => {
+              const on = checked.has(d)
+              const due = isDueOn(habit.schedule, d) && d >= habit.startDay
+              return (
+                <div
+                  key={d}
+                  title={`${dayName(d)}: ${state(d, due)}`}
+                  className={`aspect-square rounded-[3px] ${on ? '' : due ? 'bg-raised' : 'border-line border'}`}
+                  style={{
+                    backgroundColor: on ? habit.color : undefined,
+                    opacity: d > world.today ? 0.3 : 1,
+                  }}
+                />
+              )
+            })}
           </div>
         ))}
       </div>
+      <p className="text-faint text-xs">
+        {stats.met} of {stats.due} {unit}s {doneWord} since you started. Outlined squares weren’t
+        due.
+      </p>
     </section>
   )
 }

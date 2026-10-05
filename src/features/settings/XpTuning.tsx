@@ -4,6 +4,7 @@ import { Button, Group, SectionHeading, TextInput } from '../../components/ui'
 import { updateSettings } from '../../data/repositories'
 import type { World } from '../../data/world'
 import { DEFAULT_CONFIG, totalXpForLevel, xpToNext, type XpConfig } from '../../engine'
+import { LOCALE } from '../../lib/locale'
 
 type Path = {
   label: string
@@ -175,7 +176,7 @@ export function XpTuning({ world }: { world: World }) {
             <span className="font-num text-ink">{xpToNext(1, draft.levelCurve)}</span> XP and level
             50 takes{' '}
             <span className="font-num text-ink">
-              {totalXpForLevel(50, draft.levelCurve).toLocaleString()}
+              {totalXpForLevel(50, draft.levelCurve).toLocaleString(LOCALE)}
             </span>{' '}
             XP in total: about{' '}
             {weeksTo50 < 52

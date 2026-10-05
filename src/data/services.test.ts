@@ -179,15 +179,15 @@ describe('editing entries', () => {
 })
 
 describe('onboarding and preview', () => {
-  it('seeds categories once and creates starter skills from templates', async () => {
-    await updateSettings({ units: 'imperial' })
+  it('seeds categories once and creates starter skills from definitions', async () => {
     await completeOnboarding({ name: '  Sam ', avatar: 'owl', templateKeys: ['running', 'guitar'] })
     const all = await skills.all()
     expect(all.map((s) => s.name).sort()).toEqual(['Guitar', 'Running'])
     expect(all.find((s) => s.name === 'Running')).toMatchObject({
-      unit: 'mi',
-      xpPerUnit: 32,
+      unit: 'km',
+      xpPerUnit: 20,
       categoryId: categoryId('fitness'),
+      definitionKey: 'running',
     })
     expect((await getSettings()).profile).toEqual({
       name: 'Sam',
@@ -195,7 +195,7 @@ describe('onboarding and preview', () => {
       onboarded: true,
       titleId: null,
     })
-    expect(await ensureCategories()).toHaveLength(7)
+    expect(await ensureCategories()).toHaveLength(8)
   })
 
   it('previews exactly the XP the entry then earns', async () => {

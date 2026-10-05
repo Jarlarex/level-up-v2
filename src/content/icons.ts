@@ -2,10 +2,12 @@ import {
   AppleLogoIcon,
   BarbellIcon,
   BicycleIcon,
+  BookBookmarkIcon,
   BookOpenIcon,
   BrainIcon,
   BriefcaseIcon,
   CameraIcon,
+  ChurchIcon,
   CodeIcon,
   CoinsIcon,
   CookingPotIcon,
@@ -16,6 +18,7 @@ import {
   GiftIcon,
   GraduationCapIcon,
   GuitarIcon,
+  HandsPrayingIcon,
   HammerIcon,
   HeartIcon,
   HouseIcon,
@@ -93,6 +96,9 @@ export const ICONS = {
   flame: FlameIcon,
   gift: GiftIcon,
   coins: CoinsIcon,
+  praying: HandsPrayingIcon,
+  bible: BookBookmarkIcon,
+  church: ChurchIcon,
 } satisfies Record<string, Icon>
 
 export type IconKey = keyof typeof ICONS

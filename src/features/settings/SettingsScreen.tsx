@@ -18,6 +18,7 @@ import { categories as categoryRepo, updateSettings } from '../../data/repositor
 import type { Settings } from '../../data/types'
 import type { World } from '../../data/world'
 import { XpTuning } from './XpTuning'
+import { LOCALE } from '../../lib/locale'
 
 export function SettingsScreen() {
   const world = useWorld()
@@ -76,19 +77,8 @@ export function SettingsScreen() {
         />
       </Section>
 
-      <Section id="units" title="Units and calendar">
-        <Row label="Units" hint="Used for new skills added from templates.">
-          <Segmented
-            label="Units"
-            value={s.units}
-            onChange={(units) => set({ units })}
-            options={[
-              { value: 'metric', label: 'Metric' },
-              { value: 'imperial', label: 'Imperial' },
-            ]}
-          />
-        </Row>
-        <Row label="Week starts on">
+      <Section id="units" title="Calendar">
+        <Row label="Week starts on" hint="Units are metric and times are 24-hour throughout.">
           <Segmented
             label="Week starts on"
             value={String(s.weekStartsOn)}
@@ -462,7 +452,7 @@ function ImportSheet({ preview, onClose }: { preview: BackupPreview | null; onCl
         <div className="flex flex-col gap-4">
           <p className="text-muted text-sm">
             {preview.name ? `${preview.name}’s` : 'A'} backup from{' '}
-            {new Date(preview.exportedAt).toLocaleString(undefined, {
+            {new Date(preview.exportedAt).toLocaleString(LOCALE, {
               dateStyle: 'medium',
               timeStyle: 'short',
             })}

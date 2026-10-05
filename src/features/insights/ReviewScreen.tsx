@@ -5,9 +5,10 @@ import { EmptyState, Group, SectionHeading, SkillIcon } from '../../components/u
 import { lastWeekStart, reviewFor } from '../../data/insights'
 import { addDays, describeMinutes, isDayKey, startOfWeek } from '../../engine'
 import { formatHours } from '../../lib/format'
+import { LOCALE } from '../../lib/locale'
 
 const short = (d: string) =>
-  new Date(`${d}T12:00:00`).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })
+  new Date(`${d}T12:00:00`).toLocaleDateString(LOCALE, { day: 'numeric', month: 'short' })
 
 /** The week in review: one week at a time, with what went well and what slipped. */
 export function ReviewScreen() {
@@ -31,7 +32,7 @@ export function ReviewScreen() {
     r.summary.entries === 0
       ? 'A quiet week. Rest is part of training too.'
       : change === null
-        ? `${Math.round(r.summary.xp).toLocaleString()} XP across ${r.summary.activeDays} ${r.summary.activeDays === 1 ? 'day' : 'days'}.`
+        ? `${Math.round(r.summary.xp).toLocaleString(LOCALE)} XP across ${r.summary.activeDays} ${r.summary.activeDays === 1 ? 'day' : 'days'}.`
         : change >= 0
           ? `Up ${change}% on the week before.`
           : `${Math.abs(change)}% down on the week before. Some weeks are like that.`
@@ -76,7 +77,7 @@ export function ReviewScreen() {
 
       <dl className="divide-line grid grid-cols-2 gap-y-5 px-1 sm:grid-cols-4 sm:divide-x">
         {[
-          ['XP', Math.round(r.summary.xp).toLocaleString()],
+          ['XP', Math.round(r.summary.xp).toLocaleString(LOCALE)],
           ['Time', formatHours(r.summary.minutes)],
           ['Active days', `${r.summary.activeDays}/7`],
           ['Levels gained', String(r.levelsGained)],
@@ -112,13 +113,13 @@ export function ReviewScreen() {
                 <span className="flex-1">
                   Best day was{' '}
                   <strong className="font-semibold">
-                    {new Date(`${r.bestDay.dayKey}T12:00:00`).toLocaleDateString(undefined, {
+                    {new Date(`${r.bestDay.dayKey}T12:00:00`).toLocaleDateString(LOCALE, {
                       weekday: 'long',
                     })}
                   </strong>
                 </span>
                 <span className="font-num text-base">
-                  {Math.round(r.bestDay.xp).toLocaleString()} XP
+                  {Math.round(r.bestDay.xp).toLocaleString(LOCALE)} XP
                 </span>
               </li>
             )}

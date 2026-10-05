@@ -1,14 +1,6 @@
 import { CameraIcon, RepeatIcon, SparkleIcon } from '@phosphor-icons/react'
 import { useEffect, useMemo, useState } from 'react'
-import {
-  Button,
-  Field,
-  Segmented,
-  Sheet,
-  SkillIcon,
-  TextInput,
-  inputClass,
-} from '../../components/ui'
+import { Button, Segmented, Sheet, SkillIcon, inputClass } from '../../components/ui'
 import { BONUS_LABELS, previewEntry } from '../../data/preview'
 import {
   EntryValidationError,
@@ -19,7 +11,11 @@ import {
 } from '../../data/services'
 import type { Entry, Mood, Skill } from '../../data/types'
 import type { World } from '../../data/world'
-import { ENTRY_PROBLEM_TEXT, addDays, type Difficulty } from '../../engine'
+import { addDays, type Difficulty } from '../../engine'
+import { historyFor, viewFor } from '../../data/skillView'
+import { entryValues, prefillValues, validateValues } from '../../skills/registry'
+import type { FieldValue, Values } from '../../skills/types'
+import { FieldInput } from './fields'
 import { useUi, type QuickLogPrefill } from '../../app/store'
 import { useWorld } from '../../app/useWorld'
 import { PhotoThumb } from '../../components/PhotoThumb'
@@ -78,10 +74,12 @@ function recentSkills(world: World): Skill[] {
     .sort((a, b) => (last.get(b.id) ?? 0) - (last.get(a.id) ?? 0) || a.name.localeCompare(b.name))
 }
 
-function parseNum(v: string): number | undefined {
-  if (v.trim() === '') return undefined
-  const n = Number(v.replace(',', '.'))
-  return Number.isFinite(n) ? n : NaN
+/** A fresh form for a skill: defaults, then last time's values, then the definition's prefill. */
+function startingValues(world: World, skill: Skill, timerMinutes?: number): Values {
+  const { def, ctx } = viewFor(world, skill)
+  const values = prefillValues(def, historyFor(world, skill.id), ctx)
+  if (timerMinutes !== undefined) values.minutes = timerMinutes
+  return values
 }
 
 function QuickLogForm({
@@ -106,10 +104,9 @@ function QuickLogForm({
   const initialSkill = editing?.skillId ?? prefill.skillId ?? skills[0]?.id ?? ''
   const [skillId, setSkillId] = useState(initialSkill)
   const skill = world.skills.find((s) => s.id === skillId)
-  const [minutes, setMinutes] = useState(
-    String(editing?.minutes ?? prefill.minutes ?? (skill?.mode === 'time' ? 30 : '')),
+  const [values, setValues] = useState<Values>(() =>
+    editing ? entryValues(editing) : skill ? startingValues(world, skill, prefill.minutes) : {},
   )
-  const [amount, setAmount] = useState(String(editing?.amount ?? ''))
   const [dayKey, setDayKey] = useState(editing?.dayKey ?? world.today)
   const [difficulty, setDifficulty] = useState<Difficulty>(
     editing?.difficulty ?? skill?.difficulty ?? 'normal',
@@ -135,31 +132,22 @@ function QuickLogForm({
     return <p className="text-muted text-sm">Create a skill first, then come back to log it.</p>
   }
 
-  const showMinutes = skill.mode === 'time' || skill.mode === 'timeAmount'
-  const showAmount = skill.mode === 'amount' || skill.mode === 'timeAmount'
-  const fields = {
-    dayKey,
-    difficulty,
-    minutes: showMinutes ? parseNum(minutes) : undefined,
-    amount: showAmount ? parseNum(amount) : undefined,
-    note,
-    mood,
-  }
+  const { def, ctx } = viewFor(world, skill)
+  const history = historyFor(world, skill.id)
+  const basic = def.fields.filter((f) => f.basic)
+  const extra = def.fields.filter((f) => !f.basic)
+  const fields = { dayKey, difficulty, note, mood, values }
   const draft = { skillId, ...fields }
+  const setField = (key: string, v: FieldValue) => setValues((prev) => ({ ...prev, [key]: v }))
 
-  // Only preview once every field this skill needs has a usable value.
-  const filled = (v: number | undefined, needed: boolean) =>
-    needed ? v !== undefined && v > 0 : true
-  const preview =
-    !editing && filled(draft.minutes, showMinutes) && filled(draft.amount, showAmount)
-      ? previewEntry(world, draft)
-      : null
+  // Only preview once the definition is happy with the values.
+  const ready = validateValues(def, values).length === 0
+  const preview = !editing && ready ? previewEntry(world, draft) : null
 
   const pickSkill = (s: Skill) => {
     setSkillId(s.id)
     setDifficulty(s.difficulty)
-    if (s.mode === 'session' || s.mode === 'amount') setMinutes('')
-    else if (!minutes) setMinutes('30')
+    setValues(startingValues(world, s))
   }
 
   const repeatLast = () => {
@@ -167,8 +155,7 @@ function QuickLogForm({
     const s = world.skills.find((x) => x.id === lastEntry.skillId)
     if (!s) return
     setSkillId(s.id)
-    setMinutes(String(lastEntry.minutes ?? ''))
-    setAmount(String(lastEntry.amount ?? ''))
+    setValues(structuredClone(entryValues(lastEntry)))
     setDifficulty(lastEntry.difficulty)
     setDayKey(world.today)
   }
@@ -191,7 +178,7 @@ function QuickLogForm({
       if (!editing) toast(`+${result.xp} XP · ${skill.name}`, 'xp')
       finish(result, !editing)
     } catch (e) {
-      if (e instanceof EntryValidationError) setErrors(e.problems.map((p) => ENTRY_PROBLEM_TEXT[p]))
+      if (e instanceof EntryValidationError) setErrors(e.messages)
       else setErrors([e instanceof Error ? e.message : 'Something went wrong.'])
     } finally {
       setBusy(false)
@@ -256,49 +243,43 @@ function QuickLogForm({
         </fieldset>
       )}
 
-      {(showMinutes || showAmount) && (
-        <div className={`grid gap-3 ${showMinutes && showAmount ? 'grid-cols-2' : ''}`}>
-          {showMinutes && (
-            <Field label="Minutes">
-              {(p) => (
-                <TextInput
-                  {...p}
-                  inputMode="decimal"
-                  value={minutes}
-                  onChange={(e) => setMinutes(e.target.value)}
-                  data-autofocus={!editing ? true : undefined}
-                />
-              )}
-            </Field>
-          )}
-          {showAmount && (
-            <Field label={skill.unit ? `Amount (${skill.unit})` : 'Amount'}>
-              {(p) => (
-                <TextInput
-                  {...p}
-                  inputMode="decimal"
-                  value={amount}
-                  onChange={(e) => setAmount(e.target.value)}
-                  data-autofocus={!editing && !showMinutes ? true : undefined}
-                />
-              )}
-            </Field>
-          )}
-        </div>
-      )}
-      {showMinutes && (
-        <div className="-mt-3 flex gap-2">
-          {[15, 30, 45, 60, 90].map((m) => (
-            <button
-              key={m}
-              type="button"
-              onClick={() => setMinutes(String(m))}
-              className="bg-raised text-muted hover:text-ink rounded-md px-2.5 py-1 text-xs font-medium"
-            >
-              {m}m
-            </button>
+      {basic.length > 0 && (
+        <div className="flex flex-col gap-4">
+          {basic.map((f, i) => (
+            <FieldInput
+              key={`${skill.id}-${f.key}`}
+              field={f}
+              value={values[f.key]}
+              values={values}
+              ctx={ctx}
+              history={history}
+              onChange={(v) => setField(f.key, v)}
+              autoFocus={!editing && i === 0}
+            />
           ))}
         </div>
+      )}
+
+      {extra.length > 0 && (
+        <details
+          className="group"
+          open={(editing && extra.some((f) => values[f.key] !== undefined)) || undefined}
+        >
+          <summary className="text-muted cursor-pointer text-sm font-medium">More details</summary>
+          <div className="mt-3 flex flex-col gap-4">
+            {extra.map((f) => (
+              <FieldInput
+                key={`${skill.id}-${f.key}`}
+                field={f}
+                value={values[f.key]}
+                values={values}
+                ctx={ctx}
+                history={history}
+                onChange={(v) => setField(f.key, v)}
+              />
+            ))}
+          </div>
+        </details>
       )}
 
       <div className="grid gap-3 sm:grid-cols-2">

@@ -21,6 +21,7 @@ import { ATTRIBUTES } from '../../engine'
 import { formatHours } from '../../lib/format'
 import { ATTRIBUTE_LABELS } from '../../content/attributes'
 import { SkillRow } from '../skills/SkillRow'
+import { LOCALE } from '../../lib/locale'
 
 export function CharacterScreen() {
   const world = useWorld()
@@ -52,14 +53,17 @@ export function CharacterScreen() {
     )
     .slice(0, 3)
   const lifetime: [string, string][] = [
-    ['Total XP', Math.round(totalXp).toLocaleString()],
+    ['Total XP', Math.round(totalXp).toLocaleString(LOCALE)],
     ['Time practised', formatHours(st.minutes)],
-    ['Entries logged', st.entries.toLocaleString()],
-    ['Active days', st.activeDays.toLocaleString()],
+    ['Entries logged', st.entries.toLocaleString(LOCALE)],
+    ['Active days', st.activeDays.toLocaleString(LOCALE)],
     ['Longest streak', `${streak.longest} ${streak.longest === 1 ? 'day' : 'days'}`],
-    ['Quests completed', st.questsCompleted.toLocaleString()],
-    ['Habit check-offs', st.habitChecks.toLocaleString()],
-    ['Gold earned', (gold.fromLevels + gold.fromQuests + gold.fromAchievements).toLocaleString()],
+    ['Quests completed', st.questsCompleted.toLocaleString(LOCALE)],
+    ['Habit check-offs', st.habitChecks.toLocaleString(LOCALE)],
+    [
+      'Gold earned',
+      (gold.fromLevels + gold.fromQuests + gold.fromAchievements).toLocaleString(LOCALE),
+    ],
   ]
 
   return (
@@ -163,7 +167,9 @@ export function CharacterScreen() {
           >
             <StorefrontIcon aria-hidden weight="duotone" className="text-muted size-5" />
             <span className="flex-1 font-semibold">Reward shop</span>
-            <span className="font-num text-gold text-base">{gold.balance.toLocaleString()}</span>
+            <span className="font-num text-gold text-base">
+              {gold.balance.toLocaleString(LOCALE)}
+            </span>
             <CaretRightIcon aria-hidden className="text-faint size-4" />
           </Link>
         </li>

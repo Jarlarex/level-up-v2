@@ -6,10 +6,13 @@ import {
   dueCompletions,
   localDayKey,
   validateEntry,
+  ENTRY_PROBLEM_TEXT,
   type DayKey,
   type EntryProblem,
   type LevelUpEvent,
 } from '../engine'
+import { definitionFor, splitValues, validateValues } from '../skills/registry'
+import type { Values } from '../skills/types'
 import { db } from './db'
 import {
   achievementUnlocks,
@@ -118,10 +121,14 @@ export async function commit<T>(
 
 export class EntryValidationError extends Error {
   readonly problems: EntryProblem[]
+  /** Everything wrong, in plain words, ready to show. */
+  readonly messages: string[]
 
-  constructor(problems: EntryProblem[]) {
-    super(problems.join(', '))
+  constructor(problems: EntryProblem[], fieldProblems: string[] = []) {
+    const messages = [...problems.map((p) => ENTRY_PROBLEM_TEXT[p]), ...fieldProblems]
+    super(messages.join(' '))
     this.problems = problems
+    this.messages = messages
   }
 }
 
@@ -134,6 +141,11 @@ export interface LogDraft {
   difficulty?: Entry['difficulty']
   note?: string
   mood?: Entry['mood']
+  /**
+   * The log form's values for the skill's definition. When given they replace minutes and
+   * amount, the definition validates them, and the entry is priced by its definition.
+   */
+  values?: Values
 }
 
 export interface ChangeResult<T> extends ChangeDiff {
@@ -142,19 +154,38 @@ export interface ChangeResult<T> extends ChangeDiff {
 }
 
 function check(skill: Skill, draft: LogDraft, dayKey: DayKey, today: DayKey, world: World) {
+  if (!draft.values) {
+    const problems = validateEntry(
+      { mode: skill.mode, dayKey, minutes: draft.minutes, amount: draft.amount },
+      today,
+      world.config,
+    )
+    if (problems.length) throw new EntryValidationError(problems)
+    return
+  }
+  // The definition decides what's required; the engine still checks the date and that any
+  // duration is positive and under the 12-hour cap.
+  const stored = splitValues(draft.values)
   const problems = validateEntry(
-    { mode: skill.mode, dayKey, minutes: draft.minutes, amount: draft.amount },
+    { mode: 'session', dayKey, minutes: stored.minutes },
     today,
     world.config,
   )
-  if (problems.length) throw new EntryValidationError(problems)
+  const fieldProblems = validateValues(definitionFor(skill), draft.values).filter(
+    (p) => !(problems.length && p.startsWith('Duration')),
+  )
+  if (problems.length || fieldProblems.length)
+    throw new EntryValidationError(problems, fieldProblems)
 }
 
 /** Optional fields are left off the record entirely when empty. */
 function optionalFields(draft: Omit<LogDraft, 'skillId'>) {
+  const stored = draft.values ? splitValues(draft.values) : undefined
   return {
-    minutes: draft.minutes,
-    amount: draft.amount,
+    minutes: stored ? stored.minutes : draft.minutes,
+    amount: stored ? stored.amount : draft.amount,
+    details: stored?.details,
+    pricing: stored ? ('definition' as const) : undefined,
     note: draft.note?.trim() || undefined,
     mood: draft.mood,
   }
@@ -210,13 +241,15 @@ export async function updateEntry(
     diff,
   } = await commit(now, async (before) => {
     check(skill, { ...draft, skillId: skill.id }, dayKey, existing.loggedDayKey, before)
-    // optionalFields sets all four optional keys, so cleared ones are dropped rather than kept.
+    // optionalFields sets every optional key, so cleared ones are dropped rather than kept.
+    // An edit without values (an old-style form) leaves the entry's details and pricing alone.
     const next: Entry = stripUndefined({
       ...existing,
       dayKey,
       hour: draft.hour ?? existing.hour,
       difficulty: draft.difficulty ?? existing.difficulty,
       ...optionalFields(draft),
+      ...(!draft.values && { details: existing.details, pricing: existing.pricing }),
       updatedAt: now,
     })
     await entries.replace(next)

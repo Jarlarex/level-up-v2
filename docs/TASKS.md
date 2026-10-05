@@ -95,6 +95,25 @@ No code carried over.
 - Level numbers and tier labels used skill/tier colours for text (now text colours, colour on the mark)
 - Home figures put <p>/<div> inside a <dl>; heatmap scroll area wasn't keyboard reachable
 
+## Skill definitions, Gym, faith and habits
+
+- [x] Audit of all 44 templates plus Gym, Prayer and Scripture (docs/SKILL_AUDIT.md)
+- [x] One definition per skill drives the log form, prefill, validation, XP, stats, records, charts,
+      milestones, history lines and the template picker; generic definitions for custom skills
+- [x] Gym: editable split and exercise library, sets × reps × kg with warm-ups, split rotation
+      prefilled from that day's last session, Epley e1RM, PRs, records, progression and volume
+      charts per exercise and per day
+- [x] Prayer (type, setting, intentions, focus, streaks) and Scripture (book and chapters, mode,
+      translation, memory verse, next-chapter prefill, book and whole-Bible coverage); Faith category
+- [x] Habits: do and avoid kinds, discreet display name, before/after time, completion rate, best
+      streak, 16-week heatmap, habit XP with a streak bonus feeding the character at half weight
+- [x] DB v7: skills linked to their definition by template name and mode (imperial and custom
+      skills stay generic), habits typed as "do"; old entries keep their exact XP via a pricing flag
+- [x] Backup schemas for details, config and habit fields; old backups upgraded on import
+- [x] Units setting removed (metric only); all formatting through the en-IE locale
+- [x] Tests: every definition checked generically, Gym/Scripture/prayer maths, habit XP and streaks,
+      the migration, backups; e2e for logging Gym and ticking an avoid habit
+
 ### Known follow-ups
 
 - Phosphor icons ship all six weights per icon and are the biggest remaining chunk of initial JS

@@ -33,6 +33,9 @@ import { NotFound } from '../placeholder/Placeholder'
 import { StartTimerSheet } from '../timer/Timer'
 import { SkillRow } from './SkillRow'
 import { SkillEditor } from './SkillEditor'
+import { SkillInsights } from './SkillInsights'
+import { entrySummary, historyFor, viewFor } from '../../data/skillView'
+import { LOCALE } from '../../skills/helpers'
 
 export function SkillDetail() {
   const { id } = useParams()
@@ -54,6 +57,10 @@ export function SkillDetail() {
   const entries = world.entries
     .filter((e) => e.skillId === skill.id)
     .sort((a, b) => b.dayKey.localeCompare(a.dayKey) || b.createdAt - a.createdAt)
+
+  const { def, ctx } = viewFor(world, skill)
+  const history = historyFor(world, skill.id)
+  const hasDuration = def.fields.some((f) => f.type === 'duration')
 
   const remove = async () => {
     const msg = children.length
@@ -105,11 +112,11 @@ export function SkillDetail() {
             ) : (
               <>
                 <span className="font-num text-ink text-sm">
-                  {Math.floor(p.level.xpIntoLevel).toLocaleString()}
+                  {Math.floor(p.level.xpIntoLevel).toLocaleString(LOCALE)}
                 </span>{' '}
-                of {p.level.xpForLevel.toLocaleString()} XP ·{' '}
-                {Math.ceil(p.level.xpForLevel - p.level.xpIntoLevel).toLocaleString()} to level{' '}
-                {p.level.level + 1}
+                of {p.level.xpForLevel.toLocaleString(LOCALE)} XP ·{' '}
+                {Math.ceil(p.level.xpForLevel - p.level.xpIntoLevel).toLocaleString(LOCALE)} to
+                level {p.level.level + 1}
               </>
             )}
           </p>
@@ -120,7 +127,7 @@ export function SkillDetail() {
         <Button variant="primary" onClick={() => openQuickLog({ skillId: skill.id })}>
           <PlusIcon aria-hidden weight="bold" className="size-4" /> Log
         </Button>
-        {skill.mode !== 'amount' && skill.mode !== 'session' && (
+        {hasDuration && (
           <Button onClick={() => setTimer(true)}>
             <TimerIcon aria-hidden className="size-4" /> Timer
           </Button>
@@ -143,23 +150,20 @@ export function SkillDetail() {
         )}
       </div>
 
-      <dl className="divide-line grid grid-cols-4 divide-x">
-        <Stat label="Total XP" value={Math.round(p.totalXp).toLocaleString()} />
-        <Stat label="Time" value={formatHours(p.totalMinutes)} />
+      <dl className={`divide-line grid divide-x ${p.totalMinutes ? 'grid-cols-3' : 'grid-cols-2'}`}>
+        <Stat label="Total XP" value={Math.round(p.totalXp).toLocaleString(LOCALE)} />
+        {p.totalMinutes > 0 && <Stat label="Time" value={formatHours(p.totalMinutes)} />}
         <Stat label="Entries" value={String(p.entryCount)} />
-        <Stat
-          label="Best"
-          value={
-            p.bestAmount !== null && skill.unit
-              ? `${p.bestAmount} ${skill.unit}`
-              : p.bestMinutes !== null
-                ? `${p.bestMinutes} min`
-                : '–'
-          }
-        />
       </dl>
 
       <XpChart world={world} skill={skill} />
+
+      <SkillInsights
+        def={def}
+        ctx={ctx}
+        history={history}
+        weekStartsOn={world.settings.weekStartsOn}
+      />
 
       <Roadmap skill={skill} level={p.level.level} />
       {next && (
@@ -199,13 +203,8 @@ export function SkillDetail() {
                   className="hover:bg-raised/60 flex w-full items-center justify-between gap-3 px-4 py-3 text-left text-sm transition-colors"
                 >
                   <span className="min-w-0">
-                    <span className="block font-medium">
-                      {[
-                        e.minutes !== undefined && `${e.minutes} min`,
-                        e.amount !== undefined && `${e.amount} ${skill.unit}`,
-                      ]
-                        .filter(Boolean)
-                        .join(' · ') || 'Session'}
+                    <span className="block truncate font-medium">
+                      {entrySummary(world, e) || 'Session'}
                     </span>
                     <span className="text-faint block truncate text-xs">
                       {formatDay(e.dayKey, world.today)}
@@ -268,7 +267,8 @@ function XpChart({ world, skill }: { world: World; skill: Skill }) {
           Last 30 days
         </h2>
         <p className="text-muted text-xs tabular-nums">
-          {total.toLocaleString()} XP · {activeDays} active {activeDays === 1 ? 'day' : 'days'}
+          {total.toLocaleString(LOCALE)} XP · {activeDays} active{' '}
+          {activeDays === 1 ? 'day' : 'days'}
         </p>
       </div>
       <div aria-hidden className="flex h-20 items-end gap-[3px]">

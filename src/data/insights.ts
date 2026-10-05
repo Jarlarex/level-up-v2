@@ -12,6 +12,7 @@ import { db } from './db'
 import { journal } from './repositories'
 import type { Entry, Habit, Quest, Skill } from './types'
 import type { World } from './world'
+import { LOCALE } from '../lib/locale'
 
 /** Every logged entry with the XP the replay gave it. */
 export function activities(world: World): Activity[] {
@@ -130,7 +131,7 @@ export function journalDays(world: World): JournalDay[] {
           ? `${describeMinutes(d.minutes)} on ${listNames(names)}`
           : `Logged ${listNames(names)}`,
       )
-      parts.push(`${Math.round(d.xp).toLocaleString()} XP`)
+      parts.push(`${Math.round(d.xp).toLocaleString(LOCALE)} XP`)
     }
     for (const l of d.levelUps) parts.push(`${l.skill.name} reached level ${l.level}`)
     if (d.quests.length)

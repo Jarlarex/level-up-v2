@@ -2,7 +2,9 @@ import { CheckIcon, FlameIcon } from '@phosphor-icons/react'
 import { useAction } from '../../app/useAction'
 import { cue } from '../../lib/feedback'
 import { SkillIcon } from '../../components/ui'
-import { HABIT_EDIT_DAYS, toggleHabit } from '../../data/habits'
+import { HABIT_EDIT_DAYS, habitLabel, toggleHabit } from '../../data/habits'
+import { useUi } from '../../app/store'
+import { LOCALE } from '../../skills/helpers'
 import type { Habit } from '../../data/types'
 import type { World } from '../../data/world'
 import { addDays, describeSchedule, isDueOn } from '../../engine'
@@ -21,6 +23,9 @@ export function HabitRow({
   compact?: boolean
 }) {
   const run = useAction()
+  const toast = useUi((s) => s.toast)
+  const label = habitLabel(habit)
+  const avoid = habit.kind === 'avoid'
   const stats = world.habitStats.get(habit.id)!
   const checked = new Set(world.checks.filter((c) => c.habitId === habit.id).map((c) => c.dayKey))
   const days = Array.from({ length: HABIT_EDIT_DAYS }, (_, i) =>
@@ -29,7 +34,9 @@ export function HabitRow({
   const skill = world.skills.find((s) => s.id === habit.skillId)
   const toggle = (day: string) =>
     void run(() => toggleHabit(habit.id, day)).then((r) => {
-      if (r?.checked && !r.gained.length) cue('check')
+      if (!r?.checked) return
+      if (!r.gained.length) cue('check')
+      if (r.xp > 0) toast(`+${r.xp} XP · ${label}`, 'xp')
     })
 
   return (
@@ -38,7 +45,7 @@ export function HabitRow({
         type="button"
         role="checkbox"
         aria-checked={stats.doneToday}
-        aria-label={`${habit.title} today`}
+        aria-label={`${label}: ${avoid ? 'held' : 'done'} today`}
         onClick={() => toggle(world.today)}
         // Habits are round, quests are square: same size, so a mixed list lines up.
         className="flex size-6 shrink-0 items-center justify-center rounded-full border-2 transition-[background-color,border-color] duration-200 active:scale-90"
@@ -57,10 +64,13 @@ export function HabitRow({
         disabled={!onOpen}
         className="min-w-0 flex-1 text-left disabled:cursor-default"
       >
-        <p className="truncate font-medium">{habit.title}</p>
+        <p className="truncate font-medium">{label}</p>
         <p className="text-faint flex items-center gap-2 truncate text-xs">
-          <span>
+          <span className="truncate">
+            {avoid && 'Avoid · '}
             {describeSchedule(habit.schedule)}
+            {habit.timeCondition &&
+              ` · ${habit.timeCondition.type === 'before' ? 'before' : 'after'} ${habit.timeCondition.time}`}
             {habit.schedule.type === 'perWeek' &&
               ` · ${stats.thisWeek}/${habit.schedule.times} this week`}
           </span>
@@ -73,11 +83,7 @@ export function HabitRow({
       </button>
 
       {!compact && (
-        <div
-          role="group"
-          aria-label={`${habit.title}, last 7 days`}
-          className="hidden gap-1 sm:flex"
-        >
+        <div role="group" aria-label={`${label}, last 7 days`} className="hidden gap-1 sm:flex">
           {days.map((d) => {
             const on = checked.has(d)
             const due = isDueOn(habit.schedule, d)
@@ -87,13 +93,13 @@ export function HabitRow({
                 type="button"
                 role="checkbox"
                 aria-checked={on}
-                aria-label={new Date(`${d}T12:00:00`).toLocaleDateString(undefined, {
+                aria-label={new Date(`${d}T12:00:00`).toLocaleDateString(LOCALE, {
                   weekday: 'long',
                   day: 'numeric',
                   month: 'short',
                 })}
                 onClick={() => toggle(d)}
-                className={`flex size-7 items-center justify-center rounded-md text-[10px] font-semibold ${on ? 'text-black' : due ? 'bg-raised text-muted' : 'text-faint'}`}
+                className={`flex size-7 items-center justify-center rounded-md text-[10px] font-semibold ${on ? 'text-bg' : due ? 'bg-raised text-muted' : 'text-faint'}`}
                 style={on ? { backgroundColor: habit.color } : undefined}
               >
                 {DAY_LETTER[new Date(`${d}T12:00:00Z`).getUTCDay()]}

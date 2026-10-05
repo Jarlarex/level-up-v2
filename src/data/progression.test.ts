@@ -208,6 +208,7 @@ describe('habits', () => {
     const h = await createHabit(
       {
         title: 'Stretch',
+        kind: 'do',
         icon: 'wind',
         color: '#34d399',
         schedule: { type: 'daily' },
@@ -242,7 +243,14 @@ describe('habits', () => {
   })
 
   it('validates drafts', async () => {
-    const base = { title: 'x', icon: 'sun', color: '#fff', skillId: null, xp: 0 }
+    const base = {
+      title: 'x',
+      icon: 'sun',
+      color: '#fff',
+      skillId: null,
+      xp: 0,
+      kind: 'do' as const,
+    }
     await expect(createHabit({ ...base, title: '', schedule: { type: 'daily' } })).rejects.toThrow(
       'name',
     )

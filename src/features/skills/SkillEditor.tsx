@@ -11,8 +11,11 @@ import {
   inputClass,
 } from '../../components/ui'
 import { ICONS, SKILL_COLORS } from '../../content/icons'
-import { DEFAULT_CATEGORIES, SKILL_TEMPLATES, type SkillTemplate } from '../../content/templates'
-import { draftFromTemplate } from '../../data/onboarding'
+import { DEFAULT_CATEGORIES } from '../../content/categories'
+import { draftFromDefinition } from '../../data/onboarding'
+import { DEFINITIONS, DEFINITION_BY_KEY } from '../../skills/registry'
+import type { SkillDefinition } from '../../skills/types'
+import { ConfigEditor } from './ConfigEditor'
 import { createSkill, updateSkill, wouldCreateCycle, type SkillDraft } from '../../data/services'
 import type { Skill } from '../../data/types'
 import type { World } from '../../data/world'
@@ -76,9 +79,7 @@ function EditorBody({
     return (
       <TemplatePicker
         world={world}
-        onPick={(tpl) =>
-          setDraft(tpl ? draftFromTemplate(tpl, world.settings.units, world.skills.length) : BLANK)
-        }
+        onPick={(def) => setDraft(def ? draftFromDefinition(def, world.skills.length) : BLANK)}
       />
     )
   }
@@ -92,13 +93,15 @@ function TemplatePicker({
   onPick,
 }: {
   world: World
-  onPick: (tpl: SkillTemplate | null) => void
+  onPick: (def: SkillDefinition | null) => void
 }) {
   const [query, setQuery] = useState('')
-  const taken = new Set(world.skills.map((s) => s.name.toLowerCase()))
+  const taken = new Set(world.skills.map((s) => s.definitionKey).filter(Boolean))
   const q = query.trim().toLowerCase()
-  const matches = SKILL_TEMPLATES.filter(
-    (t) => !taken.has(t.name.toLowerCase()) && (!q || t.name.toLowerCase().includes(q)),
+  const matches = DEFINITIONS.filter(
+    (t) =>
+      !taken.has(t.key) &&
+      (!q || t.name.toLowerCase().includes(q) || t.description.toLowerCase().includes(q)),
   )
 
   return (
@@ -132,6 +135,7 @@ function TemplatePicker({
                   key={t.key}
                   type="button"
                   onClick={() => onPick(t)}
+                  title={t.description}
                   className="border-line hover:bg-raised flex items-center gap-2 rounded-xl border p-2 text-left text-sm font-medium"
                 >
                   <SkillIcon icon={t.icon} color={cat.color} size="sm" />
@@ -179,7 +183,12 @@ function SkillForm({
       skill.xpPerUnit !== d.xpPerUnit ||
       skill.sessionXp !== d.sessionXp ||
       skill.parentId !== d.parentId)
-  const usesUnits = d.mode === 'amount' || d.mode === 'timeAmount'
+  const def = d.definitionKey ? DEFINITION_BY_KEY.get(d.definitionKey) : undefined
+  // A built-in definition fixes the log's fields and units; its rates can still be tuned.
+  const usesUnits = def
+    ? def.xpPerUnit !== undefined
+    : d.mode === 'amount' || d.mode === 'timeAmount'
+  const usesSessionXp = def ? def.sessionXp !== undefined : d.mode === 'session'
 
   const save = async () => {
     const name = d.name.trim()
@@ -293,18 +302,41 @@ function SkillForm({
         </Field>
       </div>
 
-      <div className="flex flex-col gap-1.5">
-        <span className="text-sm font-medium">Track by</span>
-        <Segmented
-          label="Track by"
-          value={d.mode}
-          options={MODES}
-          onChange={(v) => set('mode', v)}
-        />
-        <p className="text-faint text-xs">{MODES.find((m) => m.value === d.mode)?.hint}</p>
-      </div>
+      {def ? (
+        <div className="flex flex-col gap-1">
+          <span className="text-sm font-medium">Log</span>
+          <p className="text-muted text-sm">{def.description}</p>
+        </div>
+      ) : (
+        <div className="flex flex-col gap-1.5">
+          <span className="text-sm font-medium">Track by</span>
+          <Segmented
+            label="Track by"
+            value={d.mode}
+            options={MODES}
+            onChange={(v) => set('mode', v)}
+          />
+          <p className="text-faint text-xs">{MODES.find((m) => m.value === d.mode)?.hint}</p>
+        </div>
+      )}
 
-      {usesUnits && (
+      {def && <ConfigEditor def={def} config={d.config} onChange={(c) => set('config', c)} />}
+
+      {usesUnits && def && (
+        <Field label={`XP per ${def.unit ?? 'unit'}`}>
+          {(p) => (
+            <TextInput
+              {...p}
+              type="number"
+              min={0}
+              step="any"
+              value={d.xpPerUnit}
+              onChange={(e) => set('xpPerUnit', Number(e.target.value))}
+            />
+          )}
+        </Field>
+      )}
+      {usesUnits && !def && (
         <div className="grid grid-cols-2 gap-3">
           <Field label="Unit">
             {(p) => (
@@ -331,7 +363,7 @@ function SkillForm({
           </Field>
         </div>
       )}
-      {d.mode === 'session' && (
+      {usesSessionXp && (
         <Field label="XP per session" hint={`Default is ${world.config.sessionXp}.`}>
           {(p) => (
             <TextInput

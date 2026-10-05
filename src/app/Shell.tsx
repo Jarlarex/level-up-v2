@@ -67,7 +67,7 @@ export function Shell() {
   if (settings && !settings.profile.onboarded) return <Navigate to="/welcome" replace />
 
   return (
-    <div className="min-h-dvh md:grid md:grid-cols-[13.5rem_1fr]">
+    <div className="min-h-dvh md:grid md:grid-cols-[13.5rem_minmax(0,1fr)]">
       <aside className="sticky top-0 hidden h-dvh flex-col px-3 py-6 md:flex">
         <p className="font-num mb-8 px-3 text-2xl tracking-tight uppercase">
           Level<span className="text-faint">/</span>Up
