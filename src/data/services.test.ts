@@ -8,9 +8,12 @@ import {
   deleteSkill,
   logEntry,
   prestigeSkill,
+  updateEntry,
   updateSkill,
   type SkillDraft,
 } from './services'
+import { categoryId, completeOnboarding, ensureCategories } from './onboarding'
+import { previewEntry } from './preview'
 import { loadWorld } from './world'
 
 const at = (day: number, hour = 12) => new Date(2026, 2, day, hour).getTime()
@@ -147,5 +150,62 @@ describe('settings and databases', () => {
     await switchDatabase(DEMO_DB) // no-op
     await switchDatabase(MAIN_DB)
     expect(await skills.all()).toHaveLength(1)
+  })
+})
+
+describe('editing entries', () => {
+  it('re-prices on edit, clears optional fields and reports lost levels', async () => {
+    const s = await createSkill(guitar, at(10))
+    const r = await logEntry({ skillId: s.id, minutes: 45, note: 'scales', mood: 3 }, at(10))
+    expect(r.characterBefore).toBe(1)
+    expect(r.characterAfter).toBe(4)
+
+    const edited = await updateEntry(r.record.id, { minutes: 20 }, at(10, 14))
+    expect(edited.xp).toBe(44)
+    expect(edited.lost).toMatchObject([{ level: 2 }])
+    expect(edited.record).not.toHaveProperty('note')
+    expect(edited.record).not.toHaveProperty('mood')
+    expect(edited.record.updatedAt).toBe(at(10, 14))
+  })
+
+  it('validates edits against the day the entry was logged', async () => {
+    const s = await createSkill(guitar, at(10))
+    const r = await logEntry({ skillId: s.id, minutes: 30 }, at(10))
+    await expect(
+      updateEntry(r.record.id, { minutes: 30, dayKey: '2026-03-02' }, at(10)),
+    ).rejects.toMatchObject({ problems: ['tooOld'] })
+    await expect(updateEntry('nope', { minutes: 5 })).rejects.toThrow('Entry not found')
+  })
+})
+
+describe('onboarding and preview', () => {
+  it('seeds categories once and creates starter skills from templates', async () => {
+    await updateSettings({ units: 'imperial' })
+    await completeOnboarding({ name: '  Sam ', avatar: 'owl', templateKeys: ['running', 'guitar'] })
+    const all = await skills.all()
+    expect(all.map((s) => s.name).sort()).toEqual(['Guitar', 'Running'])
+    expect(all.find((s) => s.name === 'Running')).toMatchObject({
+      unit: 'mi',
+      xpPerUnit: 32,
+      categoryId: categoryId('fitness'),
+    })
+    expect((await getSettings()).profile).toEqual({ name: 'Sam', avatar: 'owl', onboarded: true })
+    expect(await ensureCategories()).toHaveLength(7)
+  })
+
+  it('previews exactly the XP the entry then earns', async () => {
+    const s = await createSkill(guitar, at(9))
+    await logEntry({ skillId: s.id, minutes: 30 }, at(9))
+    const world = await loadWorld('2026-03-10')
+    const p = previewEntry(world, {
+      skillId: s.id,
+      dayKey: '2026-03-10',
+      minutes: 60,
+      difficulty: 'hard',
+    })!
+    const logged = await logEntry({ skillId: s.id, minutes: 60, difficulty: 'hard' }, at(10))
+    expect(p.breakdown.total).toBe(logged.xp)
+    expect(p.levelsGained).toBe(logged.gained.length)
+    expect(previewEntry(world, { skillId: 'x', dayKey: TODAY, difficulty: 'normal' })).toBeNull()
   })
 })

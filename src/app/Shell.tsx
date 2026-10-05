@@ -8,7 +8,14 @@ import {
   Shield,
   Sparkles,
 } from 'lucide-react'
-import { NavLink, Outlet } from 'react-router'
+import { useLiveQuery } from 'dexie-react-hooks'
+import { useEffect } from 'react'
+import { Navigate, NavLink, Outlet } from 'react-router'
+import { getSettings } from '../data/repositories'
+import { LevelUpOverlay, Toasts } from '../features/celebrate/Celebrations'
+import { QuickLogHost } from '../features/log/QuickLog'
+import { TimerPill } from '../features/timer/Timer'
+import { useUi } from './store'
 
 interface NavItem {
   to: string
@@ -26,22 +33,49 @@ const NAV: NavItem[] = [
   { to: '/settings', label: 'Settings', icon: Settings, mobile: false },
 ]
 
-function LogButton({ className = '' }: { className?: string }) {
-  // Quick Log arrives in Phase 2; the button is placed now so the layout is final.
+function LogButton({
+  className = '',
+  withLabel = false,
+}: {
+  className?: string
+  withLabel?: boolean
+}) {
+  const open = useUi((s) => s.openQuickLog)
   return (
     <button
       type="button"
-      aria-label="Log activity"
+      aria-label={withLabel ? undefined : 'Log activity'}
       title="Log activity (L)"
-      className={`bg-accent text-accent-ink flex items-center justify-center rounded-full font-semibold shadow-lg transition-transform active:scale-95 ${className}`}
+      onClick={() => open()}
+      className={`bg-accent text-accent-ink flex items-center justify-center gap-2 rounded-full font-semibold shadow-lg transition-transform active:scale-95 ${className}`}
     >
       <Plus aria-hidden className="size-6" strokeWidth={2.5} />
+      {withLabel && 'Log activity'}
     </button>
   )
 }
 
+/** Pressing L anywhere outside a text field opens the Quick Log. */
+function useLogShortcut() {
+  const open = useUi((s) => s.openQuickLog)
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement
+      if (e.key.toLowerCase() !== 'l' || e.metaKey || e.ctrlKey || e.altKey) return
+      if (t.closest('input, textarea, select, [contenteditable], dialog[open]')) return
+      e.preventDefault()
+      open()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [open])
+}
+
 export function Shell() {
   const mobile = NAV.filter((n) => n.mobile)
+  const settings = useLiveQuery(getSettings)
+  useLogShortcut()
+  if (settings && !settings.profile.onboarded) return <Navigate to="/welcome" replace />
   return (
     <div className="min-h-dvh md:grid md:grid-cols-[15rem_1fr]">
       <aside className="border-line bg-surface sticky top-0 hidden h-dvh flex-col gap-1 border-r p-4 md:flex">
@@ -63,7 +97,7 @@ export function Shell() {
             </NavLink>
           ))}
         </nav>
-        <LogButton className="mt-auto h-11 w-full !rounded-lg" />
+        <LogButton withLabel className="mt-auto h-11 w-full !rounded-lg" />
       </aside>
 
       <main className="mx-auto w-full max-w-3xl px-4 pt-6 pb-28 md:px-8 md:pb-10">
@@ -84,6 +118,11 @@ export function Shell() {
           <TabLink key={n.to} {...n} />
         ))}
       </nav>
+
+      <TimerPill />
+      <QuickLogHost />
+      <Toasts />
+      <LevelUpOverlay />
     </div>
   )
 }

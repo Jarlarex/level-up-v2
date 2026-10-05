@@ -49,6 +49,11 @@ export class Repository<T extends BaseRecord> {
     return next
   }
 
+  /** Writes a whole record, for edits that need to clear optional fields. */
+  async replace(record: T): Promise<void> {
+    await this.table().put(record)
+  }
+
   async remove(id: string, now = Date.now()): Promise<void> {
     const existing = await this.table().get(id)
     if (!existing || existing.deletedAt !== null) return

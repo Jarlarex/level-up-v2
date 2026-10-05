@@ -10,10 +10,24 @@ No code carried over.
 - [x] Data: Dexie schema v1, soft-delete repositories, settings, derived World (no persisted caches),
       services: log/delete entry with level-up diff, skill CRUD with cycle guard, prestige, demo DB switch
 - [x] Shell: hash router, mobile tab bar + Log button, desktop sidebar, light/dark/system theme
-- [ ] Visual check in the browser
+- [x] Visual check in the browser
 - [ ] Playwright + axe setup
 
 ## Phase 2: Skills and logging
+- [x] Content: 7 categories, 44 skill templates (metric/imperial units, attribute weights), 12 avatars, icon set by key
+- [x] Onboarding: name, avatar, starter skills from templates (redirects from the shell until done)
+- [x] Skills list grouped by category with sort; editor from template or scratch (icon, colour, category,
+      parent with cycle guard, tracking mode, units, session XP, difficulty, comeback bonus, attribute weights,
+      re-pricing warning)
+- [x] Quick Log: recent skills first, repeat last, minute chips, backdating up to 7 days, difficulty, note, mood,
+      live XP breakdown from the same engine function the replay uses, edit and delete with level-loss warning;
+      L shortcut
+- [x] Focus timer: stopwatch and Pomodoro, timestamp based (survives lock/close), pill everywhere, stop pre-fills log
+- [x] Skill detail: level/XP, stats and PBs, 30-day XP chart, rank roadmap with own milestones, sub-skills, notes,
+      activity log, prestige at 99
+- [x] Level-up overlay queue (skill, parents, character) with gold summed across levels crossed; toasts
+- [ ] Photos on entries (deferred: needs blob storage and backup support, do with Phase 6 backup)
+- [ ] Code-split the bundle (200 KB gzip now; Phase 6)
 ## Phase 3: Quests, habits, dashboard
 ## Phase 4: Progression (achievements, titles, shop, classes, prestige UI)
 ## Phase 5: Insights

@@ -1,13 +1,22 @@
 import { Coins, Flame } from 'lucide-react'
+import { Link } from 'react-router'
 import { useWorld } from '../../app/useWorld'
-import { rankForLevel } from '../../engine'
+import { EmptyState, XpBar } from '../../components/ui'
+import { avatarFor } from '../../content/avatars'
+import { SkillCard } from '../skills/SkillsScreen'
 
 export function HomeScreen() {
   const world = useWorld()
-  if (!world) return <p className="text-muted">Loading…</p>
+  if (!world) return null
 
   const { character, streak, gold, settings, skills, progress } = world
   const name = settings.profile.name || 'Adventurer'
+  const top = [...skills]
+    .sort(
+      (a, b) =>
+        (progress.skills.get(b.id)?.totalXp ?? 0) - (progress.skills.get(a.id)?.totalXp ?? 0),
+    )
+    .slice(0, 6)
 
   return (
     <div className="flex flex-col gap-6">
@@ -15,10 +24,20 @@ export function HomeScreen() {
         aria-labelledby="character-heading"
         className="bg-surface border-line rounded-2xl border p-5"
       >
-        <p className="text-muted text-sm">Welcome back</p>
-        <h1 id="character-heading" className="font-display text-2xl font-bold tracking-tight">
-          {name}
-        </h1>
+        <div className="flex items-center gap-3">
+          <span
+            aria-hidden
+            className="bg-raised flex size-12 items-center justify-center rounded-2xl text-2xl"
+          >
+            {avatarFor(settings.profile.avatar).emoji}
+          </span>
+          <div>
+            <p className="text-muted text-sm">Welcome back</p>
+            <h1 id="character-heading" className="font-display text-2xl font-bold tracking-tight">
+              {name}
+            </h1>
+          </div>
+        </div>
         <div className="mt-4 flex items-end justify-between gap-4">
           <div>
             <p className="text-faint text-xs font-medium tracking-wide uppercase">
@@ -28,10 +47,14 @@ export function HomeScreen() {
           </div>
           <dl className="flex gap-4 text-sm">
             <div className="flex items-center gap-1.5">
-              <Flame aria-hidden className="text-flame size-4" />
+              <Flame
+                aria-hidden
+                className={`size-4 ${streak.current ? 'text-flame' : 'text-faint'}`}
+              />
               <dt className="sr-only">Streak</dt>
               <dd className="tabular-nums">
                 {streak.current} {streak.current === 1 ? 'day' : 'days'}
+                {streak.atRisk && <span className="text-flame ml-1 text-xs">· log today</span>}
               </dd>
             </div>
             <div className="flex items-center gap-1.5">
@@ -41,44 +64,43 @@ export function HomeScreen() {
             </div>
           </dl>
         </div>
-        <div
-          role="progressbar"
-          aria-label="Progress to next character level"
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-valuenow={Math.round(character.progress * 100)}
-          className="bg-raised mt-3 h-2 overflow-hidden rounded-full"
-        >
-          <div
-            className="bg-accent h-full rounded-full transition-[width] duration-500"
-            style={{ width: `${character.progress * 100}%` }}
-          />
-        </div>
+        <XpBar
+          progress={character.progress}
+          label="Progress to next character level"
+          tone="accent"
+          className="mt-3"
+        />
       </section>
 
       <section aria-labelledby="skills-heading">
-        <h2 id="skills-heading" className="font-display mb-3 text-lg font-semibold">
-          Skills
-        </h2>
+        <div className="mb-3 flex items-baseline justify-between">
+          <h2 id="skills-heading" className="font-display text-lg font-semibold">
+            Top skills
+          </h2>
+          {skills.length > top.length && (
+            <Link to="/skills" className="text-accent text-sm font-medium">
+              All {skills.length}
+            </Link>
+          )}
+        </div>
         {skills.length === 0 ? (
-          <p className="text-muted border-line rounded-2xl border border-dashed p-6 text-center text-sm">
+          <EmptyState
+            action={
+              <Link to="/skills" className="text-accent text-sm font-semibold">
+                Add a skill
+              </Link>
+            }
+          >
             No skills yet. Anything you practise can be a skill, from guitar to deadlifts to
             Spanish.
-          </p>
+          </EmptyState>
         ) : (
           <ul className="grid gap-2 sm:grid-cols-2">
-            {skills.map((s) => {
-              const p = progress.skills.get(s.id)!
-              return (
-                <li key={s.id} className="bg-surface border-line rounded-xl border p-4">
-                  <div className="flex items-baseline justify-between">
-                    <span className="font-medium">{s.name}</span>
-                    <span className="text-muted text-sm tabular-nums">Lv {p.level.level}</span>
-                  </div>
-                  <p className="text-faint text-xs">{rankForLevel(p.level.level).name}</p>
-                </li>
-              )
-            })}
+            {top.map((s) => (
+              <li key={s.id}>
+                <SkillCard world={world} skill={s} />
+              </li>
+            ))}
           </ul>
         )}
       </section>

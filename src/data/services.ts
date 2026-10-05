@@ -9,17 +9,27 @@ import {
 import { entries, prestiges, skills } from './repositories'
 import type { NewRecord } from './repository'
 import type { Entry, Skill } from './types'
-import { loadWorld } from './world'
+import { loadWorld, type World } from './world'
 
 const levelKey = (l: LevelUpEvent) => `${l.skillId}|${l.cycle}|${l.level}`
 
-/** Level-ups present after a change that weren't there before (or the reverse, for deletes). */
-function levelDiff(before: LevelUpEvent[], after: LevelUpEvent[]) {
-  const was = new Set(before.map(levelKey))
-  const now = new Set(after.map(levelKey))
+export interface ChangeDiff {
+  /** Level-ups present after the change that weren't there before. */
+  gained: LevelUpEvent[]
+  /** Level-ups that disappeared (an edit or delete took a level back). */
+  lost: LevelUpEvent[]
+  characterBefore: number
+  characterAfter: number
+}
+
+function diff(before: World, after: World): ChangeDiff {
+  const was = new Set(before.progress.levelUps.map(levelKey))
+  const now = new Set(after.progress.levelUps.map(levelKey))
   return {
-    gained: after.filter((l) => !was.has(levelKey(l))),
-    lost: before.filter((l) => !now.has(levelKey(l))),
+    gained: after.progress.levelUps.filter((l) => !was.has(levelKey(l))),
+    lost: before.progress.levelUps.filter((l) => !now.has(levelKey(l))),
+    characterBefore: before.character.level,
+    characterAfter: after.character.level,
   }
 }
 
@@ -43,11 +53,32 @@ export interface LogDraft {
   mood?: Entry['mood']
 }
 
-export interface ChangeResult<T> {
+export interface ChangeResult<T> extends ChangeDiff {
   record: T
   xp: number
-  gained: LevelUpEvent[]
-  lost: LevelUpEvent[]
+}
+
+function check(skill: Skill, draft: LogDraft, dayKey: DayKey, today: DayKey, world: World) {
+  const problems = validateEntry(
+    { mode: skill.mode, dayKey, minutes: draft.minutes, amount: draft.amount },
+    today,
+    world.config,
+  )
+  if (problems.length) throw new EntryValidationError(problems)
+}
+
+/** Optional fields are left off the record entirely when empty. */
+function optionalFields(draft: Omit<LogDraft, 'skillId'>) {
+  return {
+    minutes: draft.minutes,
+    amount: draft.amount,
+    note: draft.note?.trim() || undefined,
+    mood: draft.mood,
+  }
+}
+
+function stripUndefined<T extends object>(o: T): T {
+  return Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined)) as T
 }
 
 export async function logEntry(draft: LogDraft, now = Date.now()): Promise<ChangeResult<Entry>> {
@@ -56,39 +87,57 @@ export async function logEntry(draft: LogDraft, now = Date.now()): Promise<Chang
   const today = localDayKey(now)
   const dayKey = draft.dayKey ?? today
   const before = await loadWorld(today)
+  check(skill, draft, dayKey, today, before)
 
-  const problems = validateEntry(
-    { mode: skill.mode, dayKey, minutes: draft.minutes, amount: draft.amount },
-    today,
-    before.config,
-  )
-  if (problems.length) throw new EntryValidationError(problems)
-
-  const data: NewRecord<Entry> = {
+  const data = stripUndefined({
     skillId: skill.id,
     dayKey,
     loggedDayKey: today,
     hour: draft.hour ?? new Date(now).getHours(),
     difficulty: draft.difficulty ?? skill.difficulty,
-    ...(draft.minutes !== undefined && { minutes: draft.minutes }),
-    ...(draft.amount !== undefined && { amount: draft.amount }),
-    ...(draft.note && { note: draft.note }),
-    ...(draft.mood && { mood: draft.mood }),
-  }
+    ...optionalFields(draft),
+  }) satisfies NewRecord<Entry>
   const record = await entries.create(data, now)
   const after = await loadWorld(today)
-  return {
-    record,
-    xp: after.progress.entryXp.get(record.id)?.total ?? 0,
-    ...levelDiff(before.progress.levelUps, after.progress.levelUps),
-  }
+  return { record, xp: after.progress.entryXp.get(record.id)?.total ?? 0, ...diff(before, after) }
 }
 
-export async function deleteEntry(id: string, now = Date.now()) {
+/**
+ * Editing re-prices everything logged after the entry in that skill. The date is validated
+ * against the day the entry was originally logged, so editing can't extend the backdating window.
+ */
+export async function updateEntry(
+  id: string,
+  draft: Omit<LogDraft, 'skillId'>,
+  now = Date.now(),
+): Promise<ChangeResult<Entry>> {
+  const existing = await entries.get(id)
+  if (!existing) throw new Error('Entry not found')
+  const skill = await skills.get(existing.skillId)
+  if (!skill) throw new Error('Skill not found')
+  const today = localDayKey(now)
+  const dayKey = draft.dayKey ?? existing.dayKey
+  const before = await loadWorld(today)
+  check(skill, { ...draft, skillId: skill.id }, dayKey, existing.loggedDayKey, before)
+
+  // optionalFields sets all four optional keys, so cleared ones are dropped rather than kept.
+  const next: Entry = stripUndefined({
+    ...existing,
+    dayKey,
+    hour: draft.hour ?? existing.hour,
+    difficulty: draft.difficulty ?? existing.difficulty,
+    ...optionalFields(draft),
+    updatedAt: now,
+  })
+  await entries.replace(next)
+  const after = await loadWorld(today)
+  return { record: next, xp: after.progress.entryXp.get(id)?.total ?? 0, ...diff(before, after) }
+}
+
+export async function deleteEntry(id: string, now = Date.now()): Promise<ChangeDiff> {
   const before = await loadWorld(localDayKey(now))
   await entries.remove(id, now)
-  const after = await loadWorld(localDayKey(now))
-  return levelDiff(before.progress.levelUps, after.progress.levelUps)
+  return diff(before, await loadWorld(localDayKey(now)))
 }
 
 export type SkillDraft = Omit<NewRecord<Skill>, 'sortOrder' | 'archived' | 'milestones' | 'notes'> &

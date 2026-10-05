@@ -40,6 +40,8 @@ export interface ReplayResult {
   levelUps: LevelUpEvent[]
   /** Prestige events that were ignored because the skill wasn't at the cap. */
   rejectedPrestiges: string[]
+  /** Each skill's history after the last event, for pricing a new entry exactly as replay would. */
+  history: Map<string, SkillHistoryContext>
 }
 
 interface MutableHistory extends SkillHistoryContext {
@@ -177,5 +179,5 @@ export function replay(
     }
   }
 
-  return { entryXp, skills: progress, levelUps, rejectedPrestiges }
+  return { entryXp, skills: progress, levelUps, rejectedPrestiges, history }
 }

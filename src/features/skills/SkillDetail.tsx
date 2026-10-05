@@ -1,0 +1,387 @@
+import { ArrowLeft, Check, Pencil, Plus, Star, Timer, Trash2, X } from 'lucide-react'
+import { useState } from 'react'
+import { Link, useNavigate, useParams } from 'react-router'
+import { useUi } from '../../app/store'
+import { useWorld } from '../../app/useWorld'
+import { Button, EmptyState, SkillIcon, TextInput, XpBar } from '../../components/ui'
+import { skills as skillRepo } from '../../data/repositories'
+import { deleteSkill, prestigeSkill } from '../../data/services'
+import type { Skill } from '../../data/types'
+import type { World } from '../../data/world'
+import { MAX_LEVEL, RANKS, addDays, dayRange, nextRank, rankForLevel } from '../../engine'
+import { formatDay, formatHours } from '../../lib/format'
+import { NotFound } from '../placeholder/Placeholder'
+import { StartTimerSheet } from '../timer/Timer'
+import { SkillCard } from './SkillsScreen'
+import { SkillEditor } from './SkillEditor'
+
+export function SkillDetail() {
+  const { id } = useParams()
+  const world = useWorld()
+  const navigate = useNavigate()
+  const openQuickLog = useUi((s) => s.openQuickLog)
+  const toast = useUi((s) => s.toast)
+  const [editing, setEditing] = useState(false)
+  const [timer, setTimer] = useState(false)
+
+  if (!world) return null
+  const skill = world.skills.find((s) => s.id === id)
+  if (!skill) return <NotFound />
+  const p = world.progress.skills.get(skill.id)!
+  const rank = rankForLevel(p.level.level)
+  const next = nextRank(p.level.level)
+  const children = world.skills.filter((s) => s.parentId === skill.id)
+  const entries = world.entries
+    .filter((e) => e.skillId === skill.id)
+    .sort((a, b) => b.dayKey.localeCompare(a.dayKey) || b.createdAt - a.createdAt)
+
+  const remove = async () => {
+    const msg = children.length
+      ? `Delete ${skill.name} and its ${entries.length} entries? Its child skills move up a level.`
+      : `Delete ${skill.name} and its ${entries.length} entries?`
+    if (!window.confirm(msg)) return
+    await deleteSkill(skill.id)
+    toast(`${skill.name} deleted`)
+    navigate('/skills')
+  }
+
+  const prestige = async () => {
+    if (
+      !window.confirm(
+        `Prestige ${skill.name}? It goes back to level 1 with a star and +10% XP for good.`,
+      )
+    )
+      return
+    await prestigeSkill(skill.id)
+    toast(`${skill.name} earned a prestige star`)
+  }
+
+  return (
+    <div className="flex flex-col gap-6">
+      <Link
+        to="/skills"
+        className="text-muted hover:text-ink -mb-2 flex w-fit items-center gap-1 text-sm"
+      >
+        <ArrowLeft aria-hidden className="size-4" /> Skills
+      </Link>
+
+      <header className="bg-surface border-line rounded-2xl border p-5">
+        <div className="flex items-start gap-4">
+          <SkillIcon icon={skill.icon} color={skill.color} size="lg" />
+          <div className="min-w-0 flex-1">
+            <h1 className="font-display truncate text-2xl font-bold tracking-tight">
+              {skill.name}
+            </h1>
+            <p className="text-muted text-sm">
+              {rank.name}
+              {p.prestige > 0 && (
+                <span className="text-gold ml-2 inline-flex items-center gap-0.5">
+                  <Star aria-hidden className="size-3.5 fill-current" /> ×{p.prestige}
+                </span>
+              )}
+            </p>
+          </div>
+          <p className="font-display text-4xl font-bold tabular-nums">
+            <span className="sr-only">Level </span>
+            {p.level.level}
+          </p>
+        </div>
+        <XpBar progress={p.level.progress} label="Progress to next level" className="mt-4" />
+        <p className="text-faint mt-1.5 flex justify-between text-xs tabular-nums">
+          {p.level.isMax ? (
+            <span>Max level</span>
+          ) : (
+            <>
+              <span>
+                {Math.floor(p.level.xpIntoLevel)} / {p.level.xpForLevel} XP
+              </span>
+              <span>
+                {Math.ceil(p.level.xpForLevel - p.level.xpIntoLevel)} to level {p.level.level + 1}
+              </span>
+            </>
+          )}
+        </p>
+        <div className="mt-4 flex flex-wrap gap-2">
+          <Button variant="primary" onClick={() => openQuickLog({ skillId: skill.id })}>
+            <Plus aria-hidden className="size-4" /> Log
+          </Button>
+          {skill.mode !== 'amount' && skill.mode !== 'session' && (
+            <Button onClick={() => setTimer(true)}>
+              <Timer aria-hidden className="size-4" /> Timer
+            </Button>
+          )}
+          <Button variant="ghost" onClick={() => setEditing(true)}>
+            <Pencil aria-hidden className="size-4" /> Edit
+          </Button>
+          <Button variant="ghost" aria-label={`Delete ${skill.name}`} onClick={() => void remove()}>
+            <Trash2 aria-hidden className="size-4" />
+          </Button>
+        </div>
+        {p.level.level >= MAX_LEVEL && (
+          <Button className="mt-3 w-full" variant="primary" onClick={() => void prestige()}>
+            <Star aria-hidden className="size-4" /> Prestige
+          </Button>
+        )}
+      </header>
+
+      <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        <Stat label="Total XP" value={Math.round(p.totalXp).toLocaleString()} />
+        <Stat label="Time" value={formatHours(p.totalMinutes)} />
+        <Stat label="Entries" value={String(p.entryCount)} />
+        <Stat
+          label="Best"
+          value={
+            p.bestAmount !== null && skill.unit
+              ? `${p.bestAmount} ${skill.unit}`
+              : p.bestMinutes !== null
+                ? `${p.bestMinutes} min`
+                : '–'
+          }
+        />
+      </dl>
+
+      <XpChart world={world} skill={skill} />
+
+      <Roadmap skill={skill} level={p.level.level} />
+      {next && (
+        <p className="text-muted -mt-4 text-sm">
+          {next.name} at level {next.minLevel}.
+        </p>
+      )}
+
+      {children.length > 0 && (
+        <section aria-labelledby="children-heading">
+          <h2 id="children-heading" className="font-display mb-2 text-lg font-semibold">
+            Sub-skills
+          </h2>
+          <ul className="grid gap-2 sm:grid-cols-2">
+            {children.map((c) => (
+              <li key={c.id}>
+                <SkillCard world={world} skill={c} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <Notes skill={skill} />
+
+      <section aria-labelledby="activity-heading">
+        <h2 id="activity-heading" className="font-display mb-2 text-lg font-semibold">
+          Activity
+        </h2>
+        {entries.length === 0 ? (
+          <EmptyState>
+            Nothing logged yet. Your first entry gets a first-of-the-day bonus.
+          </EmptyState>
+        ) : (
+          <ul className="divide-line bg-surface border-line divide-y rounded-xl border">
+            {entries.slice(0, 50).map((e) => (
+              <li key={e.id}>
+                <button
+                  type="button"
+                  onClick={() => openQuickLog({ entryId: e.id })}
+                  className="hover:bg-raised flex w-full items-center justify-between gap-3 px-4 py-3 text-left text-sm"
+                >
+                  <span className="min-w-0">
+                    <span className="block font-medium">
+                      {[
+                        e.minutes !== undefined && `${e.minutes} min`,
+                        e.amount !== undefined && `${e.amount} ${skill.unit}`,
+                      ]
+                        .filter(Boolean)
+                        .join(' · ') || 'Session'}
+                    </span>
+                    <span className="text-faint block truncate text-xs">
+                      {formatDay(e.dayKey, world.today)}
+                      {e.difficulty !== 'normal' && ` · ${e.difficulty}`}
+                      {e.note && ` · ${e.note}`}
+                    </span>
+                  </span>
+                  <span className="text-xp shrink-0 font-semibold tabular-nums">
+                    +{world.progress.entryXp.get(e.id)?.total ?? 0}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <SkillEditor world={world} skill={skill} open={editing} onClose={() => setEditing(false)} />
+      <StartTimerSheet skillId={skill.id} open={timer} onClose={() => setTimer(false)} />
+    </div>
+  )
+}
+
+function Stat({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="bg-surface border-line rounded-xl border p-3">
+      <dt className="text-faint text-xs">{label}</dt>
+      <dd className="font-display mt-0.5 truncate text-lg font-semibold tabular-nums">{value}</dd>
+    </div>
+  )
+}
+
+/** Own XP per day for the last 30 days, as simple bars with a text alternative. */
+function XpChart({ world, skill }: { world: World; skill: Skill }) {
+  const days = dayRange(addDays(world.today, -29), world.today)
+  const byDay = new Map<string, number>()
+  for (const e of world.entries) {
+    if (e.skillId !== skill.id) continue
+    byDay.set(e.dayKey, (byDay.get(e.dayKey) ?? 0) + (world.progress.entryXp.get(e.id)?.total ?? 0))
+  }
+  const values = days.map((d) => byDay.get(d) ?? 0)
+  const max = Math.max(1, ...values)
+  const total = values.reduce((a, b) => a + b, 0)
+  const activeDays = values.filter(Boolean).length
+
+  return (
+    <section
+      aria-labelledby="chart-heading"
+      className="bg-surface border-line rounded-2xl border p-4"
+    >
+      <div className="mb-3 flex items-baseline justify-between">
+        <h2 id="chart-heading" className="text-sm font-semibold">
+          Last 30 days
+        </h2>
+        <p className="text-muted text-xs tabular-nums">
+          {total.toLocaleString()} XP · {activeDays} active {activeDays === 1 ? 'day' : 'days'}
+        </p>
+      </div>
+      <div aria-hidden className="flex h-20 items-end gap-[3px]">
+        {values.map((v, i) => (
+          <div
+            key={days[i]}
+            title={`${days[i]}: ${v} XP`}
+            className="flex-1 rounded-sm"
+            style={{
+              height: v ? `${Math.max(8, (v / max) * 100)}%` : '3px',
+              backgroundColor: v ? skill.color : 'var(--raised)',
+            }}
+          />
+        ))}
+      </div>
+    </section>
+  )
+}
+
+function Roadmap({ skill, level }: { skill: Skill; level: number }) {
+  const [adding, setAdding] = useState(false)
+  const [noteLevel, setNoteLevel] = useState(String(Math.min(99, level + 5)))
+  const [noteText, setNoteText] = useState('')
+
+  const saveMilestone = async () => {
+    const lv = Math.round(Number(noteLevel))
+    if (!noteText.trim() || !(lv >= 2 && lv <= 99)) return
+    const milestones = [
+      ...skill.milestones.filter((m) => m.level !== lv),
+      { level: lv, note: noteText.trim() },
+    ].sort((a, b) => a.level - b.level)
+    await skillRepo.update(skill.id, { milestones })
+    setAdding(false)
+    setNoteText('')
+  }
+  const removeMilestone = (lv: number) =>
+    skillRepo.update(skill.id, { milestones: skill.milestones.filter((m) => m.level !== lv) })
+
+  const stops = [
+    ...RANKS.map((r) => ({ level: r.minLevel, label: r.name, kind: 'rank' as const })),
+    ...skill.milestones.map((m) => ({ level: m.level, label: m.note, kind: 'milestone' as const })),
+  ].sort((a, b) => a.level - b.level || (a.kind === 'rank' ? -1 : 1))
+
+  return (
+    <section aria-labelledby="roadmap-heading">
+      <div className="mb-2 flex items-center justify-between">
+        <h2 id="roadmap-heading" className="font-display text-lg font-semibold">
+          Roadmap
+        </h2>
+        <Button variant="ghost" className="h-8" onClick={() => setAdding((a) => !a)}>
+          <Plus aria-hidden className="size-4" /> Milestone
+        </Button>
+      </div>
+      {adding && (
+        <form
+          className="mb-3 flex gap-2"
+          onSubmit={(e) => {
+            e.preventDefault()
+            void saveMilestone()
+          }}
+        >
+          <TextInput
+            aria-label="Milestone level"
+            type="number"
+            min={2}
+            max={99}
+            className="w-20"
+            value={noteLevel}
+            onChange={(e) => setNoteLevel(e.target.value)}
+          />
+          <TextInput
+            aria-label="Milestone"
+            placeholder="e.g. Play a song for friends"
+            value={noteText}
+            onChange={(e) => setNoteText(e.target.value)}
+            autoFocus
+          />
+          <Button type="submit" variant="primary" aria-label="Save milestone">
+            <Check aria-hidden className="size-4" />
+          </Button>
+        </form>
+      )}
+      <ol className="border-line ml-2 border-l">
+        {stops.map((s) => {
+          const reached = level >= s.level
+          return (
+            <li
+              key={`${s.kind}-${s.level}`}
+              className="relative flex items-center gap-3 py-1.5 pl-5 text-sm"
+            >
+              <span
+                aria-hidden
+                className={`absolute -left-[5px] size-2.5 rounded-full ${reached ? 'bg-xp' : 'bg-line'}`}
+              />
+              <span className="text-faint w-8 shrink-0 text-xs tabular-nums">{s.level}</span>
+              <span
+                className={`flex-1 ${s.kind === 'rank' ? 'font-medium' : 'italic'} ${reached ? '' : 'text-muted'}`}
+              >
+                {s.label}
+                <span className="sr-only">{reached ? ' (reached)' : ''}</span>
+              </span>
+              {s.kind === 'milestone' && (
+                <button
+                  type="button"
+                  aria-label={`Remove milestone ${s.label}`}
+                  onClick={() => void removeMilestone(s.level)}
+                  className="text-faint hover:text-ink p-1"
+                >
+                  <X aria-hidden className="size-3.5" />
+                </button>
+              )}
+            </li>
+          )
+        })}
+      </ol>
+    </section>
+  )
+}
+
+function Notes({ skill }: { skill: Skill }) {
+  const [text, setText] = useState(skill.notes)
+  return (
+    <section aria-labelledby="notes-heading">
+      <h2 id="notes-heading" className="font-display mb-2 text-lg font-semibold">
+        Notes
+      </h2>
+      <textarea
+        aria-labelledby="notes-heading"
+        rows={3}
+        value={text}
+        placeholder="Goals, routines, things to remember…"
+        onChange={(e) => setText(e.target.value)}
+        onBlur={() => text !== skill.notes && void skillRepo.update(skill.id, { notes: text })}
+        className="bg-surface border-line placeholder:text-faint w-full rounded-xl border p-3 text-base sm:text-sm"
+      />
+    </section>
+  )
+}
