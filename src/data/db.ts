@@ -1,5 +1,5 @@
 import Dexie, { type Table } from 'dexie'
-import { LEGACY_SKILL_COLORS } from '../content/icons'
+import { LEGACY_SKILL_COLORS } from '../content/colors'
 import type {
   AchievementUnlock,
   Category,

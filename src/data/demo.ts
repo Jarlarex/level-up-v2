@@ -1,7 +1,7 @@
 import Dexie from 'dexie'
 import { REWARD_IDEAS } from '../content/rewards'
 import { SKILL_TEMPLATES } from '../content/templates'
-import { SKILL_COLORS } from '../content/icons'
+import { SKILL_COLORS } from '../content/colors'
 import { addDays, localDayKey, seededRandom, startOfWeek, type DayKey } from '../engine'
 import { DEMO_DB, MAIN_DB, db, switchDatabase } from './db'
 import { categoryId, draftFromTemplate, ensureCategories } from './onboarding'

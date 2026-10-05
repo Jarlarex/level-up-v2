@@ -80,13 +80,18 @@ export const useUi = create<UiState>((set, get) => ({
   },
   dismissCelebration: () => set((s) => ({ celebrations: s.celebrations.slice(1) })),
   announceAchievements: (defs) => {
-    for (const a of defs) get().toast(`🏆 ${a.name} · +${TIER_GOLD[a.tier]} gold`, 'gold')
+    if (defs.length > 2) {
+      const gold = defs.reduce((sum, a) => sum + TIER_GOLD[a.tier], 0)
+      get().toast(`🏆 ${defs.length} achievements unlocked · +${gold} gold`, 'gold')
+    } else {
+      for (const a of defs) get().toast(`🏆 ${a.name} · +${TIER_GOLD[a.tier]} gold`, 'gold')
+    }
   },
 
   toasts: [],
   toast: (text, tone = 'info') => {
     const id = ++toastSeq
-    set((s) => ({ toasts: [...s.toasts, { id, text, tone }] }))
+    set((s) => ({ toasts: [...s.toasts, { id, text, tone }].slice(-3) }))
     setTimeout(() => set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })), 3500)
   },
   dropToast: (id) => set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })),

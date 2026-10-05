@@ -94,10 +94,7 @@ export function AchievementsScreen() {
                   <span className={`truncate font-semibold ${unlockedAt ? '' : 'text-muted'}`}>
                     {secret ? '???' : def.name}
                   </span>
-                  <span
-                    className="shrink-0 text-xs capitalize"
-                    style={{ color: TIER_COLOR[def.tier] }}
-                  >
+                  <span className="text-muted shrink-0 text-xs capitalize">
                     {def.tier} · {TIER_GOLD[def.tier]}g
                   </span>
                 </p>

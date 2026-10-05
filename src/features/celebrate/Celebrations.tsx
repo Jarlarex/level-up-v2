@@ -1,4 +1,4 @@
-import { AnimatePresence, motion } from 'motion/react'
+import { AnimatePresence, m } from 'motion/react'
 import { useEffect, useRef } from 'react'
 import { useUi } from '../../app/store'
 import { useWorld } from '../../app/useWorld'
@@ -27,9 +27,9 @@ export function LevelUpOverlay() {
       : null
 
   return (
-    <AnimatePresence>
+    <AnimatePresence mode="wait">
       {current && (
-        <motion.div
+        <m.div
           key={JSON.stringify(current)}
           role="alertdialog"
           aria-modal="true"
@@ -48,7 +48,7 @@ export function LevelUpOverlay() {
               level {current.level}
             </span>
           </p>
-          <motion.div
+          <m.div
             initial={{ scale: 0.7, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
             exit={{ scale: 0.96, opacity: 0 }}
@@ -62,8 +62,8 @@ export function LevelUpOverlay() {
               stroke={6}
               label={`Level ${current.level}`}
             />
-          </motion.div>
-          <motion.div
+          </m.div>
+          <m.div
             initial={{ y: 8, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
             transition={{ delay: 0.25, duration: 0.3, ease: 'easeOut' }}
@@ -82,11 +82,11 @@ export function LevelUpOverlay() {
                 Every level in every skill adds to this one.
               </p>
             )}
-          </motion.div>
+          </m.div>
           <Button ref={button} variant="primary" className="w-48" onClick={dismiss}>
             Continue
           </Button>
-        </motion.div>
+        </m.div>
       )}
     </AnimatePresence>
   )
@@ -102,7 +102,7 @@ export function Toasts() {
     >
       <AnimatePresence>
         {toasts.map((t) => (
-          <motion.button
+          <m.button
             key={t.id}
             type="button"
             onClick={() => drop(t.id)}
@@ -110,10 +110,17 @@ export function Toasts() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -8 }}
             transition={{ type: 'spring', stiffness: 500, damping: 32 }}
-            className={`bg-raised border-line pointer-events-auto rounded-full border px-4 py-2 text-sm font-semibold shadow-lg ${t.tone === 'xp' ? 'text-xp' : t.tone === 'warn' ? 'text-flame' : t.tone === 'gold' ? 'text-gold' : 'text-ink'}`}
+            className="bg-raised text-ink pointer-events-auto flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold shadow-[0_8px_30px_rgb(0_0_0/0.35)]"
           >
+            {/* Text stays ink; the dot carries the meaning (progress, gold, warning). */}
+            {t.tone && t.tone !== 'info' && (
+              <span
+                aria-hidden
+                className={`size-2 shrink-0 rounded-full ${t.tone === 'xp' ? 'bg-xp' : t.tone === 'gold' ? 'bg-gold' : 'bg-flame'}`}
+              />
+            )}
             {t.text}
-          </motion.button>
+          </m.button>
         ))}
       </AnimatePresence>
     </div>

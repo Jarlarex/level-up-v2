@@ -1,5 +1,5 @@
 import { DEFAULT_CATEGORIES, SKILL_TEMPLATES, type SkillTemplate } from '../content/templates'
-import { SKILL_COLORS } from '../content/icons'
+import { SKILL_COLORS } from '../content/colors'
 import { db } from './db'
 import { categories, getSettings, updateSettings } from './repositories'
 import { createSkill, type SkillDraft } from './services'

@@ -132,7 +132,7 @@ function Hero({ world }: { world: World }) {
             </span>
             <span className="text-faint text-xs">{streak.current === 1 ? 'day' : 'days'}</span>
           </dd>
-          <p className="text-faint mt-0.5 flex items-center gap-1 text-xs">
+          <dd className="text-faint mt-0.5 flex items-center gap-1 text-xs">
             {streak.atRisk ? (
               <span className="text-flame">Log today to keep it</span>
             ) : streak.freezes > 0 ? (
@@ -145,7 +145,7 @@ function Hero({ world }: { world: World }) {
             ) : (
               'Rest days count too'
             )}
-          </p>
+          </dd>
         </div>
         <div className="px-4">
           <dt className="text-muted text-xs font-medium">This week</dt>
@@ -153,7 +153,7 @@ function Hero({ world }: { world: World }) {
             <span className="font-num text-3xl">{week.toLocaleString()}</span>
             <span className="text-faint text-xs">XP</span>
           </dd>
-          <div aria-hidden className="mt-1.5 flex h-5 items-end gap-[2px]">
+          <dd aria-hidden className="mt-1.5 flex h-5 items-end gap-[2px]">
             {values.slice(7).map((v, i) => (
               <div
                 key={days[i + 7]}
@@ -161,12 +161,12 @@ function Hero({ world }: { world: World }) {
                 style={{ height: v ? `${Math.max(15, (v / max) * 100)}%` : '2px' }}
               />
             ))}
-          </div>
+          </dd>
           {change !== null && (
-            <p className="text-faint mt-1 text-xs">
+            <dd className="text-faint mt-1 text-xs">
               {change >= 0 ? '+' : '−'}
               {Math.abs(change)}% on last week
-            </p>
+            </dd>
           )}
         </div>
         <div className="pl-4">
@@ -176,7 +176,7 @@ function Hero({ world }: { world: World }) {
               {gold.balance.toLocaleString()}
             </Link>
           </dd>
-          <p className="text-faint mt-0.5 text-xs">Spend it in the shop</p>
+          <dd className="text-faint mt-0.5 text-xs">Spend it in the shop</dd>
         </div>
       </dl>
     </section>
@@ -304,9 +304,7 @@ function RecentlyLevelled({ world }: { world: World }) {
               <span className="flex-1 truncate">
                 <span className="font-semibold">{s.name}</span>
                 <span className="text-muted"> reached level </span>
-                <span className="font-num text-base" style={{ color: s.color }}>
-                  {level}
-                </span>
+                <span className="font-num text-base">{level}</span>
               </span>
               <span className="text-faint text-xs">{formatDay(dayKey, world.today)}</span>
             </Link>

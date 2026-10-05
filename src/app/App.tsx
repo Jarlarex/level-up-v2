@@ -1,50 +1,81 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { MotionConfig } from 'motion/react'
+import { LazyMotion, MotionConfig } from 'motion/react'
 import { useEffect } from 'react'
 import { createHashRouter, RouterProvider } from 'react-router'
 import { ensureCategories } from '../data/onboarding'
 import { getSettings } from '../data/repositories'
-import { setFeedbackPrefs } from '../lib/feedback'
-import { AchievementsScreen } from '../features/character/AchievementsScreen'
-import { CharacterScreen } from '../features/character/CharacterScreen'
-import { HabitsScreen } from '../features/habits/HabitsScreen'
 import { HomeScreen } from '../features/home/HomeScreen'
-import { InsightsScreen } from '../features/insights/InsightsScreen'
-import { JournalScreen } from '../features/insights/JournalScreen'
-import { ReviewScreen } from '../features/insights/ReviewScreen'
-import { TreeScreen } from '../features/insights/TreeScreen'
-import { Welcome } from '../features/onboarding/Welcome'
 import { NotFound } from '../features/placeholder/Placeholder'
-import { QuestsScreen } from '../features/quests/QuestsScreen'
-import { SkillDetail } from '../features/skills/SkillDetail'
-import { HowXpWorks } from '../features/settings/HowXpWorks'
-import { SettingsScreen } from '../features/settings/SettingsScreen'
-import { ShopScreen } from '../features/shop/ShopScreen'
-import { SkillsScreen } from '../features/skills/SkillsScreen'
+import { setFeedbackPrefs } from '../lib/feedback'
 import { Shell } from './Shell'
+import { UpdatePrompt } from './UpdatePrompt'
 import { useTheme } from './useTheme'
+
+const loadMotion = () => import('./motionFeatures').then((m) => m.default)
+
+/** Loads a screen on demand: everything but Today is fetched the first time it's opened. */
+const lazy =
+  <K extends string>(load: () => Promise<Record<K, React.ComponentType>>, name: K) =>
+  () =>
+    load().then((m) => ({ Component: m[name] }))
 
 // Hash routing keeps the build working from any static host or sub-folder with no rewrites.
 const router = createHashRouter([
-  { path: 'welcome', element: <Welcome /> },
+  { path: 'welcome', lazy: lazy(() => import('../features/onboarding/Welcome'), 'Welcome') },
   {
     element: <Shell />,
     children: [
       { index: true, element: <HomeScreen /> },
-      { path: 'skills', element: <SkillsScreen /> },
-      { path: 'skills/:id', element: <SkillDetail /> },
-      { path: 'quests', element: <QuestsScreen /> },
-      { path: 'habits', element: <HabitsScreen /> },
-      { path: 'character', element: <CharacterScreen /> },
-      { path: 'achievements', element: <AchievementsScreen /> },
-      { path: 'shop', element: <ShopScreen /> },
-      { path: 'insights', element: <InsightsScreen /> },
-      { path: 'journal', element: <JournalScreen /> },
-      { path: 'review', element: <ReviewScreen /> },
-      { path: 'review/:week', element: <ReviewScreen /> },
-      { path: 'tree', element: <TreeScreen /> },
-      { path: 'settings', element: <SettingsScreen /> },
-      { path: 'how-xp-works', element: <HowXpWorks /> },
+      {
+        path: 'skills',
+        lazy: lazy(() => import('../features/skills/SkillsScreen'), 'SkillsScreen'),
+      },
+      {
+        path: 'skills/:id',
+        lazy: lazy(() => import('../features/skills/SkillDetail'), 'SkillDetail'),
+      },
+      {
+        path: 'quests',
+        lazy: lazy(() => import('../features/quests/QuestsScreen'), 'QuestsScreen'),
+      },
+      {
+        path: 'habits',
+        lazy: lazy(() => import('../features/habits/HabitsScreen'), 'HabitsScreen'),
+      },
+      {
+        path: 'character',
+        lazy: lazy(() => import('../features/character/CharacterScreen'), 'CharacterScreen'),
+      },
+      {
+        path: 'achievements',
+        lazy: lazy(() => import('../features/character/AchievementsScreen'), 'AchievementsScreen'),
+      },
+      { path: 'shop', lazy: lazy(() => import('../features/shop/ShopScreen'), 'ShopScreen') },
+      {
+        path: 'insights',
+        lazy: lazy(() => import('../features/insights/InsightsScreen'), 'InsightsScreen'),
+      },
+      {
+        path: 'journal',
+        lazy: lazy(() => import('../features/insights/JournalScreen'), 'JournalScreen'),
+      },
+      {
+        path: 'review',
+        lazy: lazy(() => import('../features/insights/ReviewScreen'), 'ReviewScreen'),
+      },
+      {
+        path: 'review/:week',
+        lazy: lazy(() => import('../features/insights/ReviewScreen'), 'ReviewScreen'),
+      },
+      { path: 'tree', lazy: lazy(() => import('../features/insights/TreeScreen'), 'TreeScreen') },
+      {
+        path: 'settings',
+        lazy: lazy(() => import('../features/settings/SettingsScreen'), 'SettingsScreen'),
+      },
+      {
+        path: 'how-xp-works',
+        lazy: lazy(() => import('../features/settings/HowXpWorks'), 'HowXpWorks'),
+      },
       { path: '*', element: <NotFound /> },
     ],
   },
@@ -65,7 +96,10 @@ export function App() {
     <MotionConfig
       reducedMotion={reduced === 'on' ? 'always' : reduced === 'off' ? 'never' : 'user'}
     >
-      <RouterProvider router={router} />
+      <LazyMotion features={loadMotion} strict>
+        <RouterProvider router={router} />
+        <UpdatePrompt />
+      </LazyMotion>
     </MotionConfig>
   )
 }

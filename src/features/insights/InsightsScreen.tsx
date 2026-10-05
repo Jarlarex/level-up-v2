@@ -263,7 +263,13 @@ function YearHeatmap({ world, acts }: { world: World; acts: Activity[] }) {
           ]),
       }}
     >
-      <div ref={scroller} className="-mx-1 overflow-x-auto px-1 pb-1">
+      <div
+        ref={scroller}
+        tabIndex={0}
+        role="region"
+        aria-label="Activity over the last year (scrolls sideways)"
+        className="-mx-1 overflow-x-auto px-1 pb-1"
+      >
         {/* One grid for labels and cells, so they line up and stretch to the card. */}
         <div
           className="grid min-w-[calc(53*8px+52*2px)] gap-[2px]"
