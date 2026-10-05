@@ -1,19 +1,20 @@
-import { ArrowLeft, Lock } from 'lucide-react'
+import { ArrowLeftIcon, LockIcon } from '@phosphor-icons/react'
 import { createElement, useState } from 'react'
 import { Link } from 'react-router'
 import { useWorld } from '../../app/useWorld'
-import { Segmented, XpBar } from '../../components/ui'
+import { Group, Segmented, XpBar } from '../../components/ui'
 import { ACHIEVEMENTS } from '../../content/achievements'
 import { iconFor } from '../../content/icons'
 import { TIER_GOLD, achievementProgress, type AchievementTier } from '../../engine'
 import { formatDay } from '../../lib/format'
 import { localDayKey } from '../../engine'
 
-const TIER_STYLE: Record<AchievementTier, string> = {
-  bronze: 'text-[#d08b55] bg-[#d08b55]/15',
-  silver: 'text-[#b9c0cc] bg-[#b9c0cc]/15',
-  gold: 'text-gold bg-gold/15',
-  platinum: 'text-[#9fe7ff] bg-[#9fe7ff]/15',
+/** Tier colours: metal names, muted so they sit with the rest of the palette. */
+const TIER_COLOR: Record<AchievementTier, string> = {
+  bronze: '#c08457',
+  silver: '#aab2bd',
+  gold: 'var(--brass)',
+  platinum: '#9fd0dc',
 }
 
 type Filter = 'all' | 'unlocked' | 'locked'
@@ -44,10 +45,10 @@ export function AchievementsScreen() {
         to="/character"
         className="text-muted hover:text-ink -mb-2 flex w-fit items-center gap-1 text-sm"
       >
-        <ArrowLeft aria-hidden className="size-4" /> Character
+        <ArrowLeftIcon aria-hidden className="size-4" /> Character
       </Link>
       <header>
-        <h1 className="font-display text-2xl font-bold tracking-tight">Achievements</h1>
+        <h1 className="font-display text-3xl font-bold">Achievements</h1>
         <p className="text-muted text-sm">
           {world.unlocked.size} of {ACHIEVEMENTS.length} unlocked · {world.gold.fromAchievements}{' '}
           gold earned
@@ -69,28 +70,34 @@ export function AchievementsScreen() {
           { value: 'locked', label: 'Locked' },
         ]}
       />
-      <ul className="grid gap-2 sm:grid-cols-2">
+      <Group>
         {rows.map(({ def, unlockedAt, progress }) => {
           const secret = def.hidden && !unlockedAt
           return (
-            <li
-              key={def.id}
-              className={`bg-surface border-line flex gap-3 rounded-xl border p-3 ${unlockedAt ? '' : 'opacity-75'}`}
-            >
+            <li key={def.id} className="flex gap-3.5 px-4 py-3.5">
               <span
                 aria-hidden
-                className={`flex size-11 shrink-0 items-center justify-center rounded-xl ${unlockedAt ? TIER_STYLE[def.tier] : 'bg-raised text-faint'}`}
+                className="mt-0.5 shrink-0"
+                style={{ color: unlockedAt ? TIER_COLOR[def.tier] : 'var(--faint)' }}
               >
                 {secret ? (
-                  <Lock className="size-5" />
+                  <LockIcon className="size-6" />
                 ) : (
-                  createElement(iconFor(def.icon), { className: 'size-5' })
+                  createElement(iconFor(def.icon), {
+                    className: 'size-6',
+                    weight: unlockedAt ? 'duotone' : 'regular',
+                  })
                 )}
               </span>
               <div className="min-w-0 flex-1">
                 <p className="flex items-baseline justify-between gap-2">
-                  <span className="truncate font-medium">{secret ? '???' : def.name}</span>
-                  <span className="text-faint shrink-0 text-xs capitalize">
+                  <span className={`truncate font-semibold ${unlockedAt ? '' : 'text-muted'}`}>
+                    {secret ? '???' : def.name}
+                  </span>
+                  <span
+                    className="shrink-0 text-xs capitalize"
+                    style={{ color: TIER_COLOR[def.tier] }}
+                  >
                     {def.tier} · {TIER_GOLD[def.tier]}g
                   </span>
                 </p>
@@ -98,7 +105,7 @@ export function AchievementsScreen() {
                   {secret ? 'A hidden achievement. Keep playing.' : def.description}
                 </p>
                 {def.title && !secret && (
-                  <p className="text-accent mt-0.5 text-xs">Title: {def.title}</p>
+                  <p className="text-muted mt-0.5 text-xs italic">Grants the title “{def.title}”</p>
                 )}
                 {unlockedAt ? (
                   <p className="text-xp mt-1 text-xs">
@@ -111,7 +118,7 @@ export function AchievementsScreen() {
                         progress={progress.current / progress.target}
                         label={`${def.name} progress`}
                         tone="accent"
-                        className="h-1.5 flex-1"
+                        className="flex-1"
                       />
                       <span className="text-faint text-xs tabular-nums">
                         {formatProgress(def.metric, progress.current, progress.target)}
@@ -123,7 +130,7 @@ export function AchievementsScreen() {
             </li>
           )
         })}
-      </ul>
+      </Group>
     </div>
   )
 }

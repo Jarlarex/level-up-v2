@@ -1,6 +1,6 @@
-import { Dices, Plus, X } from 'lucide-react'
+import { DiceFiveIcon, PlusIcon, XIcon } from '@phosphor-icons/react'
 import { useAction } from '../../app/useAction'
-import { SkillIcon } from '../../components/ui'
+import { Group, SectionHeading, SkillIcon } from '../../components/ui'
 import {
   SUGGESTED_REWARD,
   acceptSuggestion,
@@ -18,65 +18,60 @@ export function SuggestedDailies({ world }: { world: World }) {
   const canReroll = world.daily.variant === 0
 
   return (
-    <section aria-labelledby="suggested-heading" className="flex flex-col gap-2">
-      <div className="flex items-center justify-between">
-        <h2
-          id="suggested-heading"
-          className="text-faint text-xs font-semibold tracking-wide uppercase"
-        >
-          Suggested for today
-        </h2>
-        {canReroll && (
-          <button
-            type="button"
-            onClick={() => void run(() => rerollSuggestions(world.today))}
-            className="text-accent flex items-center gap-1 text-xs font-semibold"
-          >
-            <Dices aria-hidden className="size-3.5" /> Reroll
-          </button>
-        )}
-      </div>
-      <ul className="flex flex-col gap-2">
+    <section aria-labelledby="suggested-heading">
+      <SectionHeading
+        id="suggested-heading"
+        action={
+          canReroll && (
+            <button
+              type="button"
+              onClick={() => void run(() => rerollSuggestions(world.today))}
+              className="text-muted hover:text-ink flex items-center gap-1 text-xs font-semibold transition-colors"
+            >
+              <DiceFiveIcon aria-hidden className="size-4" /> Different ones
+            </button>
+          )
+        }
+      >
+        Suggested for today
+      </SectionHeading>
+      <Group>
         {world.suggestions.map((s) => {
           const skill = world.skills.find((x) => x.id === s.skillId)
           if (!skill) return null
           const c = suggestionCondition(skill)
-          const goal = c.type === 'minutes' ? `Log ${c.target} minutes` : 'Log a session'
+          const goal = c.type === 'minutes' ? `${c.target} minutes` : 'one session'
+          const title = suggestionTitle(skill, s.daysSince)
           return (
-            <li
-              key={s.skillId}
-              className="border-accent/40 bg-accent/5 flex items-center gap-3 rounded-xl border border-dashed p-3"
-            >
-              <SkillIcon icon={skill.icon} color={skill.color} size="sm" />
+            <li key={s.skillId} className="flex items-center gap-3 px-4 py-3">
+              <SkillIcon icon={skill.icon} color={skill.color} />
               <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-medium">
-                  {suggestionTitle(skill, s.daysSince)}
-                </p>
+                <p className="truncate text-sm font-semibold">{title}</p>
                 <p className="text-faint text-xs">
-                  {goal} · <span className="text-xp">+{SUGGESTED_REWARD.xp} XP</span> ·{' '}
+                  Log {goal} for <span className="text-xp">+{SUGGESTED_REWARD.xp} XP</span> and{' '}
                   <span className="text-gold">{SUGGESTED_REWARD.gold} gold</span>
                 </p>
               </div>
               <button
                 type="button"
-                aria-label={`Accept: ${suggestionTitle(skill, s.daysSince)}`}
-                onClick={() => void run(() => acceptSuggestion(skill, s.daysSince))}
-                className="bg-accent text-accent-ink rounded-lg p-2"
+                aria-label={`Dismiss suggestion for ${skill.name}`}
+                onClick={() => void run(() => dismissSuggestion(skill.id, world.today))}
+                className="text-faint hover:text-ink rounded-full p-2 transition-colors"
               >
-                <Plus aria-hidden className="size-4" />
+                <XIcon aria-hidden className="size-4" />
               </button>
               <button
                 type="button"
-                aria-label={`Dismiss suggestion for ${skill.name}`}
-                onClick={() => void run(() => dismissSuggestion(skill.id, world.today))}
-                className="text-faint hover:text-ink rounded-lg p-2"
+                aria-label={`Accept: ${title}`}
+                onClick={() => void run(() => acceptSuggestion(skill, s.daysSince))}
+                className="bg-raised hover:bg-line flex h-8 items-center gap-1 rounded-full pr-3 pl-2 text-xs font-semibold transition-colors"
               >
-                <X aria-hidden className="size-4" />
+                <PlusIcon aria-hidden weight="bold" className="size-3.5" /> Take it
               </button>
             </li>
           )
         })}
-      </ul>
+      </Group>
     </section>
   )
 }

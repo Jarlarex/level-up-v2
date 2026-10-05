@@ -1,10 +1,28 @@
-import { ArrowLeft, Check, Pencil, Plus, Star, Timer, Trash2, X } from 'lucide-react'
+import {
+  ArrowLeftIcon,
+  CheckIcon,
+  PencilSimpleIcon,
+  PlusIcon,
+  StarIcon,
+  TimerIcon,
+  TrashIcon,
+  XIcon,
+} from '@phosphor-icons/react'
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { useUi } from '../../app/store'
 import { useAction } from '../../app/useAction'
 import { useWorld } from '../../app/useWorld'
-import { Button, EmptyState, Sheet, SkillIcon, TextInput, XpBar } from '../../components/ui'
+import {
+  Button,
+  EmptyState,
+  Group,
+  LevelRing,
+  SectionHeading,
+  Sheet,
+  SkillIcon,
+  TextInput,
+} from '../../components/ui'
 import { skills as skillRepo } from '../../data/repositories'
 import { deleteSkill, prestigeSkill } from '../../data/services'
 import type { Skill } from '../../data/types'
@@ -13,7 +31,7 @@ import { MAX_LEVEL, RANKS, addDays, dayRange, nextRank, rankForLevel } from '../
 import { formatDay, formatHours } from '../../lib/format'
 import { NotFound } from '../placeholder/Placeholder'
 import { StartTimerSheet } from '../timer/Timer'
-import { SkillCard } from './SkillsScreen'
+import { SkillRow } from './SkillsScreen'
 import { SkillEditor } from './SkillEditor'
 
 export function SkillDetail() {
@@ -53,69 +71,79 @@ export function SkillDetail() {
         to="/skills"
         className="text-muted hover:text-ink -mb-2 flex w-fit items-center gap-1 text-sm"
       >
-        <ArrowLeft aria-hidden className="size-4" /> Skills
+        <ArrowLeftIcon aria-hidden className="size-4" /> Skills
       </Link>
 
-      <header className="bg-surface border-line rounded-2xl border p-5">
-        <div className="flex items-start gap-4">
-          <SkillIcon icon={skill.icon} color={skill.color} size="lg" />
-          <div className="min-w-0 flex-1">
-            <h1 className="font-display truncate text-2xl font-bold tracking-tight">
-              {skill.name}
-            </h1>
-            <p className="text-muted text-sm">
-              {rank.name}
-              {p.prestige > 0 && (
-                <span className="text-gold ml-2 inline-flex items-center gap-0.5">
-                  <Star aria-hidden className="size-3.5 fill-current" /> ×{p.prestige}
-                </span>
-              )}
-            </p>
-          </div>
-          <p className="font-display text-4xl font-bold tabular-nums">
-            <span className="sr-only">Level </span>
-            {p.level.level}
+      <header className="flex items-center gap-5">
+        <LevelRing
+          level={p.level.level}
+          progress={p.level.progress}
+          color={skill.color}
+          size={112}
+          stroke={5}
+          label={`Level ${p.level.level}`}
+        />
+        <div className="min-w-0 flex-1">
+          <h1 className="font-display flex items-center gap-2 text-3xl font-bold">
+            <SkillIcon icon={skill.icon} color={skill.color} size="lg" />
+            <span className="truncate">{skill.name}</span>
+          </h1>
+          <p className="text-muted mt-0.5 text-sm">
+            {[rank.name, world.categories.find((c) => c.id === skill.categoryId)?.name]
+              .filter(Boolean)
+              .join(' · ')}
+            {p.prestige > 0 && (
+              <span className="text-gold ml-2 inline-flex items-center gap-0.5">
+                <StarIcon aria-hidden weight="fill" className="size-3.5" />
+                <span className="font-num">{p.prestige}</span>
+              </span>
+            )}
+          </p>
+          <p className="text-faint mt-2 text-xs">
+            {p.level.isMax ? (
+              'Max level'
+            ) : (
+              <>
+                <span className="font-num text-ink text-sm">
+                  {Math.floor(p.level.xpIntoLevel).toLocaleString()}
+                </span>{' '}
+                of {p.level.xpForLevel.toLocaleString()} XP ·{' '}
+                {Math.ceil(p.level.xpForLevel - p.level.xpIntoLevel).toLocaleString()} to level{' '}
+                {p.level.level + 1}
+              </>
+            )}
           </p>
         </div>
-        <XpBar progress={p.level.progress} label="Progress to next level" className="mt-4" />
-        <p className="text-faint mt-1.5 flex justify-between text-xs tabular-nums">
-          {p.level.isMax ? (
-            <span>Max level</span>
-          ) : (
-            <>
-              <span>
-                {Math.floor(p.level.xpIntoLevel)} / {p.level.xpForLevel} XP
-              </span>
-              <span>
-                {Math.ceil(p.level.xpForLevel - p.level.xpIntoLevel)} to level {p.level.level + 1}
-              </span>
-            </>
-          )}
-        </p>
-        <div className="mt-4 flex flex-wrap gap-2">
-          <Button variant="primary" onClick={() => openQuickLog({ skillId: skill.id })}>
-            <Plus aria-hidden className="size-4" /> Log
-          </Button>
-          {skill.mode !== 'amount' && skill.mode !== 'session' && (
-            <Button onClick={() => setTimer(true)}>
-              <Timer aria-hidden className="size-4" /> Timer
-            </Button>
-          )}
-          <Button variant="ghost" onClick={() => setEditing(true)}>
-            <Pencil aria-hidden className="size-4" /> Edit
-          </Button>
-          <Button variant="ghost" aria-label={`Delete ${skill.name}`} onClick={() => void remove()}>
-            <Trash2 aria-hidden className="size-4" />
-          </Button>
-        </div>
-        {p.level.level >= MAX_LEVEL && (
-          <Button className="mt-3 w-full" variant="primary" onClick={() => setPrestiging(true)}>
-            <Star aria-hidden className="size-4" /> Prestige
-          </Button>
-        )}
       </header>
 
-      <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+      <div className="flex flex-wrap gap-2">
+        <Button variant="primary" onClick={() => openQuickLog({ skillId: skill.id })}>
+          <PlusIcon aria-hidden weight="bold" className="size-4" /> Log
+        </Button>
+        {skill.mode !== 'amount' && skill.mode !== 'session' && (
+          <Button onClick={() => setTimer(true)}>
+            <TimerIcon aria-hidden className="size-4" /> Timer
+          </Button>
+        )}
+        <Button onClick={() => setEditing(true)}>
+          <PencilSimpleIcon aria-hidden className="size-4" /> Edit
+        </Button>
+        <Button
+          variant="ghost"
+          aria-label={`Delete ${skill.name}`}
+          className="ml-auto"
+          onClick={() => void remove()}
+        >
+          <TrashIcon aria-hidden className="size-4" />
+        </Button>
+        {p.level.level >= MAX_LEVEL && (
+          <Button className="w-full" variant="primary" onClick={() => setPrestiging(true)}>
+            <StarIcon aria-hidden weight="fill" className="size-4" /> Prestige
+          </Button>
+        )}
+      </div>
+
+      <dl className="divide-line grid grid-cols-4 divide-x">
         <Stat label="Total XP" value={Math.round(p.totalXp).toLocaleString()} />
         <Stat label="Time" value={formatHours(p.totalMinutes)} />
         <Stat label="Entries" value={String(p.entryCount)} />
@@ -142,37 +170,33 @@ export function SkillDetail() {
 
       {children.length > 0 && (
         <section aria-labelledby="children-heading">
-          <h2 id="children-heading" className="font-display mb-2 text-lg font-semibold">
-            Sub-skills
-          </h2>
-          <ul className="grid gap-2 sm:grid-cols-2">
+          <SectionHeading id="children-heading">Sub-skills</SectionHeading>
+          <Group>
             {children.map((c) => (
               <li key={c.id}>
-                <SkillCard world={world} skill={c} />
+                <SkillRow world={world} skill={c} />
               </li>
             ))}
-          </ul>
+          </Group>
         </section>
       )}
 
       <Notes skill={skill} />
 
       <section aria-labelledby="activity-heading">
-        <h2 id="activity-heading" className="font-display mb-2 text-lg font-semibold">
-          Activity
-        </h2>
+        <SectionHeading id="activity-heading">Activity</SectionHeading>
         {entries.length === 0 ? (
           <EmptyState>
             Nothing logged yet. Your first entry gets a first-of-the-day bonus.
           </EmptyState>
         ) : (
-          <ul className="divide-line bg-surface border-line divide-y rounded-xl border">
+          <ul className="divide-line bg-surface divide-y rounded-[var(--radius-group)]">
             {entries.slice(0, 50).map((e) => (
               <li key={e.id}>
                 <button
                   type="button"
                   onClick={() => openQuickLog({ entryId: e.id })}
-                  className="hover:bg-raised flex w-full items-center justify-between gap-3 px-4 py-3 text-left text-sm"
+                  className="hover:bg-raised/60 flex w-full items-center justify-between gap-3 px-4 py-3 text-left text-sm transition-colors"
                 >
                   <span className="min-w-0">
                     <span className="block font-medium">
@@ -189,7 +213,7 @@ export function SkillDetail() {
                       {e.note && ` · ${e.note}`}
                     </span>
                   </span>
-                  <span className="text-xp shrink-0 font-semibold tabular-nums">
+                  <span className="font-num text-xp shrink-0 text-base">
                     +{world.progress.entryXp.get(e.id)?.total ?? 0}
                   </span>
                 </button>
@@ -214,9 +238,9 @@ export function SkillDetail() {
 
 function Stat({ label, value }: { label: string; value: string }) {
   return (
-    <div className="bg-surface border-line rounded-xl border p-3">
-      <dt className="text-faint text-xs">{label}</dt>
-      <dd className="font-display mt-0.5 truncate text-lg font-semibold tabular-nums">{value}</dd>
+    <div className="px-3 first:pl-0 last:pr-0">
+      <dt className="text-muted text-xs font-medium">{label}</dt>
+      <dd className="font-num mt-0.5 truncate text-xl">{value}</dd>
     </div>
   )
 }
@@ -237,7 +261,7 @@ function XpChart({ world, skill }: { world: World; skill: Skill }) {
   return (
     <section
       aria-labelledby="chart-heading"
-      className="bg-surface border-line rounded-2xl border p-4"
+      className="bg-surface rounded-[var(--radius-group)] p-4"
     >
       <div className="mb-3 flex items-baseline justify-between">
         <h2 id="chart-heading" className="text-sm font-semibold">
@@ -295,7 +319,7 @@ function Roadmap({ skill, level }: { skill: Skill; level: number }) {
           Roadmap
         </h2>
         <Button variant="ghost" className="h-8" onClick={() => setAdding((a) => !a)}>
-          <Plus aria-hidden className="size-4" /> Milestone
+          <PlusIcon aria-hidden className="size-4" /> Milestone
         </Button>
       </div>
       {adding && (
@@ -323,7 +347,7 @@ function Roadmap({ skill, level }: { skill: Skill; level: number }) {
             autoFocus
           />
           <Button type="submit" variant="primary" aria-label="Save milestone">
-            <Check aria-hidden className="size-4" />
+            <CheckIcon aria-hidden className="size-4" />
           </Button>
         </form>
       )}
@@ -337,7 +361,8 @@ function Roadmap({ skill, level }: { skill: Skill; level: number }) {
             >
               <span
                 aria-hidden
-                className={`absolute -left-[5px] size-2.5 rounded-full ${reached ? 'bg-xp' : 'bg-line'}`}
+                className="absolute -left-[5px] size-2.5 rounded-full"
+                style={{ backgroundColor: reached ? skill.color : 'var(--line)' }}
               />
               <span className="text-faint w-8 shrink-0 text-xs tabular-nums">{s.level}</span>
               <span
@@ -353,7 +378,7 @@ function Roadmap({ skill, level }: { skill: Skill; level: number }) {
                   onClick={() => void removeMilestone(s.level)}
                   className="text-faint hover:text-ink p-1"
                 >
-                  <X aria-hidden className="size-3.5" />
+                  <XIcon aria-hidden className="size-3.5" />
                 </button>
               )}
             </li>
@@ -378,7 +403,7 @@ function Notes({ skill }: { skill: Skill }) {
         placeholder="Goals, routines, things to remember…"
         onChange={(e) => setText(e.target.value)}
         onBlur={() => text !== skill.notes && void skillRepo.update(skill.id, { notes: text })}
-        className="bg-surface border-line placeholder:text-faint w-full rounded-xl border p-3 text-base sm:text-sm"
+        className="bg-surface placeholder:text-faint w-full rounded-[var(--radius-group)] p-3 text-base sm:text-sm"
       />
     </section>
   )
@@ -414,7 +439,7 @@ function PrestigeSheet({
         <>
           <Button onClick={onClose}>Not yet</Button>
           <Button variant="primary" className="flex-1" onClick={() => void confirm()}>
-            <Star aria-hidden className="size-4" /> Prestige
+            <StarIcon aria-hidden className="size-4" /> Prestige
           </Button>
         </>
       }
@@ -422,7 +447,7 @@ function PrestigeSheet({
       <div className="flex flex-col items-center gap-4 text-center">
         <p className="text-gold flex gap-1" aria-hidden>
           {Array.from({ length: next }, (_, i) => (
-            <Star key={i} className="size-6 fill-current" />
+            <StarIcon key={i} weight="fill" className="size-6" />
           ))}
         </p>
         <p>

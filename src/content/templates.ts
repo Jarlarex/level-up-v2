@@ -12,13 +12,13 @@ export interface CategoryTemplate {
 }
 
 export const DEFAULT_CATEGORIES: CategoryTemplate[] = [
-  { key: 'fitness', name: 'Fitness', icon: 'dumbbell', color: '#f87171' },
-  { key: 'mind', name: 'Mind', icon: 'brain', color: '#60a5fa' },
-  { key: 'creative', name: 'Creative', icon: 'palette', color: '#c084fc' },
-  { key: 'social', name: 'Social', icon: 'users', color: '#f472b6' },
-  { key: 'life', name: 'Life', icon: 'home', color: '#facc15' },
-  { key: 'career', name: 'Career', icon: 'briefcase', color: '#2dd4bf' },
-  { key: 'wellbeing', name: 'Wellbeing', icon: 'leaf', color: '#34d399' },
+  { key: 'fitness', name: 'Fitness', icon: 'dumbbell', color: '#b0613f' },
+  { key: 'mind', name: 'Mind', icon: 'brain', color: '#5b8db3' },
+  { key: 'creative', name: 'Creative', icon: 'palette', color: '#9a74a6' },
+  { key: 'social', name: 'Social', icon: 'users', color: '#c4677c' },
+  { key: 'life', name: 'Life', icon: 'home', color: '#c49a45' },
+  { key: 'career', name: 'Career', icon: 'briefcase', color: '#4c9a90' },
+  { key: 'wellbeing', name: 'Wellbeing', icon: 'leaf', color: '#7d9b6a' },
 ]
 
 export interface SkillTemplate {

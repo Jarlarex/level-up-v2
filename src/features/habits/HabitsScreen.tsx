@@ -1,7 +1,7 @@
-import { Plus } from 'lucide-react'
+import { PlusIcon } from '@phosphor-icons/react'
 import { useState } from 'react'
 import { useWorld } from '../../app/useWorld'
-import { Button, EmptyState } from '../../components/ui'
+import { Button, EmptyState, Group } from '../../components/ui'
 import type { Habit } from '../../data/types'
 import { HabitEditor } from './HabitEditor'
 import { HabitRow } from './HabitRow'
@@ -19,7 +19,7 @@ export function HabitsScreen() {
     <div className="flex flex-col gap-5">
       <header className="flex items-center justify-between gap-3">
         <div>
-          <h1 className="font-display text-2xl font-bold tracking-tight">Habits</h1>
+          <h1 className="font-display text-3xl font-bold">Habits</h1>
           {list.length > 0 && (
             <p className="text-muted text-sm">
               {due.filter((h) => world.habitStats.get(h.id)!.doneToday).length} of {due.length} done
@@ -28,7 +28,7 @@ export function HabitsScreen() {
           )}
         </div>
         <Button variant="primary" onClick={() => setEditing('new')}>
-          <Plus aria-hidden className="size-4" /> New habit
+          <PlusIcon aria-hidden className="size-4" /> New habit
         </Button>
       </header>
 
@@ -45,28 +45,25 @@ export function HabitsScreen() {
         </EmptyState>
       ) : (
         <>
-          <ul className="flex flex-col gap-2">
+          <Group>
             {due.map((h) => (
               <li key={h.id}>
                 <HabitRow world={world} habit={h} onOpen={setEditing} />
               </li>
             ))}
-          </ul>
+          </Group>
           {rest.length > 0 && (
             <section aria-labelledby="not-today">
-              <h2
-                id="not-today"
-                className="text-faint mb-2 text-xs font-semibold tracking-wide uppercase"
-              >
+              <h2 id="not-today" className="text-muted mb-2 px-1 text-sm font-semibold">
                 Not due today
               </h2>
-              <ul className="flex flex-col gap-2">
+              <Group>
                 {rest.map((h) => (
                   <li key={h.id}>
                     <HabitRow world={world} habit={h} onOpen={setEditing} />
                   </li>
                 ))}
-              </ul>
+              </Group>
             </section>
           )}
         </>

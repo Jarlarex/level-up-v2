@@ -1,4 +1,4 @@
-import { Repeat, Sparkles } from 'lucide-react'
+import { RepeatIcon, SparkleIcon } from '@phosphor-icons/react'
 import { useMemo, useState } from 'react'
 import {
   Button,
@@ -23,12 +23,12 @@ import { ENTRY_PROBLEM_TEXT, addDays, type Difficulty } from '../../engine'
 import { useUi, type QuickLogPrefill } from '../../app/store'
 import { useWorld } from '../../app/useWorld'
 
-const MOODS: { value: Mood; label: string; emoji: string }[] = [
-  { value: 1, label: 'Rough', emoji: '😣' },
-  { value: 2, label: 'Meh', emoji: '😕' },
-  { value: 3, label: 'Okay', emoji: '🙂' },
-  { value: 4, label: 'Good', emoji: '😄' },
-  { value: 5, label: 'Great', emoji: '🤩' },
+const MOODS: { value: Mood; label: string }[] = [
+  { value: 1, label: 'Rough' },
+  { value: 2, label: 'Meh' },
+  { value: 3, label: 'Okay' },
+  { value: 4, label: 'Good' },
+  { value: 5, label: 'Great' },
 ]
 
 const DIFFICULTY_OPTIONS: { value: Difficulty; label: string }[] = [
@@ -131,10 +131,11 @@ function QuickLogForm({
   }
   const draft = { skillId, ...fields }
 
+  // Only preview once every field this skill needs has a usable value.
+  const filled = (v: number | undefined, needed: boolean) =>
+    needed ? v !== undefined && v > 0 : true
   const preview =
-    !editing &&
-    (draft.minutes === undefined || draft.minutes > 0) &&
-    (draft.amount === undefined || draft.amount > 0)
+    !editing && filled(draft.minutes, showMinutes) && filled(draft.amount, showAmount)
       ? previewEntry(world, draft)
       : null
 
@@ -209,7 +210,7 @@ function QuickLogForm({
                 onClick={repeatLast}
                 className="text-accent flex items-center gap-1 text-xs font-semibold"
               >
-                <Repeat aria-hidden className="size-3.5" /> Repeat last
+                <RepeatIcon aria-hidden className="size-3.5" /> Repeat last
               </button>
             )}
           </div>
@@ -323,19 +324,17 @@ function QuickLogForm({
             placeholder="What did you work on?"
             className={`${inputClass} h-auto py-2`}
           />
-          <div role="radiogroup" aria-label="Mood" className="flex gap-2">
+          <div role="radiogroup" aria-label="How did it feel?" className="flex flex-wrap gap-1.5">
             {MOODS.map((m) => (
               <button
                 key={m.value}
                 type="button"
                 role="radio"
                 aria-checked={mood === m.value}
-                aria-label={m.label}
-                title={m.label}
                 onClick={() => setMood(mood === m.value ? undefined : m.value)}
-                className={`flex size-10 items-center justify-center rounded-lg border text-xl ${mood === m.value ? 'border-accent bg-accent/10' : 'border-line'}`}
+                className={`h-8 rounded-full px-3 text-sm font-medium transition-colors ${mood === m.value ? 'bg-ink text-bg' : 'bg-raised text-muted hover:text-ink'}`}
               >
-                {m.emoji}
+                {m.label}
               </button>
             ))}
           </div>
@@ -370,7 +369,7 @@ function QuickLogForm({
           </dl>
           {preview.levelsGained > 0 && (
             <p className="text-accent mt-2 flex items-center gap-1.5 font-semibold">
-              <Sparkles aria-hidden className="size-4" /> Reaches level {preview.levelAfter}
+              <SparkleIcon aria-hidden className="size-4" /> Reaches level {preview.levelAfter}
             </p>
           )}
         </section>

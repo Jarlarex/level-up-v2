@@ -1,4 +1,4 @@
-import { X } from 'lucide-react'
+import { XIcon } from '@phosphor-icons/react'
 import {
   createElement,
   useEffect,
@@ -9,15 +9,17 @@ import {
   type KeyboardEvent,
   type ReactNode,
 } from 'react'
+import { avatarFor } from '../content/avatars'
 import { iconFor } from '../content/icons'
 
 type Variant = 'primary' | 'secondary' | 'ghost' | 'danger'
 
 const VARIANTS: Record<Variant, string> = {
-  primary: 'bg-accent text-accent-ink hover:brightness-110',
+  // Primary is inverted ink: neutral, never a brand hue.
+  primary: 'bg-ink text-bg hover:bg-ink/85',
   secondary: 'bg-raised text-ink hover:bg-line',
   ghost: 'text-muted hover:bg-raised hover:text-ink',
-  danger: 'bg-danger/10 text-danger hover:bg-danger/20',
+  danger: 'text-danger hover:bg-danger/10',
 }
 
 export function Button({
@@ -28,7 +30,7 @@ export function Button({
   return (
     <button
       type="button"
-      className={`inline-flex h-10 items-center justify-center gap-2 rounded-lg px-4 text-sm font-semibold transition-[filter,background-color,transform] select-none active:scale-[0.97] disabled:pointer-events-none disabled:opacity-50 ${VARIANTS[variant]} ${className}`}
+      className={`inline-flex h-10 items-center justify-center gap-2 rounded-[var(--radius-control)] px-4 text-sm font-semibold transition-[background-color,color,transform] duration-150 select-none active:scale-[0.97] disabled:pointer-events-none disabled:opacity-40 ${VARIANTS[variant]} ${className}`}
       {...props}
     />
   )
@@ -36,7 +38,7 @@ export function Button({
 
 /**
  * Modal built on <dialog>: focus trapping, Escape and the top layer come from the browser.
- * Renders as a bottom sheet on phones and a centred panel from `sm` up.
+ * A bottom sheet with a grab handle on phones, a centred panel from `sm` up.
  */
 export function Sheet({
   open,
@@ -71,26 +73,27 @@ export function Sheet({
       aria-labelledby={titleId}
       onClose={onClose}
       onClick={(e) => e.target === ref.current && onClose()}
-      className="bg-surface text-ink border-line backdrop:bg-black/60 fixed inset-x-0 bottom-0 top-auto m-0 max-h-[92dvh] w-full max-w-none rounded-t-2xl border p-0 sm:inset-0 sm:m-auto sm:max-w-lg sm:rounded-2xl"
+      className="sheet bg-surface text-ink fixed inset-x-0 top-auto bottom-0 m-0 max-h-[92dvh] w-full max-w-none rounded-t-[22px] p-0 shadow-[0_-12px_40px_-12px_rgb(0_0_0/0.5)] backdrop:bg-black/55 sm:inset-0 sm:m-auto sm:max-w-lg sm:rounded-[var(--radius-group)]"
     >
       {open && (
         <div className="flex max-h-[92dvh] flex-col">
-          <header className="border-line flex items-center justify-between border-b px-5 py-3">
-            <h2 id={titleId} className="font-display text-lg font-semibold">
+          <div aria-hidden className="bg-line mx-auto mt-2 h-1 w-9 rounded-full sm:hidden" />
+          <header className="flex items-center justify-between px-5 pt-3 pb-2 sm:pt-5">
+            <h2 id={titleId} className="font-display text-xl font-bold">
               {title}
             </h2>
             <button
               type="button"
               aria-label="Close"
               onClick={onClose}
-              className="text-muted hover:bg-raised -mr-2 rounded-lg p-2"
+              className="text-muted hover:bg-raised hover:text-ink -mr-2 rounded-full p-2 transition-colors"
             >
-              <X aria-hidden className="size-5" />
+              <XIcon aria-hidden className="size-5" />
             </button>
           </header>
-          <div className="overflow-y-auto px-5 py-4">{children}</div>
+          <div className="overflow-y-auto px-5 pt-2 pb-6">{children}</div>
           {footer && (
-            <footer className="border-line flex gap-2 border-t px-5 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+            <footer className="flex gap-2 px-5 pt-2 pb-[max(1rem,env(safe-area-inset-bottom))]">
               {footer}
             </footer>
           )}
@@ -119,7 +122,7 @@ export function Field({
   const describedBy = error ? `${id}-error` : hint ? `${id}-hint` : undefined
   return (
     <div className="flex flex-col gap-1.5">
-      <label htmlFor={id} className="text-sm font-medium">
+      <label htmlFor={id} className="text-muted text-sm font-medium">
         {label}
       </label>
       {children({ id, 'aria-describedby': describedBy, 'aria-invalid': error ? true : undefined })}
@@ -137,7 +140,7 @@ export function Field({
 }
 
 export const inputClass =
-  'bg-bg border-line placeholder:text-faint h-10 w-full rounded-lg border px-3 text-base sm:text-sm focus-visible:outline-accent'
+  'bg-raised placeholder:text-faint h-11 w-full rounded-[var(--radius-control)] border border-transparent px-3 text-base transition-colors hover:border-line focus-visible:border-ink/40 focus-visible:outline-none sm:text-sm'
 
 export function TextInput(props: InputHTMLAttributes<HTMLInputElement>) {
   return <input {...props} className={`${inputClass} ${props.className ?? ''}`} />
@@ -177,7 +180,7 @@ export function Segmented<T extends string>({
       role="radiogroup"
       aria-label={label}
       onKeyDown={onKey}
-      className="bg-bg border-line flex rounded-lg border p-0.5"
+      className="bg-raised flex rounded-[var(--radius-control)] p-[3px]"
     >
       {options.map((o) => {
         const active = o.value === value
@@ -190,7 +193,7 @@ export function Segmented<T extends string>({
             tabIndex={active ? 0 : -1}
             data-value={o.value}
             onClick={() => onChange(o.value)}
-            className={`h-8 flex-1 rounded-md px-2 text-sm font-medium transition-colors ${active ? 'bg-raised text-ink shadow-sm' : 'text-muted hover:text-ink'}`}
+            className={`h-8 flex-1 rounded-[7px] px-2 text-sm font-medium transition-[background-color,color] duration-150 ${active ? 'bg-surface text-ink shadow-[0_1px_2px_rgb(0_0_0/0.25)]' : 'text-muted hover:text-ink'}`}
           >
             {o.label}
           </button>
@@ -200,15 +203,18 @@ export function Segmented<T extends string>({
   )
 }
 
+/** Thin progress bar. Takes a skill's colour; defaults to the "progress made" colour. */
 export function XpBar({
   progress,
   label,
   className = '',
+  color,
   tone = 'xp',
 }: {
   progress: number
   label: string
   className?: string
+  color?: string
   tone?: 'xp' | 'accent'
 }) {
   const pct = Math.round(Math.min(1, Math.max(0, progress)) * 100)
@@ -219,16 +225,17 @@ export function XpBar({
       aria-valuemin={0}
       aria-valuemax={100}
       aria-valuenow={pct}
-      className={`bg-raised h-2 overflow-hidden rounded-full ${className}`}
+      className={`bg-raised h-1.5 overflow-hidden rounded-[3px] ${className}`}
     >
       <div
-        className={`h-full rounded-full transition-[width] duration-500 ease-out ${tone === 'xp' ? 'bg-xp' : 'bg-accent'}`}
-        style={{ width: `${pct}%` }}
+        className={`h-full rounded-[3px] transition-[width] duration-700 ease-out ${color ? '' : tone === 'xp' ? 'bg-xp' : 'bg-ink'}`}
+        style={{ width: `${pct}%`, backgroundColor: color }}
       />
     </div>
   )
 }
 
+/** A skill's icon as a plain coloured glyph: no tile behind it. */
 export function SkillIcon({
   icon,
   color,
@@ -238,23 +245,133 @@ export function SkillIcon({
   color: string
   size?: 'sm' | 'md' | 'lg'
 }) {
-  const box = { sm: 'size-8 rounded-lg', md: 'size-10 rounded-xl', lg: 'size-14 rounded-2xl' }[size]
   const glyph = { sm: 'size-4', md: 'size-5', lg: 'size-7' }[size]
+  return createElement(iconFor(icon), {
+    'aria-hidden': true,
+    weight: 'duotone',
+    className: `shrink-0 ${glyph}`,
+    style: { color },
+  })
+}
+
+/**
+ * A level number inside a ring that fills with progress to the next level, in the skill's colour.
+ * Replaces the icon-in-a-tile pattern: the number is the thing you care about.
+ */
+export function LevelRing({
+  level,
+  progress,
+  color,
+  size = 44,
+  stroke = 3,
+  label,
+}: {
+  level: number
+  progress: number
+  color: string
+  size?: number
+  stroke?: number
+  label?: string
+}) {
+  const r = (size - stroke) / 2
+  const c = 2 * Math.PI * r
+  const p = Math.min(1, Math.max(0, progress))
+  return (
+    <span
+      className="relative inline-flex shrink-0 items-center justify-center"
+      style={{ width: size, height: size }}
+      role="img"
+      aria-label={label ?? `Level ${level}, ${Math.round(p * 100)}% to the next`}
+    >
+      <svg width={size} height={size} className="absolute inset-0 -rotate-90" aria-hidden>
+        <circle
+          cx={size / 2}
+          cy={size / 2}
+          r={r}
+          fill="none"
+          stroke="var(--raised)"
+          strokeWidth={stroke}
+        />
+        <circle
+          cx={size / 2}
+          cy={size / 2}
+          r={r}
+          fill="none"
+          stroke={color}
+          strokeWidth={stroke}
+          strokeLinecap="round"
+          strokeDasharray={c}
+          strokeDashoffset={c * (1 - p)}
+          className="transition-[stroke-dashoffset] duration-700 ease-out"
+        />
+      </svg>
+      <span
+        aria-hidden
+        className="font-num relative leading-none"
+        style={{ fontSize: size * 0.38 }}
+      >
+        {level}
+      </span>
+    </span>
+  )
+}
+
+/** Inset grouped list: one surface, hairline dividers, no per-row borders. */
+export function Group({ children, className = '' }: { children: ReactNode; className?: string }) {
+  return (
+    <ul
+      className={`bg-surface divide-line divide-y overflow-hidden rounded-[var(--radius-group)] ${className}`}
+    >
+      {children}
+    </ul>
+  )
+}
+
+/** Small, muted, sentence-case section heading with an optional trailing action. */
+export function SectionHeading({
+  id,
+  children,
+  action,
+}: {
+  id: string
+  children: ReactNode
+  action?: ReactNode
+}) {
+  return (
+    <div className="mb-2 flex items-baseline justify-between gap-3 px-1">
+      <h2 id={id} className="text-muted text-sm font-semibold">
+        {children}
+      </h2>
+      {action}
+    </div>
+  )
+}
+
+export function Avatar({ avatar, size = 48 }: { avatar: string; size?: number }) {
+  const a = avatarFor(avatar)
   return (
     <span
       aria-hidden
-      className={`flex shrink-0 items-center justify-center ${box}`}
-      style={{ backgroundColor: `color-mix(in srgb, ${color} 15%, transparent)`, color }}
+      className="inline-flex shrink-0 items-center justify-center rounded-[30%]"
+      style={{
+        width: size,
+        height: size,
+        color: a.color,
+        backgroundColor: `color-mix(in srgb, ${a.color} 18%, var(--surface))`,
+      }}
     >
-      {createElement(iconFor(icon), { className: glyph })}
+      {createElement(a.icon, {
+        weight: 'duotone',
+        style: { width: size * 0.55, height: size * 0.55 },
+      })}
     </span>
   )
 }
 
 export function EmptyState({ children, action }: { children: ReactNode; action?: ReactNode }) {
   return (
-    <div className="border-line text-muted flex flex-col items-center gap-3 rounded-2xl border border-dashed p-8 text-center text-sm">
-      <p className="max-w-sm">{children}</p>
+    <div className="bg-surface text-muted flex flex-col items-start gap-3 rounded-[var(--radius-group)] p-5 text-sm">
+      <p className="max-w-prose">{children}</p>
       {action}
     </div>
   )

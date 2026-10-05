@@ -1,15 +1,15 @@
 import {
-  CalendarCheck,
-  Home,
-  type LucideIcon,
-  Plus,
-  ScrollText,
-  Settings,
-  Shield,
-  Sparkles,
-  Store,
-  Trophy,
-} from 'lucide-react'
+  BarbellIcon,
+  CalendarCheckIcon,
+  GearIcon,
+  HouseIcon,
+  PlusIcon,
+  ScrollIcon,
+  StorefrontIcon,
+  TrophyIcon,
+  UserCircleIcon,
+  type Icon as PhosphorIcon,
+} from '@phosphor-icons/react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect } from 'react'
 import { Navigate, NavLink, Outlet } from 'react-router'
@@ -22,42 +22,20 @@ import { useUi } from './store'
 interface NavItem {
   to: string
   label: string
-  icon: LucideIcon
+  icon: PhosphorIcon
   mobile: boolean
 }
 
 const NAV: NavItem[] = [
-  { to: '/', label: 'Home', icon: Home, mobile: true },
-  { to: '/skills', label: 'Skills', icon: Sparkles, mobile: true },
-  { to: '/quests', label: 'Quests', icon: ScrollText, mobile: true },
-  { to: '/habits', label: 'Habits', icon: CalendarCheck, mobile: false },
-  { to: '/character', label: 'Character', icon: Shield, mobile: true },
-  { to: '/achievements', label: 'Achievements', icon: Trophy, mobile: false },
-  { to: '/shop', label: 'Shop', icon: Store, mobile: false },
-  { to: '/settings', label: 'Settings', icon: Settings, mobile: false },
+  { to: '/', label: 'Today', icon: HouseIcon, mobile: true },
+  { to: '/skills', label: 'Skills', icon: BarbellIcon, mobile: true },
+  { to: '/quests', label: 'Quests', icon: ScrollIcon, mobile: true },
+  { to: '/habits', label: 'Habits', icon: CalendarCheckIcon, mobile: false },
+  { to: '/character', label: 'You', icon: UserCircleIcon, mobile: true },
+  { to: '/achievements', label: 'Achievements', icon: TrophyIcon, mobile: false },
+  { to: '/shop', label: 'Shop', icon: StorefrontIcon, mobile: false },
+  { to: '/settings', label: 'Settings', icon: GearIcon, mobile: false },
 ]
-
-function LogButton({
-  className = '',
-  withLabel = false,
-}: {
-  className?: string
-  withLabel?: boolean
-}) {
-  const open = useUi((s) => s.openQuickLog)
-  return (
-    <button
-      type="button"
-      aria-label={withLabel ? undefined : 'Log activity'}
-      title="Log activity (L)"
-      onClick={() => open()}
-      className={`bg-accent text-accent-ink flex items-center justify-center gap-2 rounded-full font-semibold shadow-lg transition-transform active:scale-95 ${className}`}
-    >
-      <Plus aria-hidden className="size-6" strokeWidth={2.5} />
-      {withLabel && 'Log activity'}
-    </button>
-  )
-}
 
 /** Pressing L anywhere outside a text field opens the Quick Log. */
 function useLogShortcut() {
@@ -76,51 +54,74 @@ function useLogShortcut() {
 }
 
 export function Shell() {
-  const mobile = NAV.filter((n) => n.mobile)
   const settings = useLiveQuery(getSettings)
+  const open = useUi((s) => s.openQuickLog)
   useLogShortcut()
   if (settings && !settings.profile.onboarded) return <Navigate to="/welcome" replace />
+
   return (
-    <div className="min-h-dvh md:grid md:grid-cols-[15rem_1fr]">
-      <aside className="border-line bg-surface sticky top-0 hidden h-dvh flex-col gap-1 border-r p-4 md:flex">
-        <p className="font-display mb-6 px-3 text-xl font-bold tracking-tight">Level Up</p>
-        <nav aria-label="Main" className="flex flex-col gap-1">
+    <div className="min-h-dvh md:grid md:grid-cols-[13.5rem_1fr]">
+      <aside className="sticky top-0 hidden h-dvh flex-col px-3 py-6 md:flex">
+        <p className="font-num mb-8 px-3 text-2xl tracking-tight uppercase">
+          Level<span className="text-faint">/</span>Up
+        </p>
+        <nav aria-label="Main" className="flex flex-col gap-0.5">
           {NAV.map(({ to, label, icon: Icon }) => (
             <NavLink
               key={to}
               to={to}
               end={to === '/'}
               className={({ isActive }) =>
-                `flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
-                  isActive ? 'bg-raised text-ink' : 'text-muted hover:bg-raised hover:text-ink'
+                `flex items-center gap-3 rounded-[var(--radius-control)] px-3 py-2 text-sm font-medium transition-colors ${
+                  isActive ? 'bg-surface text-ink' : 'text-muted hover:text-ink'
                 }`
               }
             >
-              <Icon aria-hidden className="size-4" />
-              {label}
+              {({ isActive }) => (
+                <>
+                  <Icon
+                    aria-hidden
+                    weight={isActive ? 'fill' : 'regular'}
+                    className="size-[18px]"
+                  />
+                  {label}
+                </>
+              )}
             </NavLink>
           ))}
         </nav>
-        <LogButton withLabel className="mt-auto h-11 w-full !rounded-lg" />
+        <button
+          type="button"
+          title="Log activity (L)"
+          onClick={() => open()}
+          className="bg-ink text-bg hover:bg-ink/85 mt-auto flex h-11 items-center justify-center gap-2 rounded-[var(--radius-control)] text-sm font-semibold transition-[background-color,transform] active:scale-[0.97]"
+        >
+          <PlusIcon aria-hidden weight="bold" className="size-4" />
+          Log activity
+          <kbd className="text-bg/60 ml-1 font-sans text-xs">L</kbd>
+        </button>
       </aside>
 
-      <main className="mx-auto w-full max-w-3xl px-4 pt-6 pb-28 md:px-8 md:pb-10">
+      <main className="mx-auto w-full max-w-2xl px-4 pt-6 pb-32 md:px-8 md:pt-10 md:pb-12">
         <Outlet />
       </main>
 
+      {/* Phone: four tabs and a log button at the thumb's end of the bar. */}
       <nav
         aria-label="Main"
-        className="border-line bg-surface/95 fixed inset-x-0 bottom-0 grid grid-cols-5 items-center border-t pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
+        className="bg-bg/90 border-line fixed inset-x-0 bottom-0 z-30 flex items-center gap-1 border-t px-2 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur-md md:hidden"
       >
-        {mobile.slice(0, 2).map((n) => (
+        {NAV.filter((n) => n.mobile).map((n) => (
           <TabLink key={n.to} {...n} />
         ))}
-        <div className="flex justify-center">
-          <LogButton className="-mt-6 size-14" />
-        </div>
-        {mobile.slice(2).map((n) => (
-          <TabLink key={n.to} {...n} />
-        ))}
+        <button
+          type="button"
+          aria-label="Log activity"
+          onClick={() => open()}
+          className="bg-ink text-bg ml-1 flex h-11 w-14 shrink-0 items-center justify-center rounded-[14px] transition-transform active:scale-95"
+        >
+          <PlusIcon aria-hidden weight="bold" className="size-5" />
+        </button>
       </nav>
 
       <TimerPill />
@@ -138,11 +139,15 @@ function TabLink({ to, label, icon: Icon }: NavItem) {
       to={to}
       end={to === '/'}
       className={({ isActive }) =>
-        `flex flex-col items-center gap-0.5 py-2 text-[11px] font-medium ${isActive ? 'text-accent' : 'text-faint'}`
+        `flex flex-1 flex-col items-center gap-0.5 py-1 text-[11px] font-medium transition-colors ${isActive ? 'text-ink' : 'text-faint'}`
       }
     >
-      <Icon aria-hidden className="size-5" />
-      {label}
+      {({ isActive }) => (
+        <>
+          <Icon aria-hidden weight={isActive ? 'fill' : 'regular'} className="size-[22px]" />
+          {label}
+        </>
+      )}
     </NavLink>
   )
 }

@@ -1,4 +1,4 @@
-import { Search } from 'lucide-react'
+import { MagnifyingGlassIcon } from '@phosphor-icons/react'
 import { useMemo, useState } from 'react'
 import { useUi } from '../../app/store'
 import {
@@ -107,7 +107,7 @@ function TemplatePicker({
         Start from scratch
       </Button>
       <div className="relative">
-        <Search
+        <MagnifyingGlassIcon
           aria-hidden
           className="text-faint absolute top-1/2 left-3 size-4 -translate-y-1/2"
         />
@@ -125,9 +125,7 @@ function TemplatePicker({
         if (!list.length) return null
         return (
           <section key={cat.key} aria-label={cat.name}>
-            <h3 className="text-faint mb-2 text-xs font-semibold tracking-wide uppercase">
-              {cat.name}
-            </h3>
+            <h3 className="text-muted mb-2 px-1 text-sm font-semibold">{cat.name}</h3>
             <div className="grid grid-cols-2 gap-2">
               {list.map((t) => (
                 <button

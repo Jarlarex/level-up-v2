@@ -1,9 +1,14 @@
-import { Coins, Pencil, Plus, Undo2 } from 'lucide-react'
+import {
+  ArrowCounterClockwiseIcon,
+  CoinsIcon,
+  PencilSimpleIcon,
+  PlusIcon,
+} from '@phosphor-icons/react'
 import { useState } from 'react'
 import { useUi } from '../../app/store'
 import { useAction } from '../../app/useAction'
 import { useWorld } from '../../app/useWorld'
-import { Button, EmptyState, Field, Sheet, SkillIcon, TextInput } from '../../components/ui'
+import { Button, EmptyState, Field, Group, Sheet, SkillIcon, TextInput } from '../../components/ui'
 import { ICONS } from '../../content/icons'
 import { REWARD_IDEAS } from '../../content/rewards'
 import {
@@ -42,13 +47,13 @@ export function ShopScreen() {
     <div className="flex flex-col gap-6">
       <header className="flex items-center justify-between gap-3">
         <div>
-          <h1 className="font-display text-2xl font-bold tracking-tight">Reward shop</h1>
+          <h1 className="font-display text-3xl font-bold">Reward shop</h1>
           <p className="text-gold flex items-center gap-1.5 text-sm font-semibold">
-            <Coins aria-hidden className="size-4" /> {world.gold.balance} gold
+            <CoinsIcon aria-hidden className="size-4" /> {world.gold.balance} gold
           </p>
         </div>
         <Button variant="primary" onClick={() => setEditing('new')}>
-          <Plus aria-hidden className="size-4" /> New reward
+          <PlusIcon aria-hidden className="size-4" /> New reward
         </Button>
       </header>
 
@@ -67,19 +72,16 @@ export function ShopScreen() {
           and unlocking achievements, then spend it here.
         </EmptyState>
       ) : (
-        <ul className="grid gap-2 sm:grid-cols-2">
+        <Group>
           {list.map((r) => {
             const affordable = world.gold.balance >= r.price
             return (
-              <li
-                key={r.id}
-                className="bg-surface border-line flex items-center gap-3 rounded-xl border p-3"
-              >
+              <li key={r.id} className="flex items-center gap-3 px-4 py-3">
                 <SkillIcon icon={r.icon} color="var(--gold)" />
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-medium">{r.title}</p>
                   <p className="text-gold flex items-center gap-1 text-sm tabular-nums">
-                    <Coins aria-hidden className="size-3.5" /> {r.price}
+                    <CoinsIcon aria-hidden className="size-3.5" /> {r.price}
                     {!affordable && (
                       <span className="text-faint ml-1 text-xs">
                         · {r.price - world.gold.balance} to go
@@ -93,7 +95,7 @@ export function ShopScreen() {
                   onClick={() => setEditing(r)}
                   className="text-faint hover:text-ink rounded-lg p-2"
                 >
-                  <Pencil aria-hidden className="size-4" />
+                  <PencilSimpleIcon aria-hidden className="size-4" />
                 </button>
                 <Button
                   variant={affordable ? 'primary' : 'secondary'}
@@ -105,7 +107,7 @@ export function ShopScreen() {
               </li>
             )
           })}
-        </ul>
+        </Group>
       )}
 
       {history.length > 0 && (
@@ -113,7 +115,7 @@ export function ShopScreen() {
           <h2 id="history-heading" className="font-display mb-2 text-lg font-semibold">
             Purchases
           </h2>
-          <ul className="divide-line bg-surface border-line divide-y rounded-xl border">
+          <ul className="divide-line bg-surface divide-y rounded-[var(--radius-group)]">
             {history.map((p) => (
               <li key={p.id} className="flex items-center gap-3 px-4 py-3 text-sm">
                 <span className={`flex-1 ${p.refundedAt ? 'text-faint line-through' : ''}`}>
@@ -132,10 +134,10 @@ export function ShopScreen() {
                     }
                     className="text-faint hover:text-ink rounded p-1"
                   >
-                    <Undo2 aria-hidden className="size-4" />
+                    <ArrowCounterClockwiseIcon aria-hidden className="size-4" />
                   </button>
                 ) : (
-                  <span className="text-faint w-6 text-xs">Refunded</span>
+                  <span className="text-faint text-xs">Refunded</span>
                 )}
               </li>
             ))}

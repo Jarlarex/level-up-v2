@@ -1,4 +1,5 @@
 import Dexie, { type Table } from 'dexie'
+import { LEGACY_SKILL_COLORS } from '../content/icons'
 import type {
   AchievementUnlock,
   Category,
@@ -66,6 +67,18 @@ export class LevelUpDb extends Dexie {
       rewards: 'id, updatedAt',
       purchases: 'id, rewardId, updatedAt',
     })
+    this.version(4)
+      .stores({})
+      .upgrade(async (tx) => {
+        // The redesign replaced the first, saturated colour palette with a muted one.
+        const remap = (row: { color: string }) => {
+          const next = LEGACY_SKILL_COLORS[row.color.toLowerCase()]
+          if (next) row.color = next
+        }
+        for (const table of ['skills', 'habits', 'categories']) {
+          await tx.table<{ color: string }, string>(table).toCollection().modify(remap)
+        }
+      })
   }
 }
 

@@ -1,7 +1,7 @@
-import { Plus } from 'lucide-react'
+import { PlusIcon } from '@phosphor-icons/react'
 import { useState } from 'react'
 import { useWorld } from '../../app/useWorld'
-import { Button, EmptyState, Segmented } from '../../components/ui'
+import { Button, EmptyState, Group, Segmented } from '../../components/ui'
 import type { Quest } from '../../data/types'
 import type { QuestKind } from '../../engine'
 import { QuestCard } from './QuestCard'
@@ -35,9 +35,9 @@ export function QuestsScreen() {
   return (
     <div className="flex flex-col gap-5">
       <header className="flex items-center justify-between gap-3">
-        <h1 className="font-display text-2xl font-bold tracking-tight">Quests</h1>
+        <h1 className="font-display text-3xl font-bold">Quests</h1>
         <Button variant="primary" onClick={() => setEditing('new')}>
-          <Plus aria-hidden className="size-4" /> New quest
+          <PlusIcon aria-hidden className="size-4" /> New quest
         </Button>
       </header>
 
@@ -66,13 +66,13 @@ export function QuestsScreen() {
           {EMPTY[tab]}
         </EmptyState>
       ) : (
-        <ul className="flex flex-col gap-2">
+        <Group>
           {active.map((q) => (
             <li key={q.id}>
               <QuestCard world={world} quest={q} onOpen={setEditing} />
             </li>
           ))}
-        </ul>
+        </Group>
       )}
 
       {finished.length > 0 && (
@@ -80,13 +80,13 @@ export function QuestsScreen() {
           <summary className="text-muted cursor-pointer text-sm font-medium">
             Done and expired ({finished.length})
           </summary>
-          <ul className="mt-2 flex flex-col gap-2">
+          <Group className="mt-2">
             {finished.map((q) => (
               <li key={q.id}>
                 <QuestCard world={world} quest={q} onOpen={setEditing} />
               </li>
             ))}
-          </ul>
+          </Group>
         </details>
       )}
 

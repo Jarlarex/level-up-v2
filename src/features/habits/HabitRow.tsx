@@ -1,4 +1,4 @@
-import { Check, Flame } from 'lucide-react'
+import { CheckIcon, FlameIcon } from '@phosphor-icons/react'
 import { useAction } from '../../app/useAction'
 import { SkillIcon } from '../../components/ui'
 import { HABIT_EDIT_DAYS, toggleHabit } from '../../data/habits'
@@ -29,22 +29,23 @@ export function HabitRow({
   const toggle = (day: string) => void run(() => toggleHabit(habit.id, day))
 
   return (
-    <div className="bg-surface border-line flex items-center gap-3 rounded-xl border p-3">
+    <div className="flex items-center gap-3 px-4 py-3">
       <button
         type="button"
         role="checkbox"
         aria-checked={stats.doneToday}
         aria-label={`${habit.title} today`}
         onClick={() => toggle(world.today)}
-        className={`flex size-10 shrink-0 items-center justify-center rounded-xl border-2 transition-colors ${stats.doneToday ? 'border-transparent text-black' : 'border-line hover:border-faint'}`}
-        style={stats.doneToday ? { backgroundColor: habit.color } : undefined}
+        // Habits are round, quests are square: same size, so a mixed list lines up.
+        className="flex size-6 shrink-0 items-center justify-center rounded-full border-2 transition-[background-color,border-color] duration-200 active:scale-90"
+        style={{
+          borderColor: habit.color,
+          backgroundColor: stats.doneToday ? habit.color : 'transparent',
+        }}
       >
-        {stats.doneToday ? (
-          <Check aria-hidden className="size-5" strokeWidth={3} />
-        ) : (
-          <SkillIcon icon={habit.icon} color={habit.color} size="sm" />
-        )}
+        {stats.doneToday && <CheckIcon aria-hidden className="text-bg size-3.5" weight="bold" />}
       </button>
+      <SkillIcon icon={habit.icon} color={habit.color} size="sm" />
 
       <button
         type="button"
@@ -102,7 +103,7 @@ export function HabitRow({
         className={`flex w-12 shrink-0 items-center justify-end gap-1 text-sm font-semibold tabular-nums ${stats.current ? 'text-flame' : 'text-faint'}`}
         title={`Streak: ${stats.current} ${stats.unit}${stats.current === 1 ? '' : 's'}`}
       >
-        <Flame aria-hidden className="size-4" />
+        <FlameIcon aria-hidden className="size-4" />
         {stats.current}
         <span className="sr-only">{stats.unit === 'week' ? 'week' : 'day'} streak</span>
       </p>

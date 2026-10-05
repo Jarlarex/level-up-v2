@@ -1,4 +1,4 @@
-import { Pause, Play, Square, Timer as TimerIcon, X } from 'lucide-react'
+import { PauseIcon, PlayIcon, StopIcon, TimerIcon, XIcon } from '@phosphor-icons/react'
 import { useEffect, useState } from 'react'
 import { timerElapsed, useTimer, useUi, type TimerMode } from '../../app/store'
 import { useWorld } from '../../app/useWorld'
@@ -62,9 +62,9 @@ export function TimerPill() {
         className="hover:bg-line rounded-full p-1.5"
       >
         {running ? (
-          <Pause aria-hidden className="size-4" />
+          <PauseIcon aria-hidden className="size-4" />
         ) : (
-          <Play aria-hidden className="size-4" />
+          <PlayIcon aria-hidden className="size-4" />
         )}
       </button>
       <button
@@ -73,7 +73,7 @@ export function TimerPill() {
         onClick={stop}
         className="bg-accent text-accent-ink rounded-full p-1.5"
       >
-        <Square aria-hidden className="size-3.5" />
+        <StopIcon aria-hidden className="size-3.5" />
       </button>
       <button
         type="button"
@@ -81,7 +81,7 @@ export function TimerPill() {
         onClick={() => window.confirm('Discard this timer without logging?') && t.reset()}
         className="text-muted hover:bg-line rounded-full p-1.5"
       >
-        <X aria-hidden className="size-4" />
+        <XIcon aria-hidden className="size-4" />
       </button>
     </div>
   )
@@ -116,7 +116,7 @@ export function StartTimerSheet({
             onClose()
           }}
         >
-          <Play aria-hidden className="size-4" /> Start
+          <PlayIcon aria-hidden className="size-4" /> Start
         </Button>
       }
     >

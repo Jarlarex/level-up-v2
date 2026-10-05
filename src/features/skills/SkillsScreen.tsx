@@ -1,8 +1,16 @@
-import { Plus } from 'lucide-react'
+import { CaretRightIcon, PlusIcon, StarIcon } from '@phosphor-icons/react'
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { useWorld } from '../../app/useWorld'
-import { Button, EmptyState, Segmented, SkillIcon, XpBar } from '../../components/ui'
+import {
+  Button,
+  EmptyState,
+  Group,
+  LevelRing,
+  SectionHeading,
+  Segmented,
+  SkillIcon,
+} from '../../components/ui'
 import type { Skill } from '../../data/types'
 import type { World } from '../../data/world'
 import { rankForLevel } from '../../engine'
@@ -31,11 +39,21 @@ export function SkillsScreen() {
   ].filter((g) => g.skills.length)
 
   return (
-    <div className="flex flex-col gap-6">
-      <header className="flex items-center justify-between gap-3">
-        <h1 className="font-display text-2xl font-bold tracking-tight">Skills</h1>
+    <div className="flex flex-col gap-7">
+      <header className="flex items-end justify-between gap-3">
+        <div>
+          <h1 className="font-display text-3xl font-bold">Skills</h1>
+          {world.skills.length > 0 && (
+            <p className="text-muted mt-0.5 text-sm">
+              {world.skills.length} tracked · levels add up to{' '}
+              <span className="font-num text-ink">
+                {[...world.progress.skills.values()].reduce((sum, p) => sum + p.level.level, 0)}
+              </span>
+            </p>
+          )}
+        </div>
         <Button variant="primary" onClick={() => setCreating(true)}>
-          <Plus aria-hidden className="size-4" /> New skill
+          <PlusIcon aria-hidden weight="bold" className="size-4" /> New skill
         </Button>
       </header>
 
@@ -64,19 +82,14 @@ export function SkillsScreen() {
           />
           {groups.map((g) => (
             <section key={g.id} aria-labelledby={`group-${g.id}`}>
-              <h2
-                id={`group-${g.id}`}
-                className="text-faint mb-2 text-xs font-semibold tracking-wide uppercase"
-              >
-                {g.name}
-              </h2>
-              <ul className="grid gap-2 sm:grid-cols-2">
+              <SectionHeading id={`group-${g.id}`}>{g.name}</SectionHeading>
+              <Group>
                 {g.skills.map((s) => (
                   <li key={s.id}>
-                    <SkillCard world={world} skill={s} />
+                    <SkillRow world={world} skill={s} />
                   </li>
                 ))}
-              </ul>
+              </Group>
             </section>
           ))}
         </>
@@ -98,35 +111,40 @@ function sortSkills(world: World, sort: Sort): Skill[] {
   return list.sort((a, b) => (p.get(b.id)?.totalXp ?? 0) - (p.get(a.id)?.totalXp ?? 0))
 }
 
-export function SkillCard({ world, skill }: { world: World; skill: Skill }) {
+/** A skill as a row inside a Group: level ring, name, rank and XP to go. */
+export function SkillRow({ world, skill }: { world: World; skill: Skill }) {
   const p = world.progress.skills.get(skill.id)!
   const parent = world.skills.find((s) => s.id === skill.parentId)
+  const toGo = Math.ceil(p.level.xpForLevel - p.level.xpIntoLevel)
   return (
     <Link
       to={`/skills/${skill.id}`}
-      className="bg-surface border-line hover:border-faint flex items-center gap-3 rounded-xl border p-3 transition-colors"
+      className="hover:bg-raised/60 flex items-center gap-3.5 px-4 py-3 transition-colors"
     >
-      <SkillIcon icon={skill.icon} color={skill.color} />
+      <LevelRing
+        level={p.level.level}
+        progress={p.level.progress}
+        color={skill.color}
+        label={`${skill.name}, level ${p.level.level}`}
+      />
       <div className="min-w-0 flex-1">
-        <div className="flex items-baseline justify-between gap-2">
-          <span className="truncate font-medium">{skill.name}</span>
-          <span className="font-display shrink-0 text-sm font-semibold tabular-nums">
-            {p.prestige > 0 && (
-              <span className="text-gold mr-1">{'★'.repeat(Math.min(p.prestige, 3))}</span>
-            )}
-            Lv {p.level.level}
-          </span>
-        </div>
+        <p className="flex items-center gap-1.5">
+          <SkillIcon icon={skill.icon} color={skill.color} size="sm" />
+          <span className="truncate font-semibold">{skill.name}</span>
+          {p.prestige > 0 && (
+            <span className="text-gold flex items-center" title={`${p.prestige} prestige stars`}>
+              <StarIcon aria-hidden weight="fill" className="size-3.5" />
+              <span className="font-num text-xs">{p.prestige}</span>
+            </span>
+          )}
+        </p>
         <p className="text-faint truncate text-xs">
           {rankForLevel(p.level.level).name}
-          {parent && ` · ${parent.name}`}
+          {parent && ` · part of ${parent.name}`}
+          {!p.level.isMax && ` · ${toGo.toLocaleString()} XP to ${p.level.level + 1}`}
         </p>
-        <XpBar
-          progress={p.level.progress}
-          label={`${skill.name} progress to next level`}
-          className="mt-2 h-1.5"
-        />
       </div>
+      <CaretRightIcon aria-hidden className="text-faint size-4" />
     </Link>
   )
 }

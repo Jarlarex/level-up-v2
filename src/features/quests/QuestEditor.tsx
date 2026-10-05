@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react'
+import { ArrowDownIcon, ArrowUpIcon, PlusIcon, TrashIcon } from '@phosphor-icons/react'
 import { useState } from 'react'
 import { useUi } from '../../app/store'
 import { useAction } from '../../app/useAction'
@@ -393,7 +393,7 @@ function StepsEditor({
                 onClick={() => move(i, -1)}
                 className="text-muted rounded p-1.5 disabled:opacity-30"
               >
-                <ArrowUp aria-hidden className="size-4" />
+                <ArrowUpIcon aria-hidden className="size-4" />
               </button>
               <button
                 type="button"
@@ -402,7 +402,7 @@ function StepsEditor({
                 onClick={() => move(i, 1)}
                 className="text-muted rounded p-1.5 disabled:opacity-30"
               >
-                <ArrowDown aria-hidden className="size-4" />
+                <ArrowDownIcon aria-hidden className="size-4" />
               </button>
               <button
                 type="button"
@@ -411,7 +411,7 @@ function StepsEditor({
                 onClick={() => onChange(steps.filter((_, j) => j !== i))}
                 className="text-muted rounded p-1.5 disabled:opacity-30"
               >
-                <Trash2 aria-hidden className="size-4" />
+                <TrashIcon aria-hidden className="size-4" />
               </button>
             </div>
           </div>
@@ -429,7 +429,7 @@ function StepsEditor({
           onChange([...steps, { id: newId(), title: '', condition: { type: 'manual' } }])
         }
       >
-        <Plus aria-hidden className="size-4" /> Add step
+        <PlusIcon aria-hidden className="size-4" /> Add step
       </Button>
     </fieldset>
   )

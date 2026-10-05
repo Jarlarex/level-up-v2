@@ -2,7 +2,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useRef } from 'react'
 import { useUi } from '../../app/store'
 import { useWorld } from '../../app/useWorld'
-import { Button, SkillIcon } from '../../components/ui'
+import { Button, LevelRing, SkillIcon } from '../../components/ui'
 import { ACHIEVEMENTS } from '../../content/achievements'
 import { syncAchievements } from '../../data/services'
 import { RANKS, newlyUnlocked, rankForLevel } from '../../engine'
@@ -38,45 +38,53 @@ export function LevelUpOverlay() {
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.2 }}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-6 backdrop-blur-sm"
+          className="bg-bg/95 fixed inset-0 z-50 flex flex-col items-center justify-center gap-6 p-6 text-center backdrop-blur-md"
         >
+          <p className="text-muted flex items-center gap-2 text-base font-medium">
+            {skill && <SkillIcon icon={skill.icon} color={skill.color} />}
+            <span id="levelup-title">
+              {current.kind === 'character' ? 'Your character' : (skill?.name ?? 'Skill')} reached
+              level {current.level}
+            </span>
+          </p>
           <motion.div
-            initial={{ scale: 0.85, y: 12 }}
-            animate={{ scale: 1, y: 0 }}
-            exit={{ scale: 0.95, opacity: 0 }}
-            transition={{ type: 'spring', stiffness: 380, damping: 26 }}
-            className="bg-surface border-line flex w-full max-w-xs flex-col items-center gap-3 rounded-3xl border p-8 text-center shadow-2xl"
+            initial={{ scale: 0.7, opacity: 0 }}
+            animate={{ scale: 1, opacity: 1 }}
+            exit={{ scale: 0.96, opacity: 0 }}
+            transition={{ type: 'spring', stiffness: 260, damping: 18 }}
           >
-            {skill ? (
-              <SkillIcon icon={skill.icon} color={skill.color} size="lg" />
-            ) : (
-              <span aria-hidden className="text-5xl">
-                ⭐
-              </span>
+            <LevelRing
+              level={current.level}
+              progress={1}
+              color={skill?.color ?? 'var(--ink)'}
+              size={196}
+              stroke={6}
+              label={`Level ${current.level}`}
+            />
+          </motion.div>
+          <motion.div
+            initial={{ y: 8, opacity: 0 }}
+            animate={{ y: 0, opacity: 1 }}
+            transition={{ delay: 0.25, duration: 0.3, ease: 'easeOut' }}
+            className="flex flex-col items-center gap-1"
+          >
+            {newRank && (
+              <p className="font-display text-2xl font-bold">
+                You’re now {aOrAn(newRank)} {newRank}
+              </p>
             )}
-            <p className="text-accent text-xs font-bold tracking-[0.2em] uppercase">Level up</p>
-            <h2 id="levelup-title" className="font-display text-2xl font-bold">
-              {current.kind === 'character' ? 'You' : (skill?.name ?? 'Skill')}
-            </h2>
-            <motion.p
-              initial={{ scale: 0.6, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              transition={{ delay: 0.15, type: 'spring', stiffness: 300, damping: 14 }}
-              className="font-display text-6xl font-bold tabular-nums"
-            >
-              {current.level}
-            </motion.p>
             {current.kind === 'skill' && (
               <p className="text-gold text-sm font-semibold">+{current.gold} gold</p>
             )}
-            {newRank && <p className="text-muted text-sm">New rank: {newRank}</p>}
             {current.kind === 'character' && (
-              <p className="text-muted text-sm">Your character grows with every skill.</p>
+              <p className="text-muted max-w-xs text-sm">
+                Every level in every skill adds to this one.
+              </p>
             )}
-            <Button ref={button} variant="primary" className="mt-2 w-full" onClick={dismiss}>
-              Nice
-            </Button>
           </motion.div>
+          <Button ref={button} variant="primary" className="w-48" onClick={dismiss}>
+            Continue
+          </Button>
         </motion.div>
       )}
     </AnimatePresence>
@@ -129,4 +137,8 @@ export function AchievementWatcher() {
     void syncAchievements().then(announce)
   }, [pending, announce])
   return null
+}
+
+function aOrAn(word: string): string {
+  return /^[aeiou]/i.test(word) ? 'an' : 'a'
 }

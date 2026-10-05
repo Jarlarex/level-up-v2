@@ -1,6 +1,7 @@
-import { Check } from 'lucide-react'
+import { CheckIcon } from '@phosphor-icons/react'
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
+import { AvatarPicker } from '../../components/AvatarPicker'
 import { Button, Field, SkillIcon, TextInput } from '../../components/ui'
 import { AVATARS } from '../../content/avatars'
 import { DEFAULT_CATEGORIES, SKILL_TEMPLATES } from '../../content/templates'
@@ -41,7 +42,9 @@ export function Welcome() {
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-lg flex-col gap-8 px-4 py-10">
       <header>
-        <p className="text-accent text-xs font-bold tracking-[0.2em] uppercase">Level Up</p>
+        <p className="font-num text-xl uppercase">
+          Level<span className="text-faint">/</span>Up
+        </p>
         <h1 className="font-display mt-2 text-3xl font-bold tracking-tight">
           {step === 1 ? 'Real life is the game.' : 'What do you want to level up?'}
         </h1>
@@ -74,20 +77,7 @@ export function Welcome() {
           </Field>
           <fieldset>
             <legend className="mb-2 text-sm font-medium">Choose an avatar</legend>
-            <div className="grid grid-cols-6 gap-2">
-              {AVATARS.map((a) => (
-                <button
-                  key={a.key}
-                  type="button"
-                  aria-label={a.label}
-                  aria-pressed={avatar === a.key}
-                  onClick={() => setAvatar(a.key)}
-                  className={`flex aspect-square items-center justify-center rounded-xl border text-2xl transition-colors ${avatar === a.key ? 'border-accent bg-accent/10' : 'border-line hover:bg-raised'}`}
-                >
-                  {a.emoji}
-                </button>
-              ))}
-            </div>
+            <AvatarPicker value={avatar} onChange={setAvatar} />
           </fieldset>
           <Button type="submit" variant="primary" disabled={!name.trim()}>
             Next
@@ -109,7 +99,7 @@ export function Welcome() {
                 >
                   <SkillIcon icon={t.icon} color={color} size="sm" />
                   <span className="flex-1">{t.name}</span>
-                  {on && <Check aria-hidden className="text-accent size-4" />}
+                  {on && <CheckIcon aria-hidden className="text-accent size-4" />}
                 </button>
               )
             })}

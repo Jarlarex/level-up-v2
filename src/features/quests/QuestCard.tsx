@@ -1,4 +1,4 @@
-import { Check, Clock, Coins, Repeat, Sparkles } from 'lucide-react'
+import { CheckIcon, ClockIcon, CoinsIcon, RepeatIcon, SparkleIcon } from '@phosphor-icons/react'
 import { useAction } from '../../app/useAction'
 import { XpBar } from '../../components/ui'
 import { completeQuest, daysLeft, uncompleteQuest } from '../../data/quests'
@@ -55,7 +55,7 @@ export function QuestCard({
 
   return (
     <div
-      className={`bg-surface border-line flex items-start gap-3 rounded-xl border p-3 ${done ? 'opacity-70' : ''} ${state.status === 'expired' ? 'opacity-50' : ''}`}
+      className={`flex items-start gap-3 px-4 py-3 ${done ? 'opacity-70' : ''} ${state.status === 'expired' ? 'opacity-50' : ''}`}
     >
       {manual || done ? (
         <button
@@ -67,14 +67,14 @@ export function QuestCard({
           onClick={toggle}
           className={`mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-md border-2 transition-colors ${done ? 'bg-xp border-xp text-bg' : 'border-faint hover:border-accent'} disabled:cursor-default`}
         >
-          {done && <Check aria-hidden className="size-4" strokeWidth={3} />}
+          {done && <CheckIcon aria-hidden className="size-4" weight="bold" />}
         </button>
       ) : (
         <span
           aria-hidden
           className="text-accent mt-0.5 flex size-6 shrink-0 items-center justify-center"
         >
-          <Sparkles className="size-4" />
+          <SparkleIcon className="size-4" />
         </span>
       )}
 
@@ -94,12 +94,12 @@ export function QuestCard({
           <span>{KIND_LABEL[quest.kind]}</span>
           {quest.repeat && (quest.kind === 'daily' || quest.kind === 'weekly') && (
             <span className="flex items-center gap-1">
-              <Repeat aria-hidden className="size-3" /> Repeats
+              <RepeatIcon aria-hidden className="size-3" /> Repeats
             </span>
           )}
           {due && (
             <span className={`flex items-center gap-1 ${due === 'Due today' ? 'text-flame' : ''}`}>
-              <Clock aria-hidden className="size-3" /> {due}
+              <ClockIcon aria-hidden className="size-3" /> {due}
             </span>
           )}
           {quest.xpReward > 0 && quest.skillIds.length > 0 && (
@@ -107,7 +107,7 @@ export function QuestCard({
           )}
           {quest.goldReward > 0 && (
             <span className="text-gold flex items-center gap-1">
-              <Coins aria-hidden className="size-3" /> {quest.goldReward}
+              <CoinsIcon aria-hidden className="size-3" /> {quest.goldReward}
             </span>
           )}
         </p>

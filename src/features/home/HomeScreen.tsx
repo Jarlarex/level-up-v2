@@ -1,30 +1,32 @@
-import { ArrowRight, Coins, Flame, Snowflake } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { SnowflakeIcon } from '@phosphor-icons/react'
 import { Link } from 'react-router'
 import { useWorld } from '../../app/useWorld'
-import { EmptyState, SkillIcon, XpBar } from '../../components/ui'
-import { avatarFor } from '../../content/avatars'
+import { Avatar, EmptyState, Group, SectionHeading, SkillIcon } from '../../components/ui'
 import { CLASSES } from '../../content/classes'
 import { daysLeft } from '../../data/quests'
 import { titleFor } from '../../data/shop'
 import type { World } from '../../data/world'
-import { addDays, dayRange, rankForLevel } from '../../engine'
+import { addDays, dayRange } from '../../engine'
 import { formatDay } from '../../lib/format'
 import { HabitRow } from '../habits/HabitRow'
 import { QuestCard } from '../quests/QuestCard'
 import { SuggestedDailies } from '../quests/SuggestedDailies'
+import { SkillRow } from '../skills/SkillsScreen'
 
 export function HomeScreen() {
   const world = useWorld()
   if (!world) return null
 
   return (
-    <div className="flex flex-col gap-6">
-      <CharacterCard world={world} />
+    <div className="flex flex-col gap-8">
+      <Hero world={world} />
       {world.skills.length === 0 ? (
         <EmptyState
           action={
-            <Link to="/skills" className="text-accent text-sm font-semibold">
+            <Link
+              to="/skills"
+              className="text-ink text-sm font-semibold underline underline-offset-4"
+            >
               Add a skill
             </Link>
           }
@@ -33,159 +35,149 @@ export function HomeScreen() {
         </EmptyState>
       ) : (
         <>
+          <SuggestedDailies world={world} />
           <Today world={world} />
-          <div className="grid gap-6 md:grid-cols-2">
-            <CloseToLevelling world={world} />
-            <RecentlyLevelled world={world} />
-          </div>
+          <CloseToLevelling world={world} />
+          <RecentlyLevelled world={world} />
         </>
       )}
     </div>
   )
 }
 
-function Section({
-  title,
-  link,
-  children,
-}: {
-  title: string
-  link?: { to: string; label: string }
-  children: ReactNode
-}) {
-  const id = `home-${title.toLowerCase().replace(/\W+/g, '-')}`
-  return (
-    <section aria-labelledby={id}>
-      <div className="mb-3 flex items-baseline justify-between">
-        <h2 id={id} className="font-display text-lg font-semibold">
-          {title}
-        </h2>
-        {link && (
-          <Link to={link.to} className="text-accent flex items-center gap-1 text-sm font-medium">
-            {link.label} <ArrowRight aria-hidden className="size-3.5" />
-          </Link>
-        )}
-      </div>
-      {children}
-    </section>
-  )
-}
-
-function CharacterCard({ world }: { world: World }) {
-  const { character, streak, gold, settings } = world
-  return (
-    <section
-      aria-labelledby="character-heading"
-      className="bg-surface border-line rounded-2xl border p-5"
-    >
-      <div className="flex items-center gap-3">
-        <span
-          aria-hidden
-          className="bg-raised flex size-12 items-center justify-center rounded-2xl text-2xl"
-        >
-          {avatarFor(settings.profile.avatar).emoji}
-        </span>
-        <div className="min-w-0">
-          <h1
-            id="character-heading"
-            className="font-display truncate text-2xl font-bold tracking-tight"
-          >
-            {settings.profile.name || 'Adventurer'}
-          </h1>
-          <p className="text-muted truncate text-sm">
-            {[titleFor(settings.profile.titleId), CLASSES[world.characterClass].name]
-              .filter(Boolean)
-              .join(' · ')}
-          </p>
-        </div>
-      </div>
-      <div className="mt-4 flex items-end justify-between gap-4">
-        <div>
-          <p className="text-faint text-xs font-medium tracking-wide uppercase">Character level</p>
-          <p className="font-display text-4xl font-bold tabular-nums">{character.level}</p>
-        </div>
-        <dl className="flex flex-wrap justify-end gap-x-4 gap-y-1 text-sm">
-          <div className="flex items-center gap-1.5">
-            <Flame
-              aria-hidden
-              className={`size-4 ${streak.current ? 'text-flame' : 'text-faint'}`}
-            />
-            <dt className="sr-only">Streak</dt>
-            <dd className="tabular-nums">
-              {streak.current} {streak.current === 1 ? 'day' : 'days'}
-              {streak.atRisk && <span className="text-flame ml-1 text-xs">· log today</span>}
-            </dd>
-          </div>
-          {streak.freezes > 0 && (
-            <div className="flex items-center gap-1.5" title="Streak freezes cover a missed day">
-              <Snowflake aria-hidden className="size-4 text-sky-400" />
-              <dt className="sr-only">Streak freezes</dt>
-              <dd className="tabular-nums">{streak.freezes}</dd>
-            </div>
-          )}
-          <div className="flex items-center gap-1.5">
-            <Coins aria-hidden className="text-gold size-4" />
-            <dt className="sr-only">Gold</dt>
-            <dd className="tabular-nums">{gold.balance}</dd>
-          </div>
-        </dl>
-      </div>
-      <XpBar
-        progress={character.progress}
-        label="Progress to next character level"
-        tone="accent"
-        className="mt-3"
-      />
-      <Sparkline world={world} />
-    </section>
-  )
-}
-
-/** XP earned per day over the last two weeks, entries plus quest and habit rewards. */
-function Sparkline({ world }: { world: World }) {
-  const days = dayRange(addDays(world.today, -13), world.today)
+/** XP earned per day: entries plus quest and habit rewards. */
+function xpByDay(world: World): Map<string, number> {
   const byDay = new Map<string, number>()
   const add = (day: string, xp: number) => byDay.set(day, (byDay.get(day) ?? 0) + xp)
   for (const e of world.entries) add(e.dayKey, world.progress.entryXp.get(e.id)?.total ?? 0)
+  const quests = new Map(world.allQuests.map((q) => [q.id, q]))
   for (const c of world.completions) {
-    const q = world.allQuests.find((x) => x.id === c.questId)
+    const q = quests.get(c.questId)
     if (q && c.stepId === null && q.skillIds.length) add(c.dayKey, q.xpReward)
   }
+  const habits = new Map(world.habits.map((h) => [h.id, h]))
   for (const c of world.checks) {
-    const h = world.habits.find((x) => x.id === c.habitId)
+    const h = habits.get(c.habitId)
     if (h?.skillId) add(c.dayKey, h.xp)
   }
+  return byDay
+}
+
+function Hero({ world }: { world: World }) {
+  const { character, streak, gold, settings } = world
+  const title = titleFor(settings.profile.titleId)
+  const byDay = xpByDay(world)
+  const days = dayRange(addDays(world.today, -13), world.today)
   const values = days.map((d) => Math.round(byDay.get(d) ?? 0))
-  const max = Math.max(1, ...values)
   const week = values.slice(7).reduce((a, b) => a + b, 0)
   const lastWeek = values.slice(0, 7).reduce((a, b) => a + b, 0)
+  const change = lastWeek > 0 ? Math.round(((week - lastWeek) / lastWeek) * 100) : null
+  const max = Math.max(1, ...values)
+  const pct = Math.round(character.progress * 100)
+  const date = new Date(`${world.today}T12:00:00`).toLocaleDateString(undefined, {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+  })
 
   return (
-    <div className="mt-4 flex items-end gap-4">
-      <div aria-hidden className="flex h-10 flex-1 items-end gap-[3px]">
-        {values.map((v, i) => (
-          <div
-            key={days[i]}
-            title={`${days[i]}: ${v} XP`}
-            className={`flex-1 rounded-sm ${v ? 'bg-accent' : 'bg-raised'}`}
-            style={{
-              height: v ? `${Math.max(10, (v / max) * 100)}%` : '3px',
-              opacity: i < 7 ? 0.5 : 1,
-            }}
-          />
-        ))}
+    <section aria-labelledby="character-heading" className="flex flex-col gap-6">
+      <header className="flex items-center gap-3">
+        <Avatar avatar={settings.profile.avatar} size={44} />
+        <div className="min-w-0 flex-1">
+          <h1 id="character-heading" className="font-display truncate text-xl font-bold">
+            {settings.profile.name || 'Adventurer'}
+          </h1>
+          <p className="text-muted truncate text-sm">
+            {[title, CLASSES[world.characterClass].name].filter(Boolean).join(' · ')}
+          </p>
+        </div>
+        <p className="text-faint hidden text-sm sm:block">{date}</p>
+      </header>
+
+      <div>
+        <p className="text-muted text-sm font-medium">Character level</p>
+        <div className="flex items-end gap-4">
+          <p className="font-num text-[5.5rem] leading-[0.85] tracking-tight">{character.level}</p>
+          <div className="mb-1.5 flex-1">
+            <p className="text-muted mb-1.5 text-xs">
+              <span className="font-num text-ink text-sm">{pct}%</span> of the way to{' '}
+              {character.level + 1}
+            </p>
+            <div
+              role="progressbar"
+              aria-label="Progress to next character level"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={pct}
+              className="bg-raised h-1 overflow-hidden rounded-full"
+            >
+              <div
+                className="bg-ink h-full rounded-full transition-[width] duration-700 ease-out"
+                style={{ width: `${pct}%` }}
+              />
+            </div>
+          </div>
+        </div>
       </div>
-      <p className="text-right text-xs">
-        <span className="font-display block text-lg font-semibold tabular-nums">
-          {week.toLocaleString()}
-        </span>
-        <span className="text-faint">
-          XP this week
-          {lastWeek > 0 &&
-            ` · ${week >= lastWeek ? '+' : ''}${Math.round(((week - lastWeek) / lastWeek) * 100)}%`}
-        </span>
-      </p>
-    </div>
+
+      <dl className="divide-line grid grid-cols-3 divide-x">
+        <div className="pr-4">
+          <dt className="text-muted text-xs font-medium">Streak</dt>
+          <dd className="mt-1 flex items-baseline gap-1">
+            <span className={`font-num text-3xl ${streak.current ? 'text-flame' : ''}`}>
+              {streak.current}
+            </span>
+            <span className="text-faint text-xs">{streak.current === 1 ? 'day' : 'days'}</span>
+          </dd>
+          <p className="text-faint mt-0.5 flex items-center gap-1 text-xs">
+            {streak.atRisk ? (
+              <span className="text-flame">Log today to keep it</span>
+            ) : streak.freezes > 0 ? (
+              <>
+                <SnowflakeIcon aria-hidden className="size-3.5" /> {streak.freezes}{' '}
+                {streak.freezes === 1 ? 'freeze' : 'freezes'} saved
+              </>
+            ) : streak.current ? (
+              'Done for today'
+            ) : (
+              'Rest days count too'
+            )}
+          </p>
+        </div>
+        <div className="px-4">
+          <dt className="text-muted text-xs font-medium">This week</dt>
+          <dd className="mt-1 flex items-baseline gap-1">
+            <span className="font-num text-3xl">{week.toLocaleString()}</span>
+            <span className="text-faint text-xs">XP</span>
+          </dd>
+          <div aria-hidden className="mt-1.5 flex h-5 items-end gap-[2px]">
+            {values.slice(7).map((v, i) => (
+              <div
+                key={days[i + 7]}
+                className={`flex-1 rounded-[2px] ${v ? 'bg-xp' : 'bg-raised'}`}
+                style={{ height: v ? `${Math.max(15, (v / max) * 100)}%` : '2px' }}
+              />
+            ))}
+          </div>
+          {change !== null && (
+            <p className="text-faint mt-1 text-xs">
+              {change >= 0 ? '+' : '−'}
+              {Math.abs(change)}% on last week
+            </p>
+          )}
+        </div>
+        <div className="pl-4">
+          <dt className="text-muted text-xs font-medium">Gold</dt>
+          <dd className="mt-1">
+            <Link to="/shop" className="font-num text-gold text-3xl hover:underline">
+              {gold.balance.toLocaleString()}
+            </Link>
+          </dd>
+          <p className="text-faint mt-0.5 text-xs">Spend it in the shop</p>
+        </div>
+      </dl>
+    </section>
   )
 }
 
@@ -206,35 +198,54 @@ function Today({ world }: { world: World }) {
   const total = quests.length + habits.length
 
   return (
-    <div className="flex flex-col gap-4">
-      <SuggestedDailies world={world} />
-      <Section
-        title={total ? `Today · ${doneCount}/${total}` : 'Today'}
-        link={{ to: '/quests', label: 'Quests' }}
+    <section aria-labelledby="today-heading">
+      <SectionHeading
+        id="today-heading"
+        action={
+          total > 0 && (
+            <span className="text-faint text-xs">
+              <span className="font-num text-ink text-sm">{doneCount}</span> of {total} done
+            </span>
+          )
+        }
       >
-        {total === 0 ? (
-          <EmptyState>
-            Nothing on for today. Accept a suggestion above, or add a quest or habit.
-          </EmptyState>
-        ) : (
-          <ul className="flex flex-col gap-2">
-            {quests.map((q) => (
-              <li key={q.id}>
-                <QuestCard world={world} quest={q} />
-              </li>
-            ))}
-            {habits.map((h) => (
-              <li key={h.id}>
-                <HabitRow world={world} habit={h} compact />
-              </li>
-            ))}
-          </ul>
-        )}
-        <Link to="/habits" className="text-muted hover:text-ink mt-2 inline-block text-sm">
-          Manage habits
+        Today
+      </SectionHeading>
+      {total === 0 ? (
+        <EmptyState>
+          Nothing planned. Take a suggestion above, or add a{' '}
+          <Link to="/quests" className="text-ink underline underline-offset-4">
+            quest
+          </Link>{' '}
+          or a{' '}
+          <Link to="/habits" className="text-ink underline underline-offset-4">
+            habit
+          </Link>
+          .
+        </EmptyState>
+      ) : (
+        <Group>
+          {quests.map((q) => (
+            <li key={q.id}>
+              <QuestCard world={world} quest={q} />
+            </li>
+          ))}
+          {habits.map((h) => (
+            <li key={h.id}>
+              <HabitRow world={world} habit={h} compact />
+            </li>
+          ))}
+        </Group>
+      )}
+      <div className="mt-2 flex gap-4 px-1 text-sm">
+        <Link to="/quests" className="text-muted hover:text-ink transition-colors">
+          All quests
         </Link>
-      </Section>
-    </div>
+        <Link to="/habits" className="text-muted hover:text-ink transition-colors">
+          All habits
+        </Link>
+      </div>
+    </section>
   )
 }
 
@@ -244,40 +255,19 @@ function CloseToLevelling({ world }: { world: World }) {
     .filter(({ p }) => !p.level.isMax && p.level.progress >= 0.6)
     .sort((a, b) => b.p.level.progress - a.p.level.progress)
     .slice(0, 3)
+  if (!close.length) return null
 
   return (
-    <Section title="Close to levelling">
-      {close.length === 0 ? (
-        <p className="text-muted text-sm">No skill is within reach of its next level yet.</p>
-      ) : (
-        <ul className="flex flex-col gap-2">
-          {close.map(({ s, p }) => (
-            <li key={s.id}>
-              <Link
-                to={`/skills/${s.id}`}
-                className="bg-surface border-line hover:border-faint flex items-center gap-3 rounded-xl border p-3"
-              >
-                <SkillIcon icon={s.icon} color={s.color} size="sm" />
-                <div className="min-w-0 flex-1">
-                  <p className="flex justify-between text-sm">
-                    <span className="truncate font-medium">{s.name}</span>
-                    <span className="text-muted tabular-nums">
-                      {Math.ceil(p.level.xpForLevel - p.level.xpIntoLevel)} XP to{' '}
-                      {p.level.level + 1}
-                    </span>
-                  </p>
-                  <XpBar
-                    progress={p.level.progress}
-                    label={`${s.name} progress`}
-                    className="mt-1.5 h-1.5"
-                  />
-                </div>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      )}
-    </Section>
+    <section aria-labelledby="close-heading">
+      <SectionHeading id="close-heading">Nearly there</SectionHeading>
+      <Group>
+        {close.map(({ s }) => (
+          <li key={s.id}>
+            <SkillRow world={world} skill={s} />
+          </li>
+        ))}
+      </Group>
+    </section>
   )
 }
 
@@ -296,33 +286,31 @@ function RecentlyLevelled({ world }: { world: World }) {
       const s = world.skills.find((x) => x.id === id)
       return s ? [{ s, ...l }] : []
     })
+  if (!list.length) return null
 
   return (
-    <Section title="Recently levelled">
-      {list.length === 0 ? (
-        <p className="text-muted text-sm">No level-ups this week yet.</p>
-      ) : (
-        <ul className="flex flex-col gap-2">
-          {list.map(({ s, level, dayKey }) => (
-            <li key={s.id}>
-              <Link
-                to={`/skills/${s.id}`}
-                className="bg-surface border-line hover:border-faint flex items-center gap-3 rounded-xl border p-3"
-              >
-                <SkillIcon icon={s.icon} color={s.color} size="sm" />
-                <span className="flex-1 truncate text-sm font-medium">{s.name}</span>
-                <span className="text-faint text-xs">{formatDay(dayKey, world.today)}</span>
-                <span className="font-display text-sm font-semibold tabular-nums">
-                  Lv {level}
-                  <span className="text-faint ml-1 text-xs font-normal">
-                    {rankForLevel(level).name}
-                  </span>
+    <section aria-labelledby="recent-heading">
+      <SectionHeading id="recent-heading">Levelled up this week</SectionHeading>
+      <Group>
+        {list.map(({ s, level, dayKey }) => (
+          <li key={s.id}>
+            <Link
+              to={`/skills/${s.id}`}
+              className="hover:bg-raised/60 flex items-center gap-3 px-4 py-3 text-sm transition-colors"
+            >
+              <SkillIcon icon={s.icon} color={s.color} />
+              <span className="flex-1 truncate">
+                <span className="font-semibold">{s.name}</span>
+                <span className="text-muted"> reached level </span>
+                <span className="font-num text-base" style={{ color: s.color }}>
+                  {level}
                 </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      )}
-    </Section>
+              </span>
+              <span className="text-faint text-xs">{formatDay(dayKey, world.today)}</span>
+            </Link>
+          </li>
+        ))}
+      </Group>
+    </section>
   )
 }

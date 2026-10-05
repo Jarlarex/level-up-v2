@@ -1,19 +1,20 @@
-import { ArrowRight, Coins, Pencil, Star } from 'lucide-react'
+import { CaretRightIcon, PencilSimpleIcon, StorefrontIcon, TrophyIcon } from '@phosphor-icons/react'
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { useAction } from '../../app/useAction'
 import { useWorld } from '../../app/useWorld'
 import { Radar } from '../../components/Radar'
-import { Button, Sheet, SkillIcon, XpBar } from '../../components/ui'
+import { AvatarPicker } from '../../components/AvatarPicker'
+import { Avatar, Group, SectionHeading, Sheet } from '../../components/ui'
 import { ACHIEVEMENTS } from '../../content/achievements'
-import { AVATARS, avatarFor } from '../../content/avatars'
 import { CLASSES } from '../../content/classes'
 import { getSettings, updateSettings } from '../../data/repositories'
 import { equipTitle, titleFor } from '../../data/shop'
 import type { World } from '../../data/world'
-import { ATTRIBUTES, rankForLevel } from '../../engine'
+import { ATTRIBUTES } from '../../engine'
 import { formatHours } from '../../lib/format'
 import { ATTRIBUTE_LABELS } from '../../content/attributes'
+import { SkillRow } from '../skills/SkillsScreen'
 
 export function CharacterScreen() {
   const world = useWorld()
@@ -44,51 +45,58 @@ export function CharacterScreen() {
         (world.progress.skills.get(a.id)?.totalXp ?? 0),
     )
     .slice(0, 3)
+  const lifetime: [string, string][] = [
+    ['Total XP', Math.round(totalXp).toLocaleString()],
+    ['Time practised', formatHours(st.minutes)],
+    ['Entries logged', st.entries.toLocaleString()],
+    ['Active days', st.activeDays.toLocaleString()],
+    ['Longest streak', `${streak.longest} ${streak.longest === 1 ? 'day' : 'days'}`],
+    ['Quests completed', st.questsCompleted.toLocaleString()],
+    ['Habit check-offs', st.habitChecks.toLocaleString()],
+    ['Gold earned', (gold.fromLevels + gold.fromQuests + gold.fromAchievements).toLocaleString()],
+  ]
 
   return (
-    <div className="flex flex-col gap-6">
-      <header className="bg-surface border-line flex flex-col items-center gap-2 rounded-2xl border p-6 text-center">
-        <span
-          aria-hidden
-          className="bg-raised flex size-20 items-center justify-center rounded-3xl text-5xl"
-        >
-          {avatarFor(settings.profile.avatar).emoji}
-        </span>
-        <h1 className="font-display mt-1 text-2xl font-bold tracking-tight">
-          {settings.profile.name || 'Adventurer'}
-          {title && <span className="text-accent block text-base font-semibold">{title}</span>}
-        </h1>
-        <p className="text-muted text-sm">
-          Level {character.level} {cls.name}
-        </p>
-        <XpBar
-          progress={character.progress}
-          label="Progress to next character level"
-          tone="accent"
-          className="mt-2 w-full max-w-xs"
-        />
-        <Button variant="ghost" className="mt-1 h-8" onClick={() => setEditing(true)}>
-          <Pencil aria-hidden className="size-3.5" /> Edit profile
-        </Button>
+    <div className="flex flex-col gap-8">
+      <header className="flex items-start gap-4">
+        <Avatar avatar={settings.profile.avatar} size={64} />
+        <div className="min-w-0 flex-1">
+          <h1 className="font-display truncate text-3xl font-bold">
+            {settings.profile.name || 'Adventurer'}
+          </h1>
+          <p className="text-muted text-sm">{title ?? 'No title yet'}</p>
+          <button
+            type="button"
+            onClick={() => setEditing(true)}
+            className="text-muted hover:text-ink mt-1 flex items-center gap-1 text-sm transition-colors"
+          >
+            <PencilSimpleIcon aria-hidden className="size-3.5" /> Edit profile
+          </button>
+        </div>
+        <div className="text-right">
+          <p className="font-num text-6xl leading-none">{character.level}</p>
+          <p className="text-faint mt-1 text-xs">character level</p>
+        </div>
       </header>
 
       <section
         aria-labelledby="class-heading"
-        className="grid items-center gap-4 sm:grid-cols-[1fr_auto]"
+        className="grid items-center gap-2 sm:grid-cols-[1fr_auto]"
       >
         <div>
-          <p className="text-faint text-xs font-semibold tracking-wide uppercase">Class</p>
-          <h2 id="class-heading" className="font-display text-xl font-bold">
+          <p className="text-muted text-sm font-medium">Your class</p>
+          <h2 id="class-heading" className="font-display text-2xl font-bold">
             {cls.name}
           </h2>
-          <p className="text-muted mt-1 text-sm">{cls.description}</p>
-          <dl className="mt-4 grid grid-cols-2 gap-x-6 gap-y-2 text-sm">
+          <p className="text-muted mt-1 max-w-sm text-sm">{cls.description}</p>
+          <dl className="mt-5 grid grid-cols-2 gap-x-8 text-sm">
             {ATTRIBUTES.map((a) => (
-              <div key={a} className="flex justify-between gap-2">
+              <div
+                key={a}
+                className="border-line flex items-baseline justify-between gap-2 border-b py-1.5"
+              >
                 <dt className="text-muted">{ATTRIBUTE_LABELS[a]}</dt>
-                <dd className="font-display font-semibold tabular-nums">
-                  {Math.floor(attributes[a])}
-                </dd>
+                <dd className="font-num text-base">{Math.floor(attributes[a])}</dd>
               </div>
             ))}
           </dl>
@@ -96,7 +104,7 @@ export function CharacterScreen() {
         <figure className="flex flex-col items-center">
           <Radar
             values={ATTRIBUTES.map((a) => attributes[a])}
-            labels={ATTRIBUTES.map((a) => ATTRIBUTE_LABELS[a].slice(0, 3).toUpperCase())}
+            labels={ATTRIBUTES.map((a) => ATTRIBUTE_LABELS[a].slice(0, 3))}
             max={radarMax}
           />
           <figcaption className="text-faint text-xs">Scale 0–{radarMax}</figcaption>
@@ -105,85 +113,55 @@ export function CharacterScreen() {
 
       {showcase.length > 0 && (
         <section aria-labelledby="showcase-heading">
-          <h2 id="showcase-heading" className="font-display mb-3 text-lg font-semibold">
-            Showcase
-          </h2>
-          <ul className="grid gap-2 sm:grid-cols-3">
-            {showcase.map((s) => {
-              const p = world.progress.skills.get(s.id)!
-              return (
-                <li key={s.id}>
-                  <Link
-                    to={`/skills/${s.id}`}
-                    className="bg-surface border-line hover:border-faint flex flex-col items-center gap-2 rounded-xl border p-4 text-center"
-                  >
-                    <SkillIcon icon={s.icon} color={s.color} size="lg" />
-                    <span className="font-medium">{s.name}</span>
-                    <span className="text-muted text-xs">
-                      Lv {p.level.level} {rankForLevel(p.level.level).name}
-                      {p.prestige > 0 && (
-                        <span className="text-gold ml-1 inline-flex items-center gap-0.5">
-                          <Star aria-hidden className="size-3 fill-current" />
-                          {p.prestige}
-                        </span>
-                      )}
-                    </span>
-                  </Link>
-                </li>
-              )
-            })}
-          </ul>
+          <SectionHeading id="showcase-heading">Strongest skills</SectionHeading>
+          <Group>
+            {showcase.map((s) => (
+              <li key={s.id}>
+                <SkillRow world={world} skill={s} />
+              </li>
+            ))}
+          </Group>
         </section>
       )}
 
-      <div className="grid gap-2 sm:grid-cols-2">
-        <Link
-          to="/achievements"
-          className="bg-surface border-line hover:border-faint flex items-center justify-between rounded-xl border p-4"
-        >
-          <span>
-            <span className="block font-medium">Achievements</span>
+      <Group>
+        <li>
+          <Link
+            to="/achievements"
+            className="hover:bg-raised/60 flex items-center gap-3 px-4 py-3.5 transition-colors"
+          >
+            <TrophyIcon aria-hidden weight="duotone" className="text-muted size-5" />
+            <span className="flex-1 font-semibold">Achievements</span>
             <span className="text-muted text-sm">
-              {world.unlocked.size} of {ACHIEVEMENTS.length} unlocked
+              <span className="font-num text-ink text-base">{world.unlocked.size}</span> of{' '}
+              {ACHIEVEMENTS.length}
             </span>
-          </span>
-          <ArrowRight aria-hidden className="text-faint size-4" />
-        </Link>
-        <Link
-          to="/shop"
-          className="bg-surface border-line hover:border-faint flex items-center justify-between rounded-xl border p-4"
-        >
-          <span>
-            <span className="block font-medium">Reward shop</span>
-            <span className="text-gold flex items-center gap-1 text-sm">
-              <Coins aria-hidden className="size-3.5" /> {gold.balance} gold
-            </span>
-          </span>
-          <ArrowRight aria-hidden className="text-faint size-4" />
-        </Link>
-      </div>
+            <CaretRightIcon aria-hidden className="text-faint size-4" />
+          </Link>
+        </li>
+        <li>
+          <Link
+            to="/shop"
+            className="hover:bg-raised/60 flex items-center gap-3 px-4 py-3.5 transition-colors"
+          >
+            <StorefrontIcon aria-hidden weight="duotone" className="text-muted size-5" />
+            <span className="flex-1 font-semibold">Reward shop</span>
+            <span className="font-num text-gold text-base">{gold.balance.toLocaleString()}</span>
+            <CaretRightIcon aria-hidden className="text-faint size-4" />
+          </Link>
+        </li>
+      </Group>
 
       <section aria-labelledby="lifetime-heading">
-        <h2 id="lifetime-heading" className="font-display mb-3 text-lg font-semibold">
-          Lifetime
-        </h2>
-        <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-          {[
-            ['Total XP', Math.round(totalXp).toLocaleString()],
-            ['Time', formatHours(st.minutes)],
-            ['Entries', st.entries.toLocaleString()],
-            ['Active days', st.activeDays.toLocaleString()],
-            ['Longest streak', `${streak.longest} ${streak.longest === 1 ? 'day' : 'days'}`],
-            ['Quests done', st.questsCompleted.toLocaleString()],
-            ['Habit check-offs', st.habitChecks.toLocaleString()],
-            [
-              'Gold earned',
-              (gold.fromLevels + gold.fromQuests + gold.fromAchievements).toLocaleString(),
-            ],
-          ].map(([label, value]) => (
-            <div key={label} className="bg-surface border-line rounded-xl border p-3">
-              <dt className="text-faint text-xs">{label}</dt>
-              <dd className="font-display mt-0.5 text-lg font-semibold tabular-nums">{value}</dd>
+        <SectionHeading id="lifetime-heading">Lifetime</SectionHeading>
+        <dl className="bg-surface grid grid-cols-2 rounded-[var(--radius-group)] px-4 py-1">
+          {lifetime.map(([label, value], i) => (
+            <div
+              key={label}
+              className={`flex items-baseline justify-between gap-2 py-2.5 ${i % 2 === 0 ? 'pr-4' : 'border-line border-l pl-4'} ${i >= 2 ? 'border-line border-t' : ''}`}
+            >
+              <dt className="text-muted text-sm">{label}</dt>
+              <dd className="font-num text-base">{value}</dd>
             </div>
           ))}
         </dl>
@@ -242,20 +220,7 @@ function ProfileSheet({
         </label>
         <fieldset>
           <legend className="mb-2 text-sm font-medium">Avatar</legend>
-          <div className="grid grid-cols-6 gap-2">
-            {AVATARS.map((a) => (
-              <button
-                key={a.key}
-                type="button"
-                aria-label={a.label}
-                aria-pressed={profile.avatar === a.key}
-                onClick={() => void setAvatar(a.key)}
-                className={`flex aspect-square items-center justify-center rounded-xl border text-2xl ${profile.avatar === a.key ? 'border-accent bg-accent/10' : 'border-line hover:bg-raised'}`}
-              >
-                {a.emoji}
-              </button>
-            ))}
-          </div>
+          <AvatarPicker value={profile.avatar} onChange={(k) => void setAvatar(k)} />
         </fieldset>
         <fieldset>
           <legend className="mb-2 text-sm font-medium">Title</legend>
