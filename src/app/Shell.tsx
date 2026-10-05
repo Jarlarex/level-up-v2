@@ -1,6 +1,7 @@
 import {
   BarbellIcon,
   CalendarCheckIcon,
+  ChartBarIcon,
   GearIcon,
   HouseIcon,
   PlusIcon,
@@ -31,6 +32,7 @@ const NAV: NavItem[] = [
   { to: '/skills', label: 'Skills', icon: BarbellIcon, mobile: true },
   { to: '/quests', label: 'Quests', icon: ScrollIcon, mobile: true },
   { to: '/habits', label: 'Habits', icon: CalendarCheckIcon, mobile: false },
+  { to: '/insights', label: 'Insights', icon: ChartBarIcon, mobile: false },
   { to: '/character', label: 'You', icon: UserCircleIcon, mobile: true },
   { to: '/achievements', label: 'Achievements', icon: TrophyIcon, mobile: false },
   { to: '/shop', label: 'Shop', icon: StorefrontIcon, mobile: false },

@@ -6,6 +6,7 @@ import type {
   Entry,
   Habit,
   HabitCheck,
+  JournalNote,
   MetaRecord,
   PrestigeEvent,
   Purchase,
@@ -33,6 +34,7 @@ export class LevelUpDb extends Dexie {
   achievementUnlocks!: Table<AchievementUnlock, string>
   rewards!: Table<Reward, string>
   purchases!: Table<Purchase, string>
+  journal!: Table<JournalNote, string>
 
   constructor(name: string) {
     super(name)
@@ -79,6 +81,7 @@ export class LevelUpDb extends Dexie {
           await tx.table<{ color: string }, string>(table).toCollection().modify(remap)
         }
       })
+    this.version(5).stores({ journal: 'id, dayKey, updatedAt' })
   }
 }
 

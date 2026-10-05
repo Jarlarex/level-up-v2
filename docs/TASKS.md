@@ -4,6 +4,7 @@ Clean-slate rebuild of `../life-app`, using its README and docs/DESIGN.md as the
 No code carried over.
 
 ## Phase 1: Foundations
+
 - [x] Vite 8 + React 19 + TypeScript 6 (strict, noUncheckedIndexedAccess), Tailwind 4, Vitest, Prettier, oxlint
 - [x] Engine: dates, config, levels, ranks, XP pricing (7 ordered multipliers), validation,
       replay, global streak + freezes, character level, attributes, gold (100% statements)
@@ -14,6 +15,7 @@ No code carried over.
 - [ ] Playwright + axe setup
 
 ## Phase 2: Skills and logging
+
 - [x] Content: 7 categories, 44 skill templates (metric/imperial units, attribute weights), 12 avatars, icon set by key
 - [x] Onboarding: name, avatar, starter skills from templates (redirects from the shell until done)
 - [x] Skills list grouped by category with sort; editor from template or scratch (icon, colour, category,
@@ -28,7 +30,9 @@ No code carried over.
 - [x] Level-up overlay queue (skill, parents, character) with gold summed across levels crossed; toasts
 - [ ] Photos on entries (deferred: needs blob storage and backup support, do with Phase 6 backup)
 - [ ] Code-split the bundle (200 KB gzip now; Phase 6)
+
 ## Phase 3: Quests, habits, dashboard
+
 - [x] Dark theme is the default (set in index.html to avoid a flash); DB v2 migration moves stored "system" to dark
 - [x] Engine: quest periods (repeating/non-repeating daily and weekly, one-off and epic deadlines), progress
       counting sub-skills and only entries logged after the quest/step started, epic steps in order, due
@@ -40,7 +44,9 @@ No code carried over.
 - [x] Habits screen: check today, toggle the last 7 days, streaks, 12-week heatmap, optional skill XP
 - [x] Dashboard: character card with freezes and 14-day XP sparkline, today's quests and habits, close to
       levelling, recently levelled
+
 ## Phase 4: Progression
+
 - [x] Engine: achievement progress/unlock/gold by tier (rules are data: metric + target), class derivation
       (15 pairs, 6 single-attribute, Polymath, Adventurer = 23)
 - [x] 57 achievements (7 hidden, 22 grant titles); derived stats incl. early/late/brutal entries, personal bests,
@@ -52,5 +58,22 @@ No code carried over.
       profile editing
 - [x] Achievements gallery (unlocked/locked/hidden, progress, hidden sorted last); reward shop with ideas,
       buy/refund/history; prestige confirmation sheet
+
+## Redesign
+
+- [x] Researched WHOOP, Oura, Structured, Gentler Streak, Finch, Bevel and AI-design tell lists; direction in
+      docs/DESIGN.md (training log × scoreboard)
+- [x] Archivo (condensed scoreboard numbers), neutral ink chrome, skill-coloured level rings, grouped lists,
+      Phosphor icons, avatar crests, grain, full-screen level-up moment, sentence-case labels, kinder copy
+- [x] DB v4 remaps stored colours to the new muted palette
+
 ## Phase 5: Insights
+
+- [x] Engine: totals by day/key/period, heatmap weeks and quartile bins, weekday/hour totals, habit due counts,
+      weekly review (top skill, best day, levels, quests, habit rate, neglected skills), tidy tree layout
+- [x] Insights screen: this week vs same days last week, year heatmap, XP by category, top skills, weekdays,
+      time of day, streak history, level-up timeline; range control; readouts and table views
+- [x] Journal with daily auto-summary and a note per day (DB v5); weekly review with prev/next and a Monday
+      prompt on Today; zoomable, pannable, keyboard-operable skill tree
+
 ## Phase 6: Polish and ship (PWA, notifications, settings, backup, a11y, perf)

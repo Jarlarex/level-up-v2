@@ -1,12 +1,13 @@
-import { SnowflakeIcon } from '@phosphor-icons/react'
+import { CalendarCheckIcon, CaretRightIcon, SnowflakeIcon } from '@phosphor-icons/react'
 import { Link } from 'react-router'
 import { useWorld } from '../../app/useWorld'
 import { Avatar, EmptyState, Group, SectionHeading, SkillIcon } from '../../components/ui'
 import { CLASSES } from '../../content/classes'
+import { lastWeekStart } from '../../data/insights'
 import { daysLeft } from '../../data/quests'
 import { titleFor } from '../../data/shop'
 import type { World } from '../../data/world'
-import { addDays, dayRange } from '../../engine'
+import { addDays, dayRange, daysBetween, startOfWeek } from '../../engine'
 import { formatDay } from '../../lib/format'
 import { HabitRow } from '../habits/HabitRow'
 import { QuestCard } from '../quests/QuestCard'
@@ -35,6 +36,7 @@ export function HomeScreen() {
         </EmptyState>
       ) : (
         <>
+          <ReviewPrompt world={world} />
           <SuggestedDailies world={world} />
           <Today world={world} />
           <CloseToLevelling world={world} />
@@ -312,5 +314,28 @@ function RecentlyLevelled({ world }: { world: World }) {
         ))}
       </Group>
     </section>
+  )
+}
+
+/** For the first two days of a week, a quiet pointer to last week's review. */
+function ReviewPrompt({ world }: { world: World }) {
+  const weekStart = startOfWeek(world.today, world.settings.weekStartsOn)
+  if (daysBetween(weekStart, world.today) > 1) return null
+  const last = lastWeekStart(world)
+  if (!world.entries.some((e) => e.dayKey >= last && e.dayKey < weekStart)) return null
+  return (
+    <Link
+      to={`/review/${last}`}
+      className="bg-surface hover:bg-raised/60 flex items-center gap-3 rounded-[var(--radius-group)] px-4 py-3.5 transition-colors"
+    >
+      <CalendarCheckIcon aria-hidden weight="duotone" className="text-muted size-5" />
+      <span className="flex-1">
+        <span className="block font-semibold">Your week in review</span>
+        <span className="text-muted text-sm">
+          See how last week went and what’s waiting for you.
+        </span>
+      </span>
+      <CaretRightIcon aria-hidden className="text-faint size-4" />
+    </Link>
   )
 }

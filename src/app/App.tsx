@@ -8,6 +8,10 @@ import { AchievementsScreen } from '../features/character/AchievementsScreen'
 import { CharacterScreen } from '../features/character/CharacterScreen'
 import { HabitsScreen } from '../features/habits/HabitsScreen'
 import { HomeScreen } from '../features/home/HomeScreen'
+import { InsightsScreen } from '../features/insights/InsightsScreen'
+import { JournalScreen } from '../features/insights/JournalScreen'
+import { ReviewScreen } from '../features/insights/ReviewScreen'
+import { TreeScreen } from '../features/insights/TreeScreen'
 import { Welcome } from '../features/onboarding/Welcome'
 import { NotFound, Placeholder } from '../features/placeholder/Placeholder'
 import { QuestsScreen } from '../features/quests/QuestsScreen'
@@ -31,6 +35,11 @@ const router = createHashRouter([
       { path: 'character', element: <CharacterScreen /> },
       { path: 'achievements', element: <AchievementsScreen /> },
       { path: 'shop', element: <ShopScreen /> },
+      { path: 'insights', element: <InsightsScreen /> },
+      { path: 'journal', element: <JournalScreen /> },
+      { path: 'review', element: <ReviewScreen /> },
+      { path: 'review/:week', element: <ReviewScreen /> },
+      { path: 'tree', element: <TreeScreen /> },
       { path: 'settings', element: <Placeholder title="Settings" phase={6} /> },
       { path: '*', element: <NotFound /> },
     ],

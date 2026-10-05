@@ -1,4 +1,10 @@
-import { CaretRightIcon, PencilSimpleIcon, StorefrontIcon, TrophyIcon } from '@phosphor-icons/react'
+import {
+  CaretRightIcon,
+  ChartBarIcon,
+  PencilSimpleIcon,
+  StorefrontIcon,
+  TrophyIcon,
+} from '@phosphor-icons/react'
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { useAction } from '../../app/useAction'
@@ -125,6 +131,17 @@ export function CharacterScreen() {
       )}
 
       <Group>
+        <li>
+          <Link
+            to="/insights"
+            className="hover:bg-raised/60 flex items-center gap-3 px-4 py-3.5 transition-colors"
+          >
+            <ChartBarIcon aria-hidden weight="duotone" className="text-muted size-5" />
+            <span className="flex-1 font-semibold">Insights</span>
+            <span className="text-muted text-sm">Journal, review, tree</span>
+            <CaretRightIcon aria-hidden className="text-faint size-4" />
+          </Link>
+        </li>
         <li>
           <Link
             to="/achievements"

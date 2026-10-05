@@ -17,7 +17,7 @@ Colour belongs to your skills and to a few meanings that never change. It isn't 
 - AI-design tell lists (avoid-ai-design, Mania, 925 Studios): avoid purple/indigo accents,
   Inter/Space Grotesk/Geist, the shadcn rounded-2xl + 1px border card, icons in rounded squares,
   tracked all-caps eyebrows, coloured left-border strips, and the "tasteful" second wave of cream
-  + terracotta or near-black + one acid green.
+  - terracotta or near-black + one acid green.
 
 ## Colour
 
@@ -57,3 +57,15 @@ Colour belongs to your skills and to a few meanings that never change. It isn't 
 
 - Plain, specific and kind. Say what happened ("+66 XP to Guitar"), not hype. No exclamation
   marks. Missed days are framed as normal ("Rest days count too").
+
+## Charts
+
+- The skill palette was run through a colour-vision validator and **fails as a colour-only chart
+  palette** (several pairs are too close for colour-blind readers, some even for full colour
+  vision: plum/lake ΔE 2.2 under deuteranopia, moss/teal 7.0 normal). So charts never rely on
+  telling skills or categories apart by colour: ranked bars carry written names and values, and a
+  skill's colour only appears as a marker beside its name.
+- Magnitude uses one hue: the heatmap mixes the progress green into the surface in four quartile
+  steps; bars and columns are ink, with the peak emphasised and the rest at low opacity.
+- Hover or focus writes into a readout line under the chart title (no floating tooltips to
+  overflow on a phone). Every chart has a "Show as table" view.

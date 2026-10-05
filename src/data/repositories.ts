@@ -7,6 +7,7 @@ import type {
   Entry,
   Habit,
   HabitCheck,
+  JournalNote,
   PrestigeEvent,
   Purchase,
   Quest,
@@ -27,6 +28,7 @@ export const habitChecks = new Repository<HabitCheck>(() => db().habitChecks)
 export const achievementUnlocks = new Repository<AchievementUnlock>(() => db().achievementUnlocks)
 export const rewards = new Repository<Reward>(() => db().rewards)
 export const purchases = new Repository<Purchase>(() => db().purchases)
+export const journal = new Repository<JournalNote>(() => db().journal)
 
 export const DEFAULT_SETTINGS: Settings = {
   profile: { name: '', avatar: 'knight', onboarded: false, titleId: null },

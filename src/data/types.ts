@@ -174,3 +174,9 @@ export interface Purchase extends BaseRecord {
   dayKey: DayKey
   refundedAt: number | null
 }
+
+/** A free-text line for a day in the journal. One per day; the id is derived from the day. */
+export interface JournalNote extends BaseRecord {
+  dayKey: DayKey
+  text: string
+}
