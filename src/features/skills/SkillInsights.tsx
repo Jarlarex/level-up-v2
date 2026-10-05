@@ -23,11 +23,14 @@ const safe = <T,>(f: () => T, fallback: T): T => {
  * and milestones. No skill has its own screen; this renders them all.
  */
 export function SkillInsights({
+  part,
   def,
   ctx,
   history,
   weekStartsOn,
 }: {
+  /** The overview tab shows stats and charts; the records tab shows records and milestones. */
+  part: 'overview' | 'records'
   def: SkillDefinition
   ctx: SkillContext
   /** Newest first. */
@@ -45,7 +48,7 @@ export function SkillInsights({
 
   return (
     <>
-      {stats.length > 0 && (
+      {part === 'overview' && stats.length > 0 && (
         <dl className="grid grid-cols-2 gap-x-4 gap-y-4 sm:grid-cols-3">
           {stats.map((s) => (
             <div key={s.key} className="min-w-0">
@@ -56,7 +59,8 @@ export function SkillInsights({
         </dl>
       )}
 
-      {history.length > 0 &&
+      {part === 'overview' &&
+        history.length > 0 &&
         def.charts.map((c, i) => (
           <SkillChart
             key={c.title}
@@ -68,7 +72,7 @@ export function SkillInsights({
           />
         ))}
 
-      {records.length > 0 && (
+      {part === 'records' && records.length > 0 && (
         <section aria-labelledby="records-heading">
           <h2 id="records-heading" className="font-display mb-2 text-lg font-semibold">
             Records
@@ -91,7 +95,7 @@ export function SkillInsights({
         </section>
       )}
 
-      {milestones.length > 0 && (
+      {part === 'records' && milestones.length > 0 && (
         <section aria-labelledby="milestones-heading">
           <h2 id="milestones-heading" className="font-display mb-2 text-lg font-semibold">
             Milestones

@@ -14,6 +14,7 @@ import {
 import { definitionFor, splitValues, validateValues } from '../skills/registry'
 import type { Values } from '../skills/types'
 import { db } from './db'
+import { Snapshot, type Undoable } from './undo'
 import {
   achievementUnlocks,
   entries,
@@ -195,11 +196,27 @@ function stripUndefined<T extends object>(o: T): T {
   return Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined)) as T
 }
 
-export async function logEntry(draft: LogDraft, now = Date.now()): Promise<ChangeResult<Entry>> {
+export interface LogResult extends ChangeResult<Entry> {
+  /** The skill's level and progress before and after, for the ring on the moment card. */
+  ring: { before: SkillRing; after: SkillRing }
+}
+
+export interface SkillRing {
+  level: number
+  progress: number
+}
+
+const ringOf = (w: World, skillId: string): SkillRing => {
+  const l = w.progress.skills.get(skillId)?.level
+  return { level: l?.level ?? 1, progress: l?.isMax ? 1 : (l?.progress ?? 0) }
+}
+
+export async function logEntry(draft: LogDraft, now = Date.now()): Promise<LogResult> {
   const skill = await skills.get(draft.skillId)
   if (!skill) throw new Error('Skill not found')
   const today = localDayKey(now)
   const dayKey = draft.dayKey ?? today
+  let ringBefore: SkillRing = { level: 1, progress: 0 }
 
   const {
     result: record,
@@ -207,6 +224,7 @@ export async function logEntry(draft: LogDraft, now = Date.now()): Promise<Chang
     diff,
   } = await commit(now, async (before) => {
     check(skill, draft, dayKey, today, before)
+    ringBefore = ringOf(before, skill.id)
     const data = stripUndefined({
       skillId: skill.id,
       dayKey,
@@ -217,7 +235,12 @@ export async function logEntry(draft: LogDraft, now = Date.now()): Promise<Chang
     }) satisfies NewRecord<Entry>
     return entries.create(data, now)
   })
-  return { record, xp: after.progress.entryXp.get(record.id)?.total ?? 0, ...diff }
+  return {
+    record,
+    xp: after.progress.entryXp.get(record.id)?.total ?? 0,
+    ring: { before: ringBefore, after: ringOf(after, skill.id) },
+    ...diff,
+  }
 }
 
 /**
@@ -258,15 +281,19 @@ export async function updateEntry(
   return { record, xp: after.progress.entryXp.get(id)?.total ?? 0, ...diff }
 }
 
-/** Deleting an entry takes its photo with it. */
-export async function deleteEntry(id: string, now = Date.now()): Promise<ChangeDiff> {
-  return (
-    await commit(now, async () => {
-      const e = await entries.get(id)
-      if (e?.photoId) await photos.remove(e.photoId, now)
-      await entries.remove(id, now)
-    })
-  ).diff
+/** Deleting an entry takes its photo with it; undo brings both back. */
+export async function deleteEntry(id: string, now = Date.now()): Promise<ChangeDiff & Undoable> {
+  const snapshot = new Snapshot()
+  const { diff } = await commit(now, async () => {
+    const e = await entries.get(id)
+    await snapshot.keep('entries', [id])
+    if (e?.photoId) {
+      await snapshot.keep('photos', [e.photoId])
+      await photos.remove(e.photoId, now)
+    }
+    await entries.remove(id, now)
+  })
+  return { ...diff, undo: () => snapshot.restore() }
 }
 
 export type SkillDraft = Omit<NewRecord<Skill>, 'sortOrder' | 'archived' | 'milestones' | 'notes'> &
@@ -306,16 +333,22 @@ export async function updateSkill(id: string, patch: Partial<SkillDraft>, now = 
 }
 
 /** Deleting a skill re-parents its children to its own parent and tombstones its entries. */
-export async function deleteSkill(id: string, now = Date.now()) {
+export async function deleteSkill(id: string, now = Date.now()): Promise<Undoable> {
+  const snapshot = new Snapshot()
   const skill = await skills.get(id)
-  if (!skill) return
-  for (const child of (await skills.all()).filter((s) => s.parentId === id)) {
-    await skills.update(child.id, { parentId: skill.parentId }, now)
+  if (skill) {
+    const children = (await skills.all()).filter((s) => s.parentId === id)
+    const logged = (await entries.all()).filter((e) => e.skillId === id)
+    await snapshot.keep('skills', [id, ...children.map((c) => c.id)])
+    await snapshot.keep(
+      'entries',
+      logged.map((e) => e.id),
+    )
+    for (const child of children) await skills.update(child.id, { parentId: skill.parentId }, now)
+    for (const e of logged) await entries.remove(e.id, now)
+    await skills.remove(id, now)
   }
-  for (const e of (await entries.all()).filter((e) => e.skillId === id)) {
-    await entries.remove(e.id, now)
-  }
-  await skills.remove(id, now)
+  return { undo: () => snapshot.restore() }
 }
 
 export async function prestigeSkill(skillId: string, now = Date.now()): Promise<ChangeDiff> {

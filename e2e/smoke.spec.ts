@@ -28,11 +28,12 @@ test('onboard, log, level up, and see it everywhere', async ({ page }) => {
   await expect(dialog.getByText('Reaches level 2')).toBeVisible()
   await dialog.getByRole('button', { name: 'Log +99 XP' }).click()
 
+  // One card for everything the log earned, one dismiss.
   const moment = page.getByRole('alertdialog')
+  await expect(moment).toContainText('+99 XP')
   await expect(moment).toContainText('Guitar reached level 2')
+  await expect(moment).toContainText('Your character reached level 4')
   await moment.getByRole('button', { name: 'Continue' }).click()
-  await expect(page.getByRole('alertdialog')).toContainText('Your character reached level 4')
-  await page.getByRole('alertdialog').getByRole('button', { name: 'Continue' }).click()
   await expect(page.getByRole('alertdialog')).toHaveCount(0)
 
   await page.goto('./#/skills')

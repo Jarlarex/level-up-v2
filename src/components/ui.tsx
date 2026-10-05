@@ -265,6 +265,7 @@ export function LevelRing({
   size = 44,
   stroke = 3,
   label,
+  instant = false,
 }: {
   level: number
   progress: number
@@ -272,6 +273,8 @@ export function LevelRing({
   size?: number
   stroke?: number
   label?: string
+  /** Jump to the progress without the fill transition (for resetting after a level-up). */
+  instant?: boolean
 }) {
   const r = (size - stroke) / 2
   const c = 2 * Math.PI * r
@@ -302,7 +305,7 @@ export function LevelRing({
           strokeLinecap="round"
           strokeDasharray={c}
           strokeDashoffset={c * (1 - p)}
-          className="transition-[stroke-dashoffset] duration-700 ease-out"
+          className={instant ? '' : 'transition-[stroke-dashoffset] duration-700 ease-out'}
         />
       </svg>
       <span

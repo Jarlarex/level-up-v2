@@ -10,14 +10,50 @@ export interface QuickLogPrefill {
   entryId?: string
 }
 
-export type Celebration =
-  | { kind: 'skill'; skillId: string; level: number; gold: number }
-  | { kind: 'character'; level: number }
+/** A skill's level and progress, for animating the ring from before a log to after it. */
+export interface RingState {
+  level: number
+  progress: number
+}
+
+/** What a log earned, shown at the top of the moment card. */
+export interface LoggedMoment {
+  skillId: string
+  xp: number
+  before: RingState
+  after: RingState
+}
+
+/**
+ * Everything one change earned, shown together in one card with one dismiss. A plain log with
+ * nothing more to celebrate gets the compact card, which goes away on its own.
+ */
+export interface Moment {
+  id: number
+  log?: LoggedMoment
+  /** Each skill's highest new level and the gold from every level crossed, deepest first. */
+  levels: { skillId: string; level: number; gold: number }[]
+  character?: number
+  quests: string[]
+  achievements: { name: string; gold: number }[]
+}
+
+export const isBigMoment = (m: Moment) =>
+  m.levels.length > 0 ||
+  m.character !== undefined ||
+  m.quests.length > 0 ||
+  m.achievements.length > 0
+
+export interface ToastAction {
+  label: string
+  run: () => void
+}
 
 export interface Toast {
   id: number
   text: string
   tone?: 'xp' | 'info' | 'warn' | 'gold'
+  action?: ToastAction
 }
 
 interface UiState {
@@ -25,42 +61,41 @@ interface UiState {
   openQuickLog: (prefill?: QuickLogPrefill) => void
   closeQuickLog: () => void
 
-  celebrations: Celebration[]
+  moment: Moment | null
   /**
-   * Queues level-up overlays (deepest skill first, then its parents, then the character) and
-   * toasts any quests the change completed.
+   * Celebrates a change. After a log, everything it earned goes in one moment card. Other
+   * changes (a quest ticked, a habit) keep quests and achievements as toasts, and only open the
+   * card for level-ups.
    */
-  celebrateDiff: (diff: ChangeDiff) => void
-  dismissCelebration: () => void
+  celebrateDiff: (diff: ChangeDiff, log?: LoggedMoment) => void
+  dismissMoment: () => void
   announceAchievements: (defs: AchievementDef[]) => void
 
   toasts: Toast[]
-  toast: (text: string, tone?: Toast['tone']) => void
+  /** With an action (Undo), the toast stays for 5 seconds instead of 3.5. */
+  toast: (text: string, tone?: Toast['tone'], action?: ToastAction) => void
   dropToast: (id: number) => void
 }
 
 let toastSeq = 0
+let momentSeq = 0
 
 export const useUi = create<UiState>((set, get) => ({
   quickLog: null,
   openQuickLog: (prefill = {}) => set({ quickLog: prefill }),
   closeQuickLog: () => set({ quickLog: null }),
 
-  celebrations: [],
-  celebrateDiff: ({
-    gained,
-    characterBefore,
-    characterAfter,
-    completedQuests,
-    unlockedAchievements,
-  }) => {
+  moment: null,
+  celebrateDiff: (
+    { gained, characterBefore, characterAfter, completedQuests, unlockedAchievements },
+    log,
+  ) => {
     // One sound per change, the biggest moment wins.
     if (gained.length || characterAfter > characterBefore) cue('level')
     else if (completedQuests.length) cue('quest')
     else if (unlockedAchievements.length) cue('achievement')
-    for (const q of completedQuests) get().toast(`Quest complete: ${q.title}`, 'xp')
-    get().announceAchievements(unlockedAchievements)
-    // One overlay per skill showing its highest new level and the gold from every level crossed.
+    else if (log) cue('log')
+
     // Replay emits level-ups child-first, so Map insertion order is skill, then its parents.
     const bySkill = new Map<string, { level: number; gold: number }>()
     for (const l of gained) {
@@ -70,29 +105,40 @@ export const useUi = create<UiState>((set, get) => ({
         gold: prev.gold + levelUpGold(l.level),
       })
     }
-    const queue: Celebration[] = [...bySkill].map(([skillId, v]) => ({
-      kind: 'skill',
-      skillId,
-      ...v,
-    }))
-    if (characterAfter > characterBefore) queue.push({ kind: 'character', level: characterAfter })
-    if (queue.length) set((s) => ({ celebrations: [...s.celebrations, ...queue] }))
+    const moment: Moment = {
+      id: ++momentSeq,
+      log,
+      levels: [...bySkill].map(([skillId, v]) => ({ skillId, ...v })),
+      character: characterAfter > characterBefore ? characterAfter : undefined,
+      quests: log ? completedQuests.map((q) => q.title) : [],
+      achievements: log
+        ? unlockedAchievements.map((a) => ({ name: a.name, gold: TIER_GOLD[a.tier] }))
+        : [],
+    }
+    if (!log) {
+      for (const q of completedQuests) get().toast(`Quest complete: ${q.title}`, 'xp')
+      get().announceAchievements(unlockedAchievements)
+    }
+    if (log || isBigMoment(moment)) set({ moment })
   },
-  dismissCelebration: () => set((s) => ({ celebrations: s.celebrations.slice(1) })),
+  dismissMoment: () => set({ moment: null }),
   announceAchievements: (defs) => {
     if (defs.length > 2) {
       const gold = defs.reduce((sum, a) => sum + TIER_GOLD[a.tier], 0)
-      get().toast(`🏆 ${defs.length} achievements unlocked · +${gold} gold`, 'gold')
+      get().toast(`${defs.length} achievements unlocked · +${gold} gold`, 'gold')
     } else {
-      for (const a of defs) get().toast(`🏆 ${a.name} · +${TIER_GOLD[a.tier]} gold`, 'gold')
+      for (const a of defs) get().toast(`${a.name} unlocked · +${TIER_GOLD[a.tier]} gold`, 'gold')
     }
   },
 
   toasts: [],
-  toast: (text, tone = 'info') => {
+  toast: (text, tone = 'info', action) => {
     const id = ++toastSeq
-    set((s) => ({ toasts: [...s.toasts, { id, text, tone }].slice(-3) }))
-    setTimeout(() => set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })), 3500)
+    set((s) => ({ toasts: [...s.toasts, { id, text, tone, action }].slice(-3) }))
+    setTimeout(
+      () => set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })),
+      action ? 5000 : 3500,
+    )
   },
   dropToast: (id) => set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })),
 }))
@@ -112,7 +158,14 @@ interface TimerState {
   pause: () => void
   resume: () => void
   reset: () => void
+  /** Puts a discarded timer back, for Undo. */
+  restore: (s: TimerSnapshot) => void
 }
+
+export type TimerSnapshot = Pick<
+  TimerState,
+  'skillId' | 'mode' | 'startedAt' | 'pausedAt' | 'pausedMs'
+>
 
 export const useTimer = create<TimerState>()(
   persist(
@@ -133,6 +186,7 @@ export const useTimer = create<TimerState>()(
         if (pausedAt) set({ pausedAt: null, pausedMs: pausedMs + Date.now() - pausedAt })
       },
       reset: () => set({ skillId: null, startedAt: null, pausedAt: null, pausedMs: 0 }),
+      restore: (s) => set(s),
     }),
     { name: 'level-up-timer' },
   ),

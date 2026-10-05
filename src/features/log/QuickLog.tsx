@@ -17,10 +17,10 @@ import { entryValues, prefillValues, validateValues } from '../../skills/registr
 import type { FieldValue, Values } from '../../skills/types'
 import { FieldInput } from './fields'
 import { useUi, type QuickLogPrefill } from '../../app/store'
+import { useUndoToast } from '../../app/useUndoToast'
 import { useWorld } from '../../app/useWorld'
 import { PhotoThumb } from '../../components/PhotoThumb'
 import { attachPhoto, removePhoto } from '../../data/photos'
-import { cue } from '../../lib/feedback'
 import { shrinkImage } from '../../lib/image'
 
 const MOODS: { value: Mood; label: string }[] = [
@@ -97,6 +97,7 @@ function QuickLogForm({
   const close = useUi((s) => s.closeQuickLog)
   const celebrateDiff = useUi((s) => s.celebrateDiff)
   const toast = useUi((s) => s.toast)
+  const undoToast = useUndoToast()
 
   const skills = useMemo(() => recentSkills(world), [world])
   const lastEntry = useMemo(
@@ -163,23 +164,33 @@ function QuickLogForm({
     setDayKey(world.today)
   }
 
-  const finish = (result: ChangeDiff, logged = false) => {
-    celebrateDiff(result)
-    // A plain log with nothing bigger to celebrate still gets a small sound.
-    if (logged && !result.gained.length && !result.completedQuests.length) cue('log')
+  const warnLost = (result: ChangeDiff) => {
     if (result.lost.length) toast(`${skill.name} dropped back a level after this change.`, 'warn')
-    close()
   }
 
   const save = async () => {
     setBusy(true)
     setErrors([])
     try {
-      const result = editing ? await updateEntry(editing.id, fields) : await logEntry(draft)
-      if (photo instanceof Blob) await attachPhoto(result.record.id, photo)
-      else if (photo === 'remove') await removePhoto(result.record.id)
-      if (!editing) toast(`+${result.xp} XP · ${skill.name}`, 'xp')
-      finish(result, !editing)
+      if (editing) {
+        const result = await updateEntry(editing.id, fields)
+        if (photo instanceof Blob) await attachPhoto(editing.id, photo)
+        else if (photo === 'remove') await removePhoto(editing.id)
+        celebrateDiff(result)
+        warnLost(result)
+        toast('Entry saved')
+      } else {
+        const result = await logEntry(draft)
+        if (photo instanceof Blob) await attachPhoto(result.record.id, photo)
+        // Everything the log earned goes on one card: XP, level-ups, quests and unlocks.
+        celebrateDiff(result, {
+          skillId: skill.id,
+          xp: result.xp,
+          before: result.ring.before,
+          after: result.ring.after,
+        })
+      }
+      close()
     } catch (e) {
       if (e instanceof EntryValidationError) setErrors(e.messages)
       else setErrors([e instanceof Error ? e.message : 'Something went wrong.'])
@@ -189,10 +200,12 @@ function QuickLogForm({
   }
 
   const remove = async () => {
-    if (!editing || !window.confirm('Delete this entry? XP and levels will be recalculated.'))
-      return
-    finish(await deleteEntry(editing.id))
-    toast('Entry deleted')
+    if (!editing) return
+    const result = await deleteEntry(editing.id)
+    celebrateDiff(result)
+    warnLost(result)
+    close()
+    undoToast('Entry deleted', result)
   }
 
   // Scoreboard skills keep their note in view: it's the one free-text thing worth adding.

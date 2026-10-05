@@ -13,16 +13,14 @@ async function onboard(page: Page, skills: string[]) {
   await expect(page.getByRole('heading', { name: 'Rory' })).toBeVisible()
 }
 
+/** One card per log now: dismiss it if a big one opened, and wait for it to go. */
 async function dismissCelebrations(page: Page) {
   const moment = page.getByRole('alertdialog')
-  for (let i = 0; i < 4; i++) {
-    if (!(await moment.isVisible().catch(() => false))) {
-      // Give a queued celebration a moment to appear before deciding we're done.
-      await page.waitForTimeout(300)
-      if (!(await moment.isVisible().catch(() => false))) return
-    }
+  await page.waitForTimeout(300)
+  if (await moment.isVisible().catch(() => false)) {
     await moment.getByRole('button', { name: 'Continue' }).click()
   }
+  await expect(moment).toHaveCount(0)
 }
 
 async function openRecords(page: Page) {
@@ -68,6 +66,7 @@ test('log a gym session in two taps, then note a top set', async ({ page }) => {
 
   await page.goto('./#/skills')
   await page.getByText('Gym', { exact: true }).first().click()
+  await page.getByRole('tab', { name: 'History' }).click()
   await expect(page.getByText('Pull · 1 h · Deadlift')).toBeVisible()
   await openRecords(page)
   await expect(page.getByRole('rowheader', { name: 'Deadlift' })).toBeVisible()

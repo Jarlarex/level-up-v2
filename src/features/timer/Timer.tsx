@@ -44,6 +44,7 @@ export function TimerPill() {
   const { t, running, shown, done } = useTimerView()
   const world = useWorld()
   const stop = useStopTimer()
+  const toast = useUi((s) => s.toast)
   if (!t.startedAt) return null
   const skill = world?.skills.find((s) => s.id === t.skillId)
 
@@ -54,7 +55,7 @@ export function TimerPill() {
     >
       <TimerIcon aria-hidden className={`size-4 ${done ? 'text-xp' : 'text-accent'}`} />
       <span className="max-w-28 truncate font-medium">{skill?.name ?? 'Focus'}</span>
-      <span className="font-display tabular-nums">{done ? 'Done!' : formatClock(shown)}</span>
+      <span className="font-display tabular-nums">{done ? 'Done' : formatClock(shown)}</span>
       <button
         type="button"
         aria-label={running ? 'Pause timer' : 'Resume timer'}
@@ -78,7 +79,17 @@ export function TimerPill() {
       <button
         type="button"
         aria-label="Discard timer"
-        onClick={() => window.confirm('Discard this timer without logging?') && t.reset()}
+        onClick={() => {
+          const kept = {
+            skillId: t.skillId,
+            mode: t.mode,
+            startedAt: t.startedAt,
+            pausedAt: t.pausedAt,
+            pausedMs: t.pausedMs,
+          }
+          t.reset()
+          toast('Timer discarded', 'info', { label: 'Undo', run: () => t.restore(kept) })
+        }}
         className="text-muted hover:bg-line rounded-full p-1.5"
       >
         <XIcon aria-hidden className="size-4" />

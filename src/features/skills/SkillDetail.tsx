@@ -9,9 +9,11 @@ import {
   XIcon,
 } from '@phosphor-icons/react'
 import { useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
+import { Tabs } from '../../components/Tabs'
 import { useUi } from '../../app/store'
 import { useAction } from '../../app/useAction'
+import { useUndoToast } from '../../app/useUndoToast'
 import { useWorld } from '../../app/useWorld'
 import {
   Button,
@@ -37,15 +39,27 @@ import { SkillInsights } from './SkillInsights'
 import { entrySummary, historyFor, viewFor } from '../../data/skillView'
 import { LOCALE } from '../../skills/helpers'
 
+type SkillTab = 'overview' | 'history' | 'records'
+const TABS: { value: SkillTab; label: string }[] = [
+  { value: 'overview', label: 'Overview' },
+  { value: 'history', label: 'History' },
+  { value: 'records', label: 'Records' },
+]
+const PAGE = 50
+
 export function SkillDetail() {
   const { id } = useParams()
   const world = useWorld()
   const navigate = useNavigate()
   const openQuickLog = useUi((s) => s.openQuickLog)
-  const toast = useUi((s) => s.toast)
+  const undoToast = useUndoToast()
   const [editing, setEditing] = useState(false)
   const [timer, setTimer] = useState(false)
   const [prestiging, setPrestiging] = useState(false)
+  const [params, setParams] = useSearchParams()
+  const tab = TABS.some((x) => x.value === params.get('tab'))
+    ? (params.get('tab') as SkillTab)
+    : 'overview'
 
   if (!world) return null
   const skill = world.skills.find((s) => s.id === id)
@@ -62,14 +76,15 @@ export function SkillDetail() {
   const history = historyFor(world, skill.id)
   const hasDuration = def.fields.some((f) => f.type === 'duration')
 
+  // Child skills move up a level; Undo puts the skill, its entries and its children back.
   const remove = async () => {
-    const msg = children.length
-      ? `Delete ${skill.name} and its ${entries.length} entries? Its child skills move up a level.`
-      : `Delete ${skill.name} and its ${entries.length} entries?`
-    if (!window.confirm(msg)) return
-    await deleteSkill(skill.id)
-    toast(`${skill.name} deleted`)
+    const { undo } = await deleteSkill(skill.id)
     navigate('/skills')
+    undoToast(
+      `Deleted ${skill.name} and ${entries.length} ${entries.length === 1 ? 'entry' : 'entries'}`,
+      { undo },
+      `${skill.name} restored`,
+    )
   }
 
   return (
@@ -150,77 +165,79 @@ export function SkillDetail() {
         )}
       </div>
 
-      <dl className={`divide-line grid divide-x ${p.totalMinutes ? 'grid-cols-3' : 'grid-cols-2'}`}>
-        <Stat label="Total XP" value={Math.round(p.totalXp).toLocaleString(LOCALE)} />
-        {p.totalMinutes > 0 && <Stat label="Time" value={formatHours(p.totalMinutes)} />}
-        <Stat label="Entries" value={String(p.entryCount)} />
-      </dl>
-
-      <XpChart world={world} skill={skill} />
-
-      <SkillInsights
-        def={def}
-        ctx={ctx}
-        history={history}
-        weekStartsOn={world.settings.weekStartsOn}
+      <Tabs
+        label={`${skill.name} sections`}
+        idBase="skill-tab"
+        tabs={TABS}
+        value={tab}
+        onChange={(v) => setParams(v === 'overview' ? {} : { tab: v }, { replace: true })}
       />
 
-      <Roadmap skill={skill} level={p.level.level} />
-      {next && (
-        <p className="text-muted -mt-4 text-sm">
-          {next.name} at level {next.minLevel}.
-        </p>
-      )}
-
-      {children.length > 0 && (
-        <section aria-labelledby="children-heading">
-          <SectionHeading id="children-heading">Sub-skills</SectionHeading>
-          <Group>
-            {children.map((c) => (
-              <li key={c.id}>
-                <SkillRow world={world} skill={c} />
-              </li>
-            ))}
-          </Group>
-        </section>
-      )}
-
-      <Notes skill={skill} />
-
-      <section aria-labelledby="activity-heading">
-        <SectionHeading id="activity-heading">Activity</SectionHeading>
-        {entries.length === 0 ? (
-          <EmptyState>
-            Nothing logged yet. Your first entry gets a first-of-the-day bonus.
-          </EmptyState>
-        ) : (
-          <ul className="divide-line bg-surface divide-y rounded-[var(--radius-group)]">
-            {entries.slice(0, 50).map((e) => (
-              <li key={e.id}>
-                <button
-                  type="button"
-                  onClick={() => openQuickLog({ entryId: e.id })}
-                  className="hover:bg-raised/60 flex w-full items-center justify-between gap-3 px-4 py-3 text-left text-sm transition-colors"
-                >
-                  <span className="min-w-0">
-                    <span className="block truncate font-medium">
-                      {entrySummary(world, e) || 'Session'}
-                    </span>
-                    <span className="text-faint block truncate text-xs">
-                      {formatDay(e.dayKey, world.today)}
-                      {e.difficulty !== 'normal' && ` · ${e.difficulty}`}
-                      {e.note && ` · ${e.note}`}
-                    </span>
-                  </span>
-                  <span className="font-num text-xp shrink-0 text-base">
-                    +{world.progress.entryXp.get(e.id)?.total ?? 0}
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ul>
+      <div
+        id="skill-tab-panel"
+        role="tabpanel"
+        aria-labelledby={`skill-tab-${tab}`}
+        className="-mt-2 flex flex-col gap-6"
+      >
+        {tab === 'overview' && (
+          <>
+            <dl
+              className={`divide-line grid divide-x ${p.totalMinutes ? 'grid-cols-3' : 'grid-cols-2'}`}
+            >
+              <Stat label="Total XP" value={Math.round(p.totalXp).toLocaleString(LOCALE)} />
+              {p.totalMinutes > 0 && <Stat label="Time" value={formatHours(p.totalMinutes)} />}
+              <Stat label="Entries" value={String(p.entryCount)} />
+            </dl>
+            <XpChart world={world} skill={skill} />
+            <SkillInsights
+              part="overview"
+              def={def}
+              ctx={ctx}
+              history={history}
+              weekStartsOn={world.settings.weekStartsOn}
+            />
+            {children.length > 0 && (
+              <section aria-labelledby="children-heading">
+                <SectionHeading id="children-heading">Sub-skills</SectionHeading>
+                <Group>
+                  {children.map((c) => (
+                    <li key={c.id}>
+                      <SkillRow world={world} skill={c} />
+                    </li>
+                  ))}
+                </Group>
+              </section>
+            )}
+            <Notes skill={skill} />
+          </>
         )}
-      </section>
+
+        {tab === 'history' && (
+          <ActivityList
+            world={world}
+            entries={entries}
+            onOpen={(id) => openQuickLog({ entryId: id })}
+          />
+        )}
+
+        {tab === 'records' && (
+          <>
+            <SkillInsights
+              part="records"
+              def={def}
+              ctx={ctx}
+              history={history}
+              weekStartsOn={world.settings.weekStartsOn}
+            />
+            <Roadmap skill={skill} level={p.level.level} />
+            {next && (
+              <p className="text-muted -mt-4 text-sm">
+                {next.name} at level {next.minLevel}.
+              </p>
+            )}
+          </>
+        )}
+      </div>
 
       <SkillEditor world={world} skill={skill} open={editing} onClose={() => setEditing(false)} />
       <StartTimerSheet skillId={skill.id} open={timer} onClose={() => setTimer(false)} />
@@ -232,6 +249,58 @@ export function SkillDetail() {
         onClose={() => setPrestiging(false)}
       />
     </div>
+  )
+}
+
+/** Every entry, newest first, fifty at a time. */
+function ActivityList({
+  world,
+  entries,
+  onOpen,
+}: {
+  world: World
+  entries: World['entries']
+  onOpen: (id: string) => void
+}) {
+  const [shown, setShown] = useState(PAGE)
+  if (!entries.length) {
+    return (
+      <EmptyState>Nothing logged yet. Your first entry gets a first-of-the-day bonus.</EmptyState>
+    )
+  }
+  return (
+    <section aria-label="Activity" className="flex flex-col gap-3">
+      <ul className="divide-line bg-surface divide-y rounded-[var(--radius-group)]">
+        {entries.slice(0, shown).map((e) => (
+          <li key={e.id}>
+            <button
+              type="button"
+              onClick={() => onOpen(e.id)}
+              className="hover:bg-raised/60 flex w-full items-center justify-between gap-3 px-4 py-3 text-left text-sm transition-colors"
+            >
+              <span className="min-w-0">
+                <span className="block truncate font-medium">
+                  {entrySummary(world, e) || 'Session'}
+                </span>
+                <span className="text-faint block truncate text-xs">
+                  {formatDay(e.dayKey, world.today)}
+                  {e.difficulty !== 'normal' && ` · ${e.difficulty}`}
+                  {e.note && ` · ${e.note}`}
+                </span>
+              </span>
+              <span className="font-num text-xp shrink-0 text-base">
+                +{world.progress.entryXp.get(e.id)?.total ?? 0}
+              </span>
+            </button>
+          </li>
+        ))}
+      </ul>
+      {entries.length > shown && (
+        <Button className="self-center" onClick={() => setShown((n) => n + PAGE)}>
+          Show {Math.min(PAGE, entries.length - shown)} more
+        </Button>
+      )}
+    </section>
   )
 }
 

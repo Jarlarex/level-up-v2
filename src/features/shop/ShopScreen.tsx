@@ -7,6 +7,7 @@ import {
 import { useState } from 'react'
 import { useUi } from '../../app/store'
 import { useAction } from '../../app/useAction'
+import { useUndoToast } from '../../app/useUndoToast'
 import { useWorld } from '../../app/useWorld'
 import { Button, EmptyState, Field, Group, Sheet, SkillIcon, TextInput } from '../../components/ui'
 import { ICONS } from '../../content/icons'
@@ -26,6 +27,7 @@ export function ShopScreen() {
   const world = useWorld()
   const run = useAction()
   const toast = useUi((s) => s.toast)
+  const undoToast = useUndoToast()
   const [editing, setEditing] = useState<Reward | 'new' | null>(null)
   if (!world) return null
 
@@ -33,9 +35,16 @@ export function ShopScreen() {
   const history = [...world.purchases].sort((a, b) => b.createdAt - a.createdAt)
 
   const buy = async (r: Reward) => {
-    if (!window.confirm(`Spend ${r.price} gold on “${r.title}”? Go and enjoy it.`)) return
-    const diff = await run(() => buyReward(r.id))
-    if (diff) toast(`Bought: ${r.title}`, 'gold')
+    const result = await run(() => buyReward(r.id))
+    if (result) undoToast(`Bought “${r.title}” for ${r.price} gold`, result, 'Purchase undone')
+  }
+  const refund = async (id: string, title: string, price: number) => {
+    const result = await run(() => refundPurchase(id))
+    if (result) undoToast(`Refunded “${title}”, +${price} gold`, result, 'Refund undone')
+  }
+  const removeReward = async (r: Reward) => {
+    const result = await run(() => deleteReward(r.id))
+    if (result) undoToast(`Deleted “${r.title}”`, result)
   }
 
   const addIdeas = async () => {
@@ -128,10 +137,7 @@ export function ShopScreen() {
                     type="button"
                     aria-label={`Refund ${p.title}`}
                     title="Refund"
-                    onClick={() =>
-                      window.confirm(`Refund “${p.title}” and get ${p.price} gold back?`) &&
-                      void run(() => refundPurchase(p.id))
-                    }
+                    onClick={() => void refund(p.id, p.title, p.price)}
                     className="text-faint hover:text-ink rounded p-1"
                   >
                     <ArrowCounterClockwiseIcon aria-hidden className="size-4" />
@@ -149,7 +155,7 @@ export function ShopScreen() {
         reward={editing === 'new' ? undefined : (editing ?? undefined)}
         open={editing !== null}
         onClose={() => setEditing(null)}
-        onDelete={(r) => void run(() => deleteReward(r.id))}
+        onDelete={(r) => void removeReward(r)}
       />
     </div>
   )
@@ -256,8 +262,7 @@ function RewardForm({
           <Button
             variant="danger"
             onClick={() => {
-              if (!window.confirm(`Delete “${reward.title}”? Past purchases stay in your history.`))
-                return
+              // Past purchases keep their snapshot, and Undo brings the reward back.
               onDelete(reward)
               onClose()
             }}

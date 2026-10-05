@@ -2,6 +2,7 @@ import { addDays, daysBetween, localDayKey, type DayKey, type QuestCondition } f
 import { getDailyState, questCompletions, quests, setDailyState } from './repositories'
 import { commit, type ChangeDiff } from './services'
 import type { Quest, Skill } from './types'
+import { Snapshot, type Undoable } from './undo'
 
 export type QuestDraft = Pick<
   Quest,
@@ -67,8 +68,11 @@ export async function updateQuest(id: string, draft: QuestDraft, now = Date.now(
 }
 
 /** Deleting a quest keeps what it already paid: completions are permanent. */
-export async function deleteQuest(id: string, now = Date.now()) {
+export async function deleteQuest(id: string, now = Date.now()): Promise<Undoable> {
+  const snapshot = new Snapshot()
+  await snapshot.keep('quests', [id])
   await quests.remove(id, now)
+  return { undo: () => snapshot.restore() }
 }
 
 /** Ticks off a manual quest (or the current manual epic step) for the current period. */

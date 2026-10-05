@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useUi } from '../../app/store'
 import { useAction } from '../../app/useAction'
+import { useUndoToast } from '../../app/useUndoToast'
 import { Button, Field, Segmented, Sheet, TextInput, inputClass } from '../../components/ui'
 import { ICONS, SKILL_COLORS } from '../../content/icons'
 import {
@@ -14,6 +15,7 @@ import type { Habit } from '../../data/types'
 import type { World } from '../../data/world'
 import { addDays, isDueOn, startOfWeek, type HabitSchedule } from '../../engine'
 import { LOCALE } from '../../skills/helpers'
+import { BackfillStrip } from './BackfillStrip'
 
 const WEEKDAYS = [
   { value: 1, label: 'M' },
@@ -70,6 +72,7 @@ function HabitForm({
 }) {
   const run = useAction()
   const toast = useUi((s) => s.toast)
+  const undoToast = useUndoToast()
   const [d, setD] = useState<HabitDraft>(habit ? { ...habit, kind: habit.kind ?? 'do' } : BLANK)
   const [error, setError] = useState<string | null>(null)
   const set = <K extends keyof HabitDraft>(k: K, v: HabitDraft[K]) =>
@@ -98,13 +101,10 @@ function HabitForm({
   }
 
   const remove = async () => {
-    if (
-      !habit ||
-      !window.confirm(`Delete “${habitLabel(habit)}” and its history? XP it earned is removed too.`)
-    )
-      return
-    await run(() => deleteHabit(habit.id))
+    if (!habit) return
+    const result = await run(() => deleteHabit(habit.id))
     onClose()
+    if (result) undoToast(`Deleted “${habitLabel(habit)}”`, result)
   }
 
   return (
@@ -371,6 +371,7 @@ function HabitHistory({ world, habit }: { world: World; habit: Habit }) {
           </div>
         ))}
       </dl>
+      <BackfillStrip world={world} habit={habit} />
       <div
         role="img"
         aria-label={`Last 16 weeks: ${stats.met} of ${stats.due} ${unit}s ${doneWord}`}

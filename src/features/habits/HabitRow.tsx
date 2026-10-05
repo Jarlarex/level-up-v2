@@ -1,9 +1,7 @@
 import { CheckIcon, FlameIcon } from '@phosphor-icons/react'
-import { useAction } from '../../app/useAction'
-import { cue } from '../../lib/feedback'
 import { SkillIcon } from '../../components/ui'
-import { HABIT_EDIT_DAYS, habitLabel, toggleHabit } from '../../data/habits'
-import { useUi } from '../../app/store'
+import { HABIT_EDIT_DAYS, habitLabel } from '../../data/habits'
+import { useHabitToggle } from './useHabitToggle'
 import { LOCALE } from '../../skills/helpers'
 import type { Habit } from '../../data/types'
 import type { World } from '../../data/world'
@@ -22,8 +20,7 @@ export function HabitRow({
   onOpen?: (h: Habit) => void
   compact?: boolean
 }) {
-  const run = useAction()
-  const toast = useUi((s) => s.toast)
+  const toggle = useHabitToggle(habit)
   const label = habitLabel(habit)
   const avoid = habit.kind === 'avoid'
   const stats = world.habitStats.get(habit.id)!
@@ -32,12 +29,6 @@ export function HabitRow({
     addDays(world.today, i - HABIT_EDIT_DAYS + 1),
   )
   const skill = world.skills.find((s) => s.id === habit.skillId)
-  const toggle = (day: string) =>
-    void run(() => toggleHabit(habit.id, day)).then((r) => {
-      if (!r?.checked) return
-      if (!r.gained.length) cue('check')
-      if (r.xp > 0) toast(`+${r.xp} XP · ${label}`, 'xp')
-    })
 
   return (
     <div className="flex items-center gap-3 px-4 py-3">
@@ -46,7 +37,7 @@ export function HabitRow({
         role="checkbox"
         aria-checked={stats.doneToday}
         aria-label={`${label}: ${avoid ? 'held' : 'done'} today`}
-        onClick={() => toggle(world.today)}
+        onClick={() => void toggle(world.today)}
         // Habits are round, quests are square: same size, so a mixed list lines up.
         className="flex size-6 shrink-0 items-center justify-center rounded-full border-2 transition-[background-color,border-color] duration-200 active:scale-90"
         style={{
@@ -98,7 +89,7 @@ export function HabitRow({
                   day: 'numeric',
                   month: 'short',
                 })}
-                onClick={() => toggle(d)}
+                onClick={() => void toggle(d)}
                 className={`flex size-7 items-center justify-center rounded-md text-[10px] font-semibold ${on ? 'text-bg' : due ? 'bg-raised text-muted' : 'text-faint'}`}
                 style={on ? { backgroundColor: habit.color } : undefined}
               >

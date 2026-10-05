@@ -2,6 +2,7 @@ import { daysBetween, localDayKey, type DayKey } from '../engine'
 import { habitChecks, habits } from './repositories'
 import { commit, type ChangeDiff } from './services'
 import type { Habit } from './types'
+import { Snapshot, type Undoable } from './undo'
 
 export type HabitDraft = Pick<
   Habit,
@@ -62,16 +63,20 @@ export async function updateHabit(
   return (await commit(now, () => habits.update(id, clean(draft), now))).diff
 }
 
-/** Deleting a habit removes its check-offs, and the XP they paid, like deleting a skill. */
-export async function deleteHabit(id: string, now = Date.now()): Promise<ChangeDiff> {
-  return (
-    await commit(now, async () => {
-      for (const c of (await habitChecks.all()).filter((c) => c.habitId === id)) {
-        await habitChecks.remove(c.id, now)
-      }
-      await habits.remove(id, now)
-    })
-  ).diff
+/** Deleting a habit removes its check-offs, and the XP they paid; undo brings them back. */
+export async function deleteHabit(id: string, now = Date.now()): Promise<ChangeDiff & Undoable> {
+  const snapshot = new Snapshot()
+  const { diff } = await commit(now, async () => {
+    const checks = (await habitChecks.all()).filter((c) => c.habitId === id)
+    await snapshot.keep('habits', [id])
+    await snapshot.keep(
+      'habitChecks',
+      checks.map((c) => c.id),
+    )
+    for (const c of checks) await habitChecks.remove(c.id, now)
+    await habits.remove(id, now)
+  })
+  return { ...diff, undo: () => snapshot.restore() }
 }
 
 export async function toggleHabit(

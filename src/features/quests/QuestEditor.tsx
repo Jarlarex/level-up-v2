@@ -2,6 +2,7 @@ import { ArrowDownIcon, ArrowUpIcon, PlusIcon, TrashIcon } from '@phosphor-icons
 import { useState } from 'react'
 import { useUi } from '../../app/store'
 import { useAction } from '../../app/useAction'
+import { useUndoToast } from '../../app/useUndoToast'
 import {
   Button,
   Field,
@@ -81,6 +82,7 @@ function QuestForm({
 }) {
   const run = useAction()
   const toast = useUi((s) => s.toast)
+  const undoToast = useUndoToast()
   const [d, setD] = useState<QuestDraft>(quest ?? blankDraft(initialKind, world.today))
   const [error, setError] = useState<string | null>(null)
   const set = <K extends keyof QuestDraft>(k: K, v: QuestDraft[K]) =>
@@ -111,11 +113,12 @@ function QuestForm({
     }
   }
 
+  // Rewards a quest already paid are kept either way.
   const remove = async () => {
-    if (!quest || !window.confirm(`Delete “${quest.title}”? Rewards already earned are kept.`))
-      return
-    await run(() => deleteQuest(quest.id))
+    if (!quest) return
+    const result = await run(() => deleteQuest(quest.id))
     onClose()
+    if (result) undoToast(`Deleted “${quest.title}”`, result)
   }
 
   return (

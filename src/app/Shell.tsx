@@ -16,7 +16,7 @@ import { useEffect } from 'react'
 import { Navigate, NavLink, Outlet } from 'react-router'
 import { exitDemo, isDemo } from '../data/demo'
 import { getSettings } from '../data/repositories'
-import { AchievementWatcher, LevelUpOverlay, Toasts } from '../features/celebrate/Celebrations'
+import { AchievementWatcher, MomentCard, Toasts } from '../features/celebrate/Celebrations'
 import { QuickLogHost } from '../features/log/QuickLog'
 import { TimerPill } from '../features/timer/Timer'
 import { useUi } from './store'
@@ -151,7 +151,7 @@ export function Shell() {
       <TimerPill />
       <QuickLogHost />
       <Toasts />
-      <LevelUpOverlay />
+      <MomentCard />
       <AchievementWatcher />
     </div>
   )
