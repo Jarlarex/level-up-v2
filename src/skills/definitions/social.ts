@@ -31,8 +31,8 @@ const friendActivity = f.select(
   { basic: true },
 )
 
-export const friends: SkillDefinition = {
-  key: 'friends',
+export const timeWithFriends: SkillDefinition = {
+  key: 'time-with-friends',
   name: 'Time with Friends',
   icon: 'users',
   category: 'social',
@@ -89,8 +89,8 @@ const familyActivity = f.select(
   opts('Meal', 'Outing', 'Call', 'Helping out', 'Games', 'Visit'),
 )
 
-export const family: SkillDefinition = {
-  key: 'family',
+export const familyTime: SkillDefinition = {
+  key: 'family-time',
   name: 'Family Time',
   icon: 'heart',
   category: 'social',

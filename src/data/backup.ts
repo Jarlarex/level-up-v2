@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { db, linkDefinition, type LevelUpDb } from './db'
+import { db, dropRetiredSettings, linkDefinition, type LevelUpDb } from './db'
 import { trimLibrary } from './libraryTrim'
 import { DEFAULT_SETTINGS } from './repositories'
 import type { Habit, Photo, Settings, Skill } from './types'
@@ -337,14 +337,12 @@ export async function importBackup(
       const current = await d.settings.get('settings')
       const incomingAt = file.settingsUpdatedAt ?? file.exportedAt
       if (mode === 'replace' || !current || incomingAt > current.updatedAt) {
-        await d.settings.put({
-          key: 'settings',
-          value: {
-            ...DEFAULT_SETTINGS,
-            ...(file.settings as unknown as Partial<Settings>),
-          } as Settings,
-          updatedAt: incomingAt,
-        })
+        const value = {
+          ...DEFAULT_SETTINGS,
+          ...(file.settings as unknown as Partial<Settings>),
+        } as Settings
+        dropRetiredSettings(value)
+        await d.settings.put({ key: 'settings', value, updatedAt: incomingAt })
       }
       // A backup from before the library was trimmed gets the same tidy-up as the database did,
       // for the skills it brought in.

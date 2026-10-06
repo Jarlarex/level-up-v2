@@ -3,7 +3,7 @@ import { DEFAULT_CATEGORIES } from '../content/categories'
 import { ICONS } from '../content/icons'
 import { DEFAULT_CONFIG, baseXp, type TrackingMode } from '../engine'
 import { BOOKS } from './definitions/bible'
-import { pushups } from './definitions/fitness'
+import { calisthenics } from './definitions/fitness'
 import {
   DEFAULT_PRAYER_MINUTES,
   chapterRange,
@@ -118,6 +118,14 @@ describe('every definition', () => {
   it('has a unique key and well-formed fields', () => {
     const keys = DEFINITIONS.map((d) => d.key)
     expect(new Set(keys).size).toBe(keys.length)
+    // The key is the name in kebab case: "DIY & Repairs" is diy-and-repairs.
+    const kebab = (name: string) =>
+      name
+        .toLowerCase()
+        .replace(/&/g, 'and')
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-|-$/g, '')
+    for (const def of DEFINITIONS) expect(def.key).toBe(kebab(def.name))
     const categories = new Set(DEFAULT_CATEGORIES.map((c) => c.key))
     for (const def of DEFINITIONS) {
       const fieldKeys = def.fields.map((f) => f.key)
@@ -144,7 +152,7 @@ describe('every definition', () => {
     for (const key of ['gym', 'prayer', 'scripture'])
       expect(DEFINITIONS.map((d) => d.key)).toContain(key)
     expect(DEFINITIONS.length).toBe(28)
-    for (const key of ['dancing', 'gaming', 'lego', 'car-mechanics'])
+    for (const key of ['dancing', 'gaming', 'lego-building', 'car-mechanics'])
       expect(DEFINITIONS.map((d) => d.key)).toContain(key)
   })
 
@@ -170,7 +178,14 @@ describe('every definition', () => {
   it('keeps scoreboard skills to at most one choice on a first log', () => {
     const scoreboard = DEFINITIONS.filter((d) => d.scoreboard)
     expect(scoreboard.map((d) => d.key)).toEqual(
-      expect.arrayContaining(['gym', 'prayer', 'scripture', 'running', 'walking', 'language']),
+      expect.arrayContaining([
+        'gym',
+        'prayer',
+        'scripture',
+        'running',
+        'walking',
+        'language-learning',
+      ]),
     )
     for (const def of scoreboard) {
       const ctx = ctxOf(def)
@@ -436,24 +451,24 @@ describe('scripture', () => {
 })
 
 describe('calisthenics', () => {
-  const ctx = ctxOf(pushups)
+  const ctx = ctxOf(calisthenics)
 
   it('is Push-ups widened: old push-up logs keep their XP and count as push-ups', () => {
-    expect(pushups).toMatchObject({ key: 'pushups', name: 'Calisthenics' })
+    expect(calisthenics).toMatchObject({ key: 'calisthenics', name: 'Calisthenics' })
     // A log from the Push-ups days: reps only, no movement.
-    expect(evaluate(pushups, { amount: 40 }, ctx)).toMatchObject({ base: 40, primary: 40 })
-    expect(pushups.summary({ amount: 40 }, ctx)).toBe('Push-ups · 40 reps')
+    expect(evaluate(calisthenics, { amount: 40 }, ctx)).toMatchObject({ base: 40, primary: 40 })
+    expect(calisthenics.summary({ amount: 40 }, ctx)).toBe('Push-ups · 40 reps')
   })
 
   it('pays more per rep for harder movements, and counts time for holds work', () => {
-    expect(evaluate(pushups, { movement: 'pull-ups', amount: 20 }, ctx).base).toBe(40)
-    expect(evaluate(pushups, { movement: 'muscle-ups', amount: 5 }, ctx).base).toBe(20)
+    expect(evaluate(calisthenics, { movement: 'pull-ups', amount: 20 }, ctx).base).toBe(40)
+    expect(evaluate(calisthenics, { movement: 'muscle-ups', amount: 5 }, ctx).base).toBe(20)
     // Reps or time, whichever is more, never both.
-    expect(evaluate(pushups, { movement: 'leg-raises', amount: 10, minutes: 20 }, ctx).base).toBe(
-      40,
-    )
-    expect(validateValues(pushups, { movement: 'push-ups' })).not.toEqual([])
-    expect(validateValues(pushups, { movement: 'push-ups', minutes: 15 })).toEqual([])
+    expect(
+      evaluate(calisthenics, { movement: 'leg-raises', amount: 10, minutes: 20 }, ctx).base,
+    ).toBe(40)
+    expect(validateValues(calisthenics, { movement: 'push-ups' })).not.toEqual([])
+    expect(validateValues(calisthenics, { movement: 'push-ups', minutes: 15 })).toEqual([])
   })
 
   it('keeps records and milestones per movement', () => {
@@ -462,13 +477,13 @@ describe('calisthenics', () => {
       logged({ movement: 'pull-ups', amount: 30, bestSet: 11 }, '2026-03-05'),
       logged({ movement: 'muscle-ups', amount: 2 }, '2026-03-09'),
     ]
-    expect(pushups.records!(es, ctx).map((r) => [r.label, r.value])).toEqual([
+    expect(calisthenics.records!(es, ctx).map((r) => [r.label, r.value])).toEqual([
       ['Push-ups', '25 in a set'],
       ['Pull-ups', '11 in a set'],
       ['Muscle-ups', '2 reps'],
     ])
     const done = (id: string) => {
-      const m = pushups.milestones.find((x) => x.id === id)!.progress(es, ctx)
+      const m = calisthenics.milestones.find((x) => x.id === id)!.progress(es, ctx)
       return m.current >= m.target
     }
     expect([done('pullup'), done('pull10'), done('muscleup'), done('set50')]).toEqual([
@@ -483,7 +498,7 @@ describe('calisthenics', () => {
 describe('study time', () => {
   it('is marked on the skill being studied, not a separate Studying skill', () => {
     expect(DEFINITIONS.some((d) => d.key === 'studying')).toBe(false)
-    for (const key of ['programming', 'language', 'guitar', 'job-skills']) {
+    for (const key of ['programming', 'language-learning', 'guitar', 'professional-skills']) {
       const def = DEFINITIONS.find((d) => d.key === key)!
       expect(
         def.fields.some((f) => f.key === 'study'),
@@ -548,7 +563,7 @@ describe('the new skills', () => {
   })
 
   it('LEGO counts pieces and time for finished builds', () => {
-    const lego = def('lego')
+    const lego = def('lego-building')
     const ctx = ctxOf(lego)
     const es = [
       logged({ set: 'Lamborghini', minutes: 120, finished: true, pieces: 3696 }, '2026-03-09'),

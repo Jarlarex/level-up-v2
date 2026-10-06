@@ -212,8 +212,8 @@ const legoTheme = f.select(
 const finishedBuild = (e: LoggedEntry) => bool(e.values, 'finished')
 const pieces = (e: LoggedEntry) => (finishedBuild(e) ? num(e.values, 'pieces') : undefined)
 
-export const lego: SkillDefinition = {
-  key: 'lego',
+export const legoBuilding: SkillDefinition = {
+  key: 'lego-building',
   name: 'LEGO Building',
   icon: 'lego',
   category: 'creative',

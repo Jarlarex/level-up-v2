@@ -243,8 +243,8 @@ const bestSet = (e: LoggedEntry) => num(e.values, 'bestSet')
 const of = (m: string) => (e: LoggedEntry) => movementOf(e) === m
 const bestSetOf = (m: string) => (e: LoggedEntry) => (of(m)(e) ? bestSet(e) : undefined)
 
-export const pushups: SkillDefinition = {
-  key: 'pushups',
+export const calisthenics: SkillDefinition = {
+  key: 'calisthenics',
   name: 'Calisthenics',
   icon: 'bodyweight',
   category: 'fitness',

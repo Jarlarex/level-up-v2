@@ -83,6 +83,7 @@ describe('trimming the skill library', () => {
         skill('chess', 'Chess', 'chess', 'session'),
         skill('med', 'Meditation', 'meditation'),
         skill('push', 'Push-ups', 'pushups', 'amount', { icon: 'bike' }),
+        skill('pals', 'Time with Friends', 'friends', 'session'),
       ])
     await old
       .table('entries')
@@ -125,6 +126,11 @@ describe('trimming the skill library', () => {
       source: { type: 'user' },
       archived: false,
     })
+    await old.table('settings').add({
+      key: 'settings',
+      value: { xpOverrides: { parentShare: 0.3, streakBonusCap: 0.4 } },
+      updatedAt: 1,
+    })
     old.close()
 
     // Opening it runs the upgrade.
@@ -143,7 +149,7 @@ describe('trimming the skill library', () => {
     expect(q.condition).toMatchObject({ skillId: 'gym' })
 
     // Woodworking had nowhere to go, so DIY & Repairs was created for it.
-    const diy = [...skills.values()].find((s) => s.definitionKey === 'diy')!
+    const diy = [...skills.values()].find((s) => s.definitionKey === 'diy-and-repairs')!
     expect(diy.name).toBe('DIY & Repairs')
     expect((await d.entries.get('w1'))!.skillId).toBe(diy.id)
 
@@ -152,8 +158,18 @@ describe('trimming the skill library', () => {
     expect((await d.entries.get('c1'))!.deletedAt).toBeNull()
     expect(skills.get('med')!.deletedAt).not.toBeNull()
 
+    // The parent share setting is gone; other tuning stays.
+    expect((await d.settings.get('settings'))!.value.xpOverrides).toEqual({ streakBonusCap: 0.4 })
+
+    // Old definition keys are the current ones now.
+    expect(skills.get('pals')!.definitionKey).toBe('time-with-friends')
+
     // Push-ups is Calisthenics now, with its entry; retired icons are swapped.
-    expect(skills.get('push')).toMatchObject({ name: 'Calisthenics', icon: 'footprints' })
+    expect(skills.get('push')).toMatchObject({
+      name: 'Calisthenics',
+      definitionKey: 'calisthenics',
+      icon: 'footprints',
+    })
     expect((await d.entries.get('p1'))!.skillId).toBe('push')
     expect((await d.habits.get('h'))!.icon).toBe('footprints')
 
@@ -191,14 +207,22 @@ describe('trimming the skill library', () => {
     await switchDatabase(NAME)
     const file = await exportBackup({}, 1)
     // A backup from before definitions: no definitionKey, linked by template name.
-    file.tables.skills = [skill('str', 'Strength Training', undefined as unknown as string)]
-    delete (file.tables.skills[0] as Record<string, unknown>).definitionKey
+    file.tables.skills = [
+      skill('str', 'Strength Training', undefined as unknown as string),
+      skill('fam', 'Family Time', undefined as unknown as string),
+      skill('lego', 'LEGO', 'lego'),
+    ]
+    for (const s of file.tables.skills.slice(0, 2))
+      delete (s as Record<string, unknown>).definitionKey
     file.tables.entries = [entry('s1', 'str', 3)]
     await importBackup(readBackup(JSON.stringify(file)), 'replace')
     const w = await loadWorld(TODAY)
     const gym = w.skills.find((s) => s.definitionKey === 'gym')!
     expect(w.entries.map((e) => e.skillId)).toEqual([gym.id])
     expect(w.skills.some((s) => s.name === 'Strength Training')).toBe(false)
+    // Linked by its template name, or by an old key: either way, the current key.
+    expect(w.skills.find((s) => s.id === 'fam')!.definitionKey).toBe('family-time')
+    expect(w.skills.find((s) => s.id === 'lego')!.definitionKey).toBe('lego-building')
   })
 
   it('knows every retired skill by its old key', () => {

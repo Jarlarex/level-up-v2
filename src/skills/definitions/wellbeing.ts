@@ -88,8 +88,8 @@ const bedFromNoon = (e: LoggedEntry) => {
   return b === undefined ? undefined : (b - 720 + 1440) % 1440
 }
 
-export const sleep: SkillDefinition = {
-  key: 'sleep',
+export const earlyNight: SkillDefinition = {
+  key: 'early-night',
   name: 'Early Night',
   icon: 'moon',
   category: 'wellbeing',
@@ -167,8 +167,8 @@ export const sleep: SkillDefinition = {
 
 const portions = (e: LoggedEntry) => num(e.values, 'portions')
 
-export const nutrition: SkillDefinition = {
-  key: 'nutrition',
+export const healthyEating: SkillDefinition = {
+  key: 'healthy-eating',
   name: 'Healthy Eating',
   icon: 'apple',
   category: 'wellbeing',

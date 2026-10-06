@@ -21,7 +21,7 @@ import type {
  */
 export const RETIRED_SKILLS: Record<string, { name: string; mergeInto?: string }> = {
   strength: { name: 'Strength Training', mergeInto: 'gym' },
-  woodwork: { name: 'Woodworking', mergeInto: 'diy' },
+  woodwork: { name: 'Woodworking', mergeInto: 'diy-and-repairs' },
   cycling: { name: 'Cycling' },
   swimming: { name: 'Swimming' },
   yoga: { name: 'Yoga' },
@@ -55,9 +55,29 @@ export const RETIRED_ICONS: Record<string, string> = {
   mic: 'music',
 }
 
-/** Push-ups was widened and renamed; its key stays "pushups" so its history stays linked. */
+/**
+ * Definition keys renamed to match their skill's name, before the app was released. Old
+ * databases and backups still carry the old keys, so they're mapped here for good.
+ */
+export const RENAMED_KEYS: Record<string, string> = {
+  pushups: 'calisthenics',
+  'job-skills': 'professional-skills',
+  lego: 'lego-building',
+  finance: 'personal-finance',
+  diy: 'diy-and-repairs',
+  language: 'language-learning',
+  friends: 'time-with-friends',
+  family: 'family-time',
+  sleep: 'early-night',
+  nutrition: 'healthy-eating',
+}
+
+/** A definition key as it is now. */
+export const currentKey = (key: string) => RENAMED_KEYS[key] ?? key
+
+/** Push-ups was widened into Calisthenics. */
 const RENAMED: Record<string, { from: string; to: string; icon?: [from: string, to: string] }> = {
-  pushups: { from: 'Push-ups', to: 'Calisthenics', icon: ['dumbbell', 'bodyweight'] },
+  calisthenics: { from: 'Push-ups', to: 'Calisthenics', icon: ['dumbbell', 'bodyweight'] },
 }
 
 export interface TrimReport {
@@ -158,7 +178,8 @@ async function mergeTarget(t: TrimTables, key: string, now: number): Promise<Ski
 }
 
 /**
- * Takes the retired skills out of a database without losing anything:
+ * Brings a database (or what a backup brought in) up to the current skill library:
+ * - Skills linked by an old definition key get the current one.
  * - Strength Training's entries move to Gym, Woodworking's to DIY & Repairs (each created if
  *   missing). Moved entries are priced by their new skill, which prices time the same way, so
  *   they keep their XP. Quests, habits and sub-skills follow them.
@@ -175,13 +196,21 @@ export async function trimLibrary(
   only?: Set<string>,
 ): Promise<TrimReport> {
   const report: TrimReport = { moved: [], archived: [], removed: [], renamed: [] }
+  const mine = (s: Skill) => !only || only.has(s.id)
+
+  for (const skill of live(await t.skills.toArray())) {
+    const key = skill.definitionKey
+    if (key && RENAMED_KEYS[key] && mine(skill))
+      await t.skills.put({ ...skill, definitionKey: RENAMED_KEYS[key], updatedAt: now })
+  }
+
   const entries = live(await t.entries.toArray())
   const prestiges = live(await t.prestiges.toArray())
 
   for (const skill of live(await t.skills.toArray())) {
     const key = skill.definitionKey ?? ''
     const retired = RETIRED_SKILLS[key]
-    if (!retired || (only && !only.has(skill.id))) continue
+    if (!retired || !mine(skill)) continue
     const logged = entries.filter((e) => e.skillId === skill.id)
 
     if (retired.mergeInto && logged.length) {
@@ -208,7 +237,7 @@ export async function trimLibrary(
 
   for (const skill of live(await t.skills.toArray())) {
     const rename = RENAMED[skill.definitionKey ?? '']
-    if (rename && skill.name === rename.from && (!only || only.has(skill.id))) {
+    if (rename && skill.name === rename.from && mine(skill)) {
       const icon = rename.icon && skill.icon === rename.icon[0] ? rename.icon[1] : skill.icon
       await t.skills.put({ ...skill, name: rename.to, icon, updatedAt: now })
       report.renamed.push({ from: rename.from, to: rename.to })

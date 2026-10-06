@@ -79,8 +79,8 @@ const format = f.select(
   opts('Course', 'Book', 'Mentoring', 'Practice', 'Conference', 'Certification study'),
 )
 
-export const jobSkills: SkillDefinition = {
-  key: 'job-skills',
+export const professionalSkills: SkillDefinition = {
+  key: 'professional-skills',
   name: 'Professional Skills',
   icon: 'cap',
   category: 'career',

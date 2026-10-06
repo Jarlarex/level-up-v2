@@ -80,15 +80,15 @@ const PLANS: Plan[] = [
   { template: 'stretching', parent: 'gym', odds: [0.3, 0.35], minutes: [10, 25], hours: [7, 9] },
   { template: 'guitar', odds: [0.45, 0.6], minutes: [15, 60], hours: [19, 22] },
   { template: 'reading', odds: [0.6, 0.7], minutes: [10, 40], hours: [21, 23], rate: 0.9 },
-  { template: 'language', odds: [0.55, 0.35], minutes: [10, 25], hours: [7, 9] },
+  { template: 'language-learning', odds: [0.55, 0.35], minutes: [10, 25], hours: [7, 9] },
   { template: 'programming', odds: [0.35, 0.15], minutes: [30, 120], hours: [19, 22] },
   { template: 'journaling', odds: [0.5, 0.5], minutes: [8, 20], hours: [21, 23] },
   { template: 'cooking', odds: [0.3, 0.5], minutes: [30, 60], hours: [18, 19] },
-  { template: 'diy', odds: [0.08, 0.3], minutes: [30, 90], hours: [10, 16] },
-  { template: 'pushups', odds: [0.25, 0.2], minutes: [15, 30], hours: [7, 8], rate: 2.5 },
-  { template: 'lego', odds: [0.05, 0.3], minutes: [45, 120], hours: [14, 21] },
+  { template: 'diy-and-repairs', odds: [0.08, 0.3], minutes: [30, 90], hours: [10, 16] },
+  { template: 'calisthenics', odds: [0.25, 0.2], minutes: [15, 30], hours: [7, 8], rate: 2.5 },
+  { template: 'lego-building', odds: [0.05, 0.3], minutes: [45, 120], hours: [14, 21] },
   { template: 'car-mechanics', odds: [0.03, 0.2], minutes: [45, 180], hours: [10, 16] },
-  { template: 'finance', odds: [0.05, 0.12], minutes: [20, 40], hours: [10, 12] },
+  { template: 'personal-finance', odds: [0.05, 0.12], minutes: [20, 40], hours: [10, 12] },
   { template: 'prayer', odds: [0.7, 0.75], minutes: [5, 20], hours: [6, 8] },
   { template: 'scripture', odds: [0.45, 0.5], minutes: [10, 25], hours: [21, 22] },
 ]
@@ -232,8 +232,9 @@ export async function generateDemo(now = Date.now(), days = 90): Promise<void> {
       if (plan.template === 'gym') entry.details = gymDetails()
       if (plan.template === 'scripture') entry.details = scriptureDetails()
       if (plan.template === 'prayer') entry.details = { type: pick(prayerTypes) }
-      if (plan.template === 'pushups') entry.details = { movement: pick(movements) }
-      if (plan.template === 'lego') entry.details = { set: pick(builds), finished: rand() < 0.2 }
+      if (plan.template === 'calisthenics') entry.details = { movement: pick(movements) }
+      if (plan.template === 'lego-building')
+        entry.details = { set: pick(builds), finished: rand() < 0.2 }
       if (plan.template === 'car-mechanics')
         entry.details = { vehicle: 'my-car', job: pick(carJobs), finished: rand() < 0.6 }
       if (skill.mode !== 'amount') entry.minutes = minutes

@@ -222,8 +222,8 @@ const financeActivity = f.select(
 )
 const saved = (e: LoggedEntry) => num(e.values, 'saved')
 
-export const finance: SkillDefinition = {
-  key: 'finance',
+export const personalFinance: SkillDefinition = {
+  key: 'personal-finance',
   name: 'Personal Finance',
   icon: 'piggy',
   category: 'life',
@@ -296,8 +296,8 @@ const job = f.select(
   { basic: true },
 )
 
-export const diy: SkillDefinition = {
-  key: 'diy',
+export const diyAndRepairs: SkillDefinition = {
+  key: 'diy-and-repairs',
   name: 'DIY & Repairs',
   icon: 'hammer',
   category: 'life',

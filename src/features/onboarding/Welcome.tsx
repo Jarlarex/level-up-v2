@@ -17,7 +17,7 @@ const SUGGESTED = [
   'scripture',
   'guitar',
   'journaling',
-  'language',
+  'language-learning',
   'cooking',
   'programming',
 ]

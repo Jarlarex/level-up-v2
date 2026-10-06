@@ -8,9 +8,9 @@ const skills = [
   { id: 'bible', name: 'Scripture', definitionKey: 'scripture', archived: false },
   { id: 'book', name: 'Reading', definitionKey: 'reading', archived: false },
   { id: 'kite', name: 'Kite surfing', definitionKey: null, archived: false },
-  { id: 'cali', name: 'Calisthenics', definitionKey: 'pushups', archived: false },
+  { id: 'cali', name: 'Calisthenics', definitionKey: 'calisthenics', archived: false },
   { id: 'car', name: 'Car Mechanics', definitionKey: 'car-mechanics', archived: false },
-  { id: 'lego', name: 'LEGO Building', definitionKey: 'lego', archived: false },
+  { id: 'lego', name: 'LEGO Building', definitionKey: 'lego-building', archived: false },
 ]
 
 describe('reading shared text', () => {

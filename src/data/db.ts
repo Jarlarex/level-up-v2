@@ -2,7 +2,7 @@ import Dexie, { type Table } from 'dexie'
 import { LEGACY_SKILL_COLORS } from '../content/colors'
 import { legacyDefinitionKey } from '../skills/legacy'
 import { DEFINITION_BY_KEY } from '../skills/registry'
-import { RETIRED_SKILLS, trimLibrary } from './libraryTrim'
+import { RETIRED_SKILLS, currentKey, trimLibrary } from './libraryTrim'
 import type {
   AchievementUnlock,
   Category,
@@ -43,7 +43,7 @@ export class LevelUpDb extends Dexie {
 
   constructor(name: string) {
     super(name)
-    // Add new versions below; never edit a shipped one.
+    // Add new versions below; never edit a released one.
     this.version(1).stores({
       skills: 'id, parentId, categoryId, updatedAt',
       entries: 'id, skillId, dayKey, createdAt, updatedAt',
@@ -109,11 +109,13 @@ export class LevelUpDb extends Dexie {
             h.kind ??= 'do'
           })
       })
-    this.version(8)
+    // v8 trimmed the skill library. Before release, its step was folded into v9's, which does
+    // all of it and more, so a database that skipped v8 ends up the same.
+    this.version(8).stores({})
+    this.version(9)
       .stores({})
       .upgrade(async (tx) => {
-        // The library was trimmed to the skills in use: retired skills' entries are moved or
-        // archived (never deleted), Push-ups became Calisthenics, retired icons are swapped.
+        // The library as it is now: current definition keys, retired skills tidied away.
         await trimLibrary({
           skills: tx.table('skills'),
           entries: tx.table('entries'),
@@ -124,8 +126,18 @@ export class LevelUpDb extends Dexie {
           rewards: tx.table('rewards'),
           meta: tx.table('meta'),
         })
+        // Sub-skills stopped passing XP to their parent, so its tuning setting went too.
+        await tx
+          .table<SettingsRecord, string>('settings')
+          .toCollection()
+          .modify((row) => dropRetiredSettings(row.value))
       })
   }
+}
+
+/** XP settings that no longer exist, dropped from stored and imported settings. */
+export function dropRetiredSettings(s: { xpOverrides?: object }) {
+  if (s.xpOverrides) delete (s.xpOverrides as Record<string, unknown>).parentShare
 }
 
 /**
@@ -134,7 +146,8 @@ export class LevelUpDb extends Dexie {
  * generic rather than being relabelled km). Otherwise null, the generic definition.
  */
 export function linkDefinition(s: Pick<Skill, 'name' | 'mode' | 'unit'>): string | null {
-  const key = legacyDefinitionKey(s.name, s.mode)
+  const legacy = legacyDefinitionKey(s.name, s.mode)
+  const key = legacy && currentKey(legacy)
   const def = key ? DEFINITION_BY_KEY.get(key) : undefined
   // A retired skill keeps its key, so the library trim can find it and tidy it up.
   if (!def) return key && RETIRED_SKILLS[key] ? key : null

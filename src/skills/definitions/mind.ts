@@ -143,8 +143,8 @@ const CEFR = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'].map((l) => ({ value: l.toLower
 const levelAt = (es: LoggedEntry[]) =>
   Math.max(-1, ...es.map((e) => CEFR.findIndex((c) => c.value === e.values.level)))
 
-export const language: SkillDefinition = {
-  key: 'language',
+export const languageLearning: SkillDefinition = {
+  key: 'language-learning',
   name: 'Language Learning',
   icon: 'languages',
   category: 'mind',

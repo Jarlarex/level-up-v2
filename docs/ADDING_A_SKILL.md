@@ -28,7 +28,7 @@ const stretchFocus = f.select(
 )
 
 export const stretching: SkillDefinition = {
-  key: 'stretching', // permanent: stored on skills, never rename it
+  key: 'stretching', // the name in kebab case; stored on skills, so permanent
   name: 'Stretching',
   icon: 'wind', // a key from src/content/icons.ts
   category: 'fitness', // a key from src/content/categories.ts
@@ -213,7 +213,9 @@ Entries logged before definitions existed have no `pricing` flag. The engine kee
 by that mode, so their XP never changes. Entries logged since are priced by the definition.
 
 If you rename a skill's display name, nothing breaks, because skills are linked by `key`. Never
-change a `key`, a field `key` or an option `value` that has shipped. Add new ones instead.
+change a field `key` or an option `value` that has shipped; add new ones instead. A skill's
+`key` is its name in kebab case (a test checks). If a key ever has to change, map the old one
+to the new in `RENAMED_KEYS` in `src/data/libraryTrim.ts`, so existing data and backups follow.
 
 ## Checklist
 
