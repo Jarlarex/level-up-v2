@@ -22,6 +22,7 @@ import { QuickLogHost } from '../features/log/QuickLog'
 import { TimerPill } from '../features/timer/Timer'
 import { useUi } from './store'
 import { useReminders } from './useReminders'
+import { useShareTarget } from './useShareTarget'
 import { useWorld } from './useWorld'
 
 interface NavItem {
@@ -72,6 +73,7 @@ export function Shell() {
   const world = useWorld()
   useLogShortcut()
   useReminders(world)
+  useShareTarget(world, !!settings?.profile.onboarded)
   if (settings && !settings.profile.onboarded) return <Navigate to="/welcome" replace />
 
   return (

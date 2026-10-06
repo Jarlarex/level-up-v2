@@ -8,6 +8,9 @@ export interface QuickLogPrefill {
   skillId?: string
   minutes?: number
   entryId?: string
+  /** From something shared to the app: filled into the skill's distance field if it has one. */
+  distanceKm?: number
+  note?: string
 }
 
 /** A skill's level and progress, for animating the ring from before a log to after it. */

@@ -37,6 +37,13 @@ export default defineConfig({
             purpose: 'maskable',
           },
         ],
+        // Android: Level Up appears in the share menu. The app reads ?title=&text=&url= on
+        // launch and opens a pre-filled Quick Log (see src/app/useShareTarget.ts).
+        share_target: {
+          action: './',
+          method: 'GET',
+          params: { title: 'title', text: 'text', url: 'url' },
+        },
         // Long-press the installed icon for these.
         shortcuts: [
           {

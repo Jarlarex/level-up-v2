@@ -76,10 +76,21 @@ const hasValue = (v: FieldValue) =>
   v !== undefined && v !== '' && v !== false && !(Array.isArray(v) && v.length === 0)
 
 /** A fresh form for a skill: defaults, then last time's values, then the definition's prefill. */
-function startingValues(world: World, skill: Skill, timerMinutes?: number): Values {
+function startingValues(
+  world: World,
+  skill: Skill,
+  given: Pick<QuickLogPrefill, 'minutes' | 'distanceKm'> = {},
+): Values {
   const { def, ctx } = viewFor(world, skill)
   const values = prefillValues(def, historyFor(world, skill.id), ctx)
-  if (timerMinutes !== undefined) values.minutes = timerMinutes
+  const has = (key: string) => def.fields.some((f) => f.key === key)
+  // A timer's minutes, or a duration and distance read from something shared.
+  if (given.minutes !== undefined && has('minutes')) values.minutes = given.minutes
+  if (given.distanceKm !== undefined) {
+    const amount = def.fields.find((f) => f.key === 'amount')
+    if (amount?.type === 'number' && amount.unit === 'km') values.amount = given.distanceKm
+    else if (has('metres')) values.metres = Math.round(given.distanceKm * 1000)
+  }
   return values
 }
 
@@ -110,13 +121,13 @@ function QuickLogForm({
   const [skillId, setSkillId] = useState(initialSkill)
   const skill = world.skills.find((s) => s.id === skillId)
   const [values, setValues] = useState<Values>(() =>
-    editing ? entryValues(editing) : skill ? startingValues(world, skill, prefill.minutes) : {},
+    editing ? entryValues(editing) : skill ? startingValues(world, skill, prefill) : {},
   )
   const [dayKey, setDayKey] = useState(editing?.dayKey ?? world.today)
   const [difficulty, setDifficulty] = useState<Difficulty>(
     editing?.difficulty ?? skill?.difficulty ?? 'normal',
   )
-  const [note, setNote] = useState(editing?.note ?? '')
+  const [note, setNote] = useState(editing?.note ?? prefill.note ?? '')
   const [mood, setMood] = useState<Mood | undefined>(editing?.mood)
   // undefined = leave as is, a Blob = attach this, 'remove' = take the current one off.
   const [photo, setPhoto] = useState<Blob | 'remove' | undefined>(undefined)
@@ -152,7 +163,8 @@ function QuickLogForm({
   const pickSkill = (s: Skill) => {
     setSkillId(s.id)
     setDifficulty(s.difficulty)
-    setValues(startingValues(world, s))
+    // Keep a shared duration or distance when switching to the right skill.
+    setValues(startingValues(world, s, prefill))
   }
 
   const repeatLast = () => {

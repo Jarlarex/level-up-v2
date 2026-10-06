@@ -112,3 +112,20 @@ test('pinned skills lead the picker, and a long list gets a search box', async (
     'true',
   )
 })
+
+test('something shared to the app opens a pre-filled log', async ({ page }) => {
+  await onboard(page, ['Running', 'Guitar'])
+  const text = encodeURIComponent('I ran 5.2 km in 28:14')
+  await page.goto(`./?title=Morning%20Run&text=${text}&url=https%3A%2F%2Fstrava.app.link%2Fx#/`)
+  const dialog = page.getByRole('dialog', { name: 'Log activity' })
+  await expect(dialog).toBeVisible()
+  await expect(dialog.getByRole('radio', { name: 'Running' })).toHaveAttribute(
+    'aria-checked',
+    'true',
+  )
+  await expect(dialog.getByLabel('Duration (min)')).toHaveValue('28')
+  await expect(dialog.getByLabel('Distance (km)')).toHaveValue('5.2')
+  await expect(dialog.getByLabel('Note')).toHaveValue(/Morning Run · I ran 5\.2 km in 28:14/)
+  // The address is tidied, so a reload doesn't log it twice.
+  expect(new URL(page.url()).search).toBe('')
+})
