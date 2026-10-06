@@ -284,7 +284,7 @@ function SkillForm({
             </select>
           )}
         </Field>
-        <Field label="Parent skill" hint="Half of this skill's XP also goes to its parent.">
+        <Field label="Parent skill" hint="For grouping only: this skill keeps its own XP and time.">
           {(p) => (
             <select
               {...p}

@@ -332,7 +332,7 @@ function ConditionEditor({
           </select>
           {!compact && (
             <p className="text-faint col-span-2 text-xs">
-              Completes itself when you log this much. Sub-skills count too.
+              Completes itself when you log this much in this skill.
             </p>
           )}
         </div>
