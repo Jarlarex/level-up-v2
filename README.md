@@ -45,6 +45,11 @@ This is version 2, a clean rebuild of `../life-app` that uses the original's not
 - **Undo, not "are you sure?".** Deleting, buying, refunding or discarding a timer happens at
   once, with 5 seconds to undo.
 - **Install shortcuts.** Long-press the installed icon for Log and Habits.
+- **Share to Level Up (Android).** Share a run, workout or prayer from another app and Quick Log
+  opens with the skill, duration, distance and note filled in to confirm.
+- **Late nights count for the right day.** The day ends at 04:00 by default (Settings > Calendar).
+- **Your data stays safe.** The app asks the browser to keep its storage, Settings shows the last
+  backup, and Today nudges after two weeks without one.
 
 Want a look first? On the welcome screen, tap **Just looking? Explore with demo data**. It builds
 90 days of history in a separate database, so nothing touches your real data, and leaving demo

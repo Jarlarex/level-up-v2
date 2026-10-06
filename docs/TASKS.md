@@ -127,6 +127,16 @@ No code carried over.
 - [x] Early states ("Log twice to see a trend", day-one prompt); ring fill and XP count-up; habit
       tick animation
 
+## Data safety, logical days, share target, light pass
+
+- [x] Persistent storage requested at startup, status in Settings; last backup tracked per device
+      (meta table), shown in Settings, with a Today nudge after 14 days and one-tap export
+- [x] "Day ends at" (default 04:00) via one logical-day function used by every service and screen
+- [x] Pinned skills and search in the picker; most-used chips with "More" for long menus;
+      suggested dailies off by default
+- [x] Android share target with a tested parser for skill, duration, distance and note
+- [x] Dark-mode radar fix (undefined CSS variables), 7-day strips on skill rows, light theme pass
+
 ### Known follow-ups
 
 - Phosphor icons ship all six weights per icon and are the biggest remaining chunk of initial JS
