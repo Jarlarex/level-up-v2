@@ -125,6 +125,7 @@ export class LevelUpDb extends Dexie {
           categories: tx.table('categories'),
           rewards: tx.table('rewards'),
           meta: tx.table('meta'),
+          settings: tx.table('settings'),
         })
         // Sub-skills stopped passing XP to their parent, so its tuning setting went too.
         await tx
@@ -151,8 +152,11 @@ export function linkDefinition(s: Pick<Skill, 'name' | 'mode' | 'unit'>): string
   const def = key ? DEFINITION_BY_KEY.get(key) : undefined
   // A retired skill keeps its key, so the library trim can find it and tidy it up.
   if (!def) return key && RETIRED_SKILLS[key] ? key : null
+  // An amount must be in the definition's unit. A definition that no longer counts an amount
+  // (Push-ups, now Calisthenics) still takes the skill; the library trim converts its entries.
   const usesAmount = s.mode === 'amount' || s.mode === 'timeAmount'
-  if (usesAmount && (def.unit ?? '') !== s.unit) return null
+  const defUsesAmount = def.legacyMode === 'amount' || def.legacyMode === 'timeAmount'
+  if (usesAmount && defUsesAmount && (def.unit ?? '') !== s.unit) return null
   return def.key
 }
 

@@ -186,6 +186,9 @@ function optionalFields(draft: Omit<LogDraft, 'skillId'>) {
     amount: stored ? stored.amount : draft.amount,
     details: stored?.details,
     pricing: stored ? ('definition' as const) : undefined,
+    // Re-priced by its definition now, so any stored XP goes.
+    base: undefined,
+    effort: undefined,
     note: draft.note?.trim() || undefined,
     mood: draft.mood,
   }
@@ -271,7 +274,12 @@ export async function updateEntry(
       hour: draft.hour ?? existing.hour,
       difficulty: draft.difficulty ?? existing.difficulty,
       ...optionalFields(draft),
-      ...(!draft.values && { details: existing.details, pricing: existing.pricing }),
+      ...(!draft.values && {
+        details: existing.details,
+        pricing: existing.pricing,
+        base: existing.base,
+        effort: existing.effort,
+      }),
       updatedAt: now,
     })
     await entries.replace(next)

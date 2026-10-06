@@ -92,7 +92,9 @@ const SCHEMAS: Record<RecordTable, z.ZodType> = {
     mood: z.number().int().min(1).max(5).optional(),
     photoId: z.string().optional(),
     details: z.record(z.string(), z.unknown()).optional(),
-    pricing: z.literal('definition').optional(),
+    pricing: z.enum(['definition', 'fixed']).optional(),
+    base: z.number().min(0).optional(),
+    effort: z.number().min(0).optional(),
   }),
   prestiges: z.looseObject({ ...base, skillId: z.string() }),
   categories: z.looseObject({
@@ -357,6 +359,7 @@ export async function importBackup(
           categories: d.categories,
           rewards: d.rewards,
           meta: d.meta,
+          settings: d.settings,
         },
         Date.now(),
         imported,

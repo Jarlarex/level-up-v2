@@ -1,5 +1,6 @@
 import type { Table } from 'dexie'
 import { SKILL_COLORS } from '../content/colors'
+import { baseXp, resolveConfig } from '../engine'
 import { DEFINITION_BY_KEY } from '../skills/registry'
 import { newId } from './repository'
 import type {
@@ -10,6 +11,7 @@ import type {
   PrestigeEvent,
   Quest,
   Reward,
+  SettingsRecord,
   Skill,
 } from './types'
 
@@ -87,6 +89,43 @@ export const DROPPED_FIELDS: Record<string, string[]> = {
   'professional-skills': ['study'],
 }
 
+/**
+ * Calisthenics before it became a session log, when XP came from reps weighted by movement. Kept
+ * only to work out what those entries earned, once, so they keep it.
+ */
+const OLD_CALISTHENICS = {
+  repFactor: {
+    'push-ups': 1,
+    'pull-ups': 2,
+    'chin-ups': 2,
+    dips: 1.5,
+    'muscle-ups': 4,
+    rows: 1.5,
+    squats: 0.5,
+    'pistol-squats': 2,
+    lunges: 0.5,
+    'handstand-push-ups': 3,
+    'leg-raises': 1,
+    circuit: 1,
+  } as Record<string, number>,
+  fields: ['movement', 'sets', 'bestSet', 'variation', 'addedKg', 'holdSec'],
+  /** The focus a movement became. */
+  focus: {
+    'push-ups': 'push-ups',
+    'pull-ups': 'pull-ups',
+    'chin-ups': 'pull-ups',
+    rows: 'pull-ups',
+    dips: 'dips',
+    'muscle-ups': 'muscle-up-work',
+    'handstand-push-ups': 'handstand-work',
+    'leg-raises': 'core',
+    squats: 'legs',
+    'pistol-squats': 'legs',
+    lunges: 'legs',
+    circuit: 'full-body',
+  } as Record<string, string>,
+}
+
 /** Push-ups was widened into Calisthenics. */
 const RENAMED: Record<string, { from: string; to: string; icon?: [from: string, to: string] }> = {
   calisthenics: { from: 'Push-ups', to: 'Calisthenics', icon: ['dumbbell', 'bodyweight'] },
@@ -112,6 +151,7 @@ export interface TrimTables {
   categories: Table<Category, string>
   rewards: Table<Reward, string>
   meta: Table<MetaRecord, MetaRecord['key']>
+  settings: Table<SettingsRecord, 'settings'>
 }
 
 const live = <T extends { deletedAt: number | null }>(rows: T[]) =>
@@ -193,6 +233,8 @@ async function mergeTarget(t: TrimTables, key: string, now: number): Promise<Ski
  * Brings a database (or what a backup brought in) up to the current skill library:
  * - Skills linked by an old definition key get the current one.
  * - Entries lose the values of fields their definition dropped.
+ * - Calisthenics entries from when it counted reps keep the XP they earned: it's stored on them
+ *   (pricing "fixed"), their movement becomes the session's focus, and the rep detail goes.
  * - Strength Training's entries move to Gym, Woodworking's to DIY & Repairs (each created if
  *   missing). Moved entries are priced by their new skill, which prices time the same way, so
  *   they keep their XP. Quests, habits and sub-skills follow them.
@@ -232,6 +274,57 @@ export async function trimLibrary(
       ...(Object.keys(details).length > 0 && { details }),
       updatedAt: now,
     })
+  }
+
+  const config = resolveConfig((await t.settings.get('settings'))?.value.xpOverrides)
+  for (const skill of live(await t.skills.toArray())) {
+    if (skill.definitionKey !== 'calisthenics') continue
+    for (const e of live(await t.entries.toArray())) {
+      if (e.skillId !== skill.id) continue
+      const details = e.details ?? {}
+      const repsEra =
+        e.pricing === undefined ||
+        (e.pricing === 'definition' &&
+          (e.amount !== undefined || OLD_CALISTHENICS.fields.some((k) => k in details)))
+      if (!repsEra) continue
+      const movement = typeof details.movement === 'string' ? details.movement : 'push-ups'
+      // Exactly what the engine worked out for it before: the old definition, or for entries
+      // logged before definitions, the skill's tracking mode.
+      const base =
+        e.pricing === 'definition'
+          ? Math.max(
+              (e.amount ?? 0) * (OLD_CALISTHENICS.repFactor[movement] ?? 1) * skill.xpPerUnit,
+              (e.minutes ?? 0) * config.timeRate,
+            )
+          : baseXp(skill, e, config)
+      const effort = e.minutes ?? (config.timeRate > 0 ? base / config.timeRate : 0)
+      const kept = Object.fromEntries(
+        Object.entries(details).filter(([k]) => !OLD_CALISTHENICS.fields.includes(k)),
+      )
+      const focus = OLD_CALISTHENICS.focus[movement]
+      const next = { ...kept, ...(focus && { focus }) }
+      const { details: _, ...rest } = e
+      await t.entries.put({
+        ...rest,
+        ...(Object.keys(next).length > 0 && { details: next }),
+        pricing: 'fixed',
+        base,
+        effort,
+        updatedAt: now,
+      })
+    }
+    const options = { ...skill.config?.options }
+    if (skill.mode !== 'time' || options.movement) {
+      delete options.movement
+      await t.skills.put({
+        ...skill,
+        mode: 'time',
+        unit: '',
+        xpPerUnit: 0,
+        ...(skill.config && { config: { ...skill.config, options } }),
+        updatedAt: now,
+      })
+    }
   }
 
   const entries = live(await t.entries.toArray())

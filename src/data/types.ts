@@ -78,10 +78,15 @@ export interface Entry extends BaseRecord {
   /** Definition-specific fields (distance, sets, chapters...). Minutes and amount stay top-level. */
   details?: Record<string, unknown>
   /**
-   * Set on entries logged since skill definitions, which price them. Entries without it keep
-   * the original tracking-mode rule, so nothing logged before ever changes its XP.
+   * "definition": logged since skill definitions, which price them. "fixed": logged under rules
+   * that have since changed, so the base XP and effort they earned are stored on them. Entries
+   * without it keep the original tracking-mode rule. Either way, nothing logged ever changes its
+   * XP when a definition changes.
    */
-  pricing?: 'definition'
+  pricing?: 'definition' | 'fixed'
+  /** With pricing "fixed": base XP and effort minutes, as worked out when it was logged. */
+  base?: number
+  effort?: number
 }
 
 export interface PrestigeEvent extends BaseRecord {

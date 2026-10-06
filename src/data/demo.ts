@@ -85,7 +85,7 @@ const PLANS: Plan[] = [
   { template: 'journaling', odds: [0.5, 0.5], minutes: [8, 20], hours: [21, 23] },
   { template: 'cooking', odds: [0.3, 0.5], minutes: [30, 60], hours: [18, 19] },
   { template: 'diy-and-repairs', odds: [0.08, 0.3], minutes: [30, 90], hours: [10, 16] },
-  { template: 'calisthenics', odds: [0.25, 0.2], minutes: [15, 30], hours: [7, 8], rate: 2.5 },
+  { template: 'calisthenics', odds: [0.25, 0.2], minutes: [25, 50], hours: [7, 8] },
   { template: 'lego-building', odds: [0.05, 0.3], minutes: [45, 120], hours: [14, 21] },
   { template: 'car-mechanics', odds: [0.03, 0.2], minutes: [45, 180], hours: [10, 16] },
   { template: 'personal-finance', odds: [0.05, 0.12], minutes: [20, 40], hours: [10, 12] },
@@ -201,7 +201,7 @@ export async function generateDemo(now = Date.now(), days = 90): Promise<void> {
     return { book: book.id, from, to }
   }
   const prayerTypes = ['morning-prayer', 'spontaneous-prayer', 'rosary', 'evening-prayer']
-  const movements = ['push-ups', 'push-ups', 'pull-ups', 'dips']
+  const caliFocus = ['pull-ups', 'push-ups', 'dips', 'muscle-up-work', 'full-body']
   const builds = ['Technic Lamborghini', 'Millennium Falcon', 'Bonsai tree']
   const carJobs = ['service', 'brakes', 'detailing', 'tyres-and-wheels', 'diagnostics']
 
@@ -232,7 +232,7 @@ export async function generateDemo(now = Date.now(), days = 90): Promise<void> {
       if (plan.template === 'gym') entry.details = gymDetails()
       if (plan.template === 'scripture') entry.details = scriptureDetails()
       if (plan.template === 'prayer') entry.details = { type: pick(prayerTypes) }
-      if (plan.template === 'calisthenics') entry.details = { movement: pick(movements) }
+      if (plan.template === 'calisthenics') entry.details = { focus: pick(caliFocus) }
       if (plan.template === 'lego-building')
         entry.details = { set: pick(builds), finished: rand() < 0.2 }
       if (plan.template === 'car-mechanics')

@@ -94,6 +94,13 @@ describe('trimming the skill library', () => {
       entry('w1', 'wood', 5),
       entry('c1', 'chess', 6, { minutes: undefined }),
       entry('p1', 'push', 7, { minutes: undefined, amount: 40 }),
+      // Logged when Calisthenics counted reps: 20 pull-ups at 2× is 40 base.
+      entry('p2', 'push', 8, {
+        minutes: undefined,
+        amount: 20,
+        details: { movement: 'pull-ups', sets: 4, bestSet: 6 },
+        pricing: 'definition',
+      }),
       entry('k1', 'code', 8, {
         details: { project: 'Level Up', study: 'study' },
         pricing: 'definition',
@@ -182,8 +189,26 @@ describe('trimming the skill library', () => {
     expect((await d.entries.get('p1'))!.skillId).toBe('push')
     expect((await d.habits.get('h'))!.icon).toBe('footprints')
 
+    // Calisthenics entries from the reps days carry the XP they earned; the movement is the focus.
+    expect(await d.entries.get('p1')).toMatchObject({
+      pricing: 'fixed',
+      base: 40,
+      effort: 20,
+      amount: 40,
+      details: { focus: 'push-ups' },
+    })
+    expect(await d.entries.get('p2')).toMatchObject({
+      pricing: 'fixed',
+      base: 40,
+      details: { focus: 'pull-ups' },
+    })
+    expect((await d.entries.get('p2'))!.details).not.toHaveProperty('sets')
+    expect(skills.get('push')).toMatchObject({ mode: 'time', unit: '', xpPerUnit: 0 })
+
     // Moved time entries keep their XP: 30 minutes is 60 base, as before.
     const w = await loadWorld(TODAY)
+    expect(w.progress.entryXp.get('p1')!.base).toBe(40)
+    expect(w.progress.entryXp.get('p2')!.base).toBe(40)
     expect(w.progress.entryXp.get('s1')!.base).toBe(60)
     expect(w.progress.entryXp.get('w1')!.base).toBe(60)
     expect(w.progress.entryXp.get('k1')!.base).toBe(60)
@@ -210,6 +235,7 @@ describe('trimming the skill library', () => {
       categories: d.categories,
       rewards: d.rewards,
       meta: d.meta,
+      settings: d.settings,
     })
     expect(isEmptyReport(again)).toBe(true)
   })

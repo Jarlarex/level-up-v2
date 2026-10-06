@@ -136,25 +136,19 @@ happened, which day of the split it was, and how hard it felt.
 - **Charts:** steps per week · steps per entry.
 - **Milestones:** 10,000-step day · 20,000-step day · first hike · 1,000,000 steps in total.
 
-### Calisthenics (was Push-ups; reps, 1 XP/rep)
+### Calisthenics (scoreboard; was Push-ups)
 
-Push-ups widened to bodyweight training. The key is still `pushups`, so its history stays with
-it; logs from before have no movement and count as push-ups.
+A session summary, like Gym: your training app (LiftOff) keeps the reps and sets.
 
-- **Fields:** Movement (B, P, E, push-ups to start): Push-ups, Pull-ups, Chin-ups, Dips,
-  Muscle-ups, Rows, Squats, Pistol squats, Lunges, Handstand push-ups, Leg raises, Circuit ·
-  Total reps (B) · Duration (for holds or a timed session) · Sets · Best set · Variation:
-  Standard, Strict, Weighted, Assisted, Negatives, Explosive, Kipping, Knee, Incline, Decline,
-  Diamond, Wide, Archer, One-arm · Added weight, kg · Longest hold, seconds.
-- **Needs:** reps or a duration.
-- **XP:** reps × the skill's XP per rep × the movement's factor (push-ups 1, pull-ups and
-  chin-ups 2, dips and rows 1.5, muscle-ups 4, handstand push-ups 3, pistol squats 2, squats
-  and lunges 0.5), or 2/min of the duration, whichever is more. Old push-up logs keep their XP.
-- **Stats:** total reps · sessions · best day · longest hold · main movement.
-- **Records:** per movement, the best set (or total reps) and when it was last done.
-- **Charts:** reps per week · reps by movement · best set for a chosen movement.
-- **Milestones:** 50 push-ups in one set · 100 reps in one day · 10,000 reps · your first
-  pull-up · 10 pull-ups in a set · 20 dips in a set · your first muscle-up.
+- **Fields:** Duration (B, P, required, 45 min to start) · Focus (B, P, E, optional): Pull-ups,
+  Push-ups, Dips, Muscle-up work, Handstand work, Levers and planche, Core, Legs, Full body. Effort
+  is the log's difficulty control, and the note sits in the main form.
+- **XP:** 2/min of the duration, like any other timed skill.
+- **Stats:** sessions · this week · total time · main focus.
+- **Charts:** sessions per week · sessions by focus · time by focus.
+- **Milestones:** 10 · 50 · 100 sessions · 50 · 100 hours.
+- **Old entries:** logs from when it counted reps (and from the Push-ups days) keep the XP they
+  earned, stored on the entry; their movement became the focus and the rep detail was dropped.
 
 ### Stretching (today: time only, easy)
 

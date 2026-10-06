@@ -167,8 +167,9 @@ const live = <T extends { deletedAt: number | null }>(rows: T[]) =>
 
 /**
  * Entries as the engine sees them. Entries logged since skill definitions carry the base XP,
- * effort and headline amount their definition works out; older ones are left to the original
- * tracking-mode rule so their XP never changes.
+ * effort and headline amount their definition works out. Fixed ones already carry the base and
+ * effort they earned, and older ones are left to the original tracking-mode rule, so their XP
+ * never changes.
  */
 export function entryFacts(
   skills: Skill[],

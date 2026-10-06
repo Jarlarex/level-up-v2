@@ -453,45 +453,42 @@ describe('scripture', () => {
 describe('calisthenics', () => {
   const ctx = ctxOf(calisthenics)
 
-  it('is Push-ups widened: old push-up logs keep their XP and count as push-ups', () => {
-    expect(calisthenics).toMatchObject({ key: 'calisthenics', name: 'Calisthenics' })
-    // A log from the Push-ups days: reps only, no movement.
-    expect(evaluate(calisthenics, { amount: 40 }, ctx)).toMatchObject({ base: 40, primary: 40 })
-    expect(calisthenics.summary({ amount: 40 }, ctx)).toBe('Push-ups · 40 reps')
+  it('is a session summary: duration, an optional focus, effort and a note', () => {
+    expect(calisthenics).toMatchObject({
+      key: 'calisthenics',
+      scoreboard: true,
+      difficultyLabel: 'Effort',
+    })
+    expect(calisthenics.fields.map((f) => f.key)).toEqual(['minutes', 'focus'])
+    expect(calisthenics.fields.find((f) => f.key === 'focus')!.required).toBeFalsy()
+    // A first log is one tap: the duration starts filled in.
+    const values = prefillValues(calisthenics, [], ctx)
+    expect(values.minutes).toBe(45)
+    expect(validateValues(calisthenics, values)).toEqual([])
+    expect(calisthenics.summary({ minutes: 45, focus: 'muscle-up-work' }, ctx)).toBe(
+      '45 min · Muscle-up work',
+    )
   })
 
-  it('pays more per rep for harder movements, and counts time for holds work', () => {
-    expect(evaluate(calisthenics, { movement: 'pull-ups', amount: 20 }, ctx).base).toBe(40)
-    expect(evaluate(calisthenics, { movement: 'muscle-ups', amount: 5 }, ctx).base).toBe(20)
-    // Reps or time, whichever is more, never both.
-    expect(
-      evaluate(calisthenics, { movement: 'leg-raises', amount: 10, minutes: 20 }, ctx).base,
-    ).toBe(40)
-    expect(validateValues(calisthenics, { movement: 'push-ups' })).not.toEqual([])
-    expect(validateValues(calisthenics, { movement: 'push-ups', minutes: 15 })).toEqual([])
+  it('earns time XP at the standard rate, whatever the focus', () => {
+    expect(evaluate(calisthenics, { minutes: 30 }, ctx)).toEqual({
+      base: 60,
+      effort: 30,
+      primary: undefined,
+    })
+    expect(evaluate(calisthenics, { minutes: 30, focus: 'muscle-up-work' }, ctx).base).toBe(60)
   })
 
-  it('keeps records and milestones per movement', () => {
+  it('shows sessions and time by focus', () => {
     const es = [
-      logged({ amount: 60, bestSet: 25 }, '2026-03-01'),
-      logged({ movement: 'pull-ups', amount: 30, bestSet: 11 }, '2026-03-05'),
-      logged({ movement: 'muscle-ups', amount: 2 }, '2026-03-09'),
+      logged({ minutes: 40, focus: 'pull-ups' }),
+      logged({ minutes: 30, focus: 'pull-ups' }),
+      logged({ minutes: 50, focus: 'dips' }),
     ]
-    expect(calisthenics.records!(es, ctx).map((r) => [r.label, r.value])).toEqual([
-      ['Push-ups', '25 in a set'],
-      ['Pull-ups', '11 in a set'],
-      ['Muscle-ups', '2 reps'],
-    ])
-    const done = (id: string) => {
-      const m = calisthenics.milestones.find((x) => x.id === id)!.progress(es, ctx)
-      return m.current >= m.target
-    }
-    expect([done('pullup'), done('pull10'), done('muscleup'), done('set50')]).toEqual([
-      true,
-      true,
-      true,
-      false,
-    ])
+    const stat = (key: string) => calisthenics.stats.find((s) => s.key === key)!.compute(es, ctx)
+    expect(stat('sessions')).toBe('3')
+    expect(stat('time')).toBe('2 h')
+    expect(stat('fav-focus')).toBe('Pull-ups')
   })
 })
 

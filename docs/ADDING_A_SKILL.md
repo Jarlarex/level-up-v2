@@ -212,6 +212,12 @@ for good.
 Entries logged before definitions existed have no `pricing` flag. The engine keeps pricing them
 by that mode, so their XP never changes. Entries logged since are priced by the definition.
 
+If a definition's XP rule changes, its old entries must keep what they earned. Either keep
+reading their old fields in `xp()` (as Language Learning does for words), or, when the old rule
+is gone for good, store what each one earned: `pricing: 'fixed'` with `base` and `effort` on
+the entry, worked out once in `trimLibrary`. Calisthenics did this when it stopped counting reps.
+Only change existing XP on purpose, as Gaming did when it dropped to 1 XP a minute.
+
 If you rename a skill's display name, nothing breaks, because skills are linked by `key`. Never
 change a field `key` or an option `value` that has shipped; add new ones instead. A skill's
 `key` is its name in kebab case (a test checks). If a key ever has to change, map the old one
