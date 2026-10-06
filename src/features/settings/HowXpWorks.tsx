@@ -34,7 +34,7 @@ export function HowXpWorks() {
       <Part title="What an entry is worth">
         <ul className="text-muted list-disc space-y-1 pl-5">
           <li>
-            Time: <B>{c.timeRate} XP</B> a minute.
+            Time: <B>{c.timeRate} XP</B> a minute. Gaming earns half that.
           </li>
           <li>Amount: each skill sets its own rate, like 20 XP per km or 3 XP per page.</li>
           <li>

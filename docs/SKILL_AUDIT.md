@@ -204,7 +204,8 @@ A session summary, like Gym: your training app (LiftOff) keeps the reps and sets
 - **Fields:** Duration (B, P) · Game (B, P, suggestions from history) · Mode: Solo, Co-op, Online,
   Ranked, Speedrun, Tournament · Platform (E): PC, PlayStation, Xbox, Switch, Mobile, Retro ·
   Result: Win, Loss, Draw · Rank afterwards, text.
-- **XP:** 2/min, like other time-based skills (the daily long-day damper applies).
+- **XP:** 1/min, half the standard rate (the daily long-day damper applies to the full
+  duration). Existing sessions were recalculated at the new rate.
 - **Stats:** hours · sessions · most played · games played · win rate (from sessions with a
   result) · latest rank.
 - **Charts:** minutes per week · time by game · time by mode.

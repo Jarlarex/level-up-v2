@@ -276,7 +276,9 @@ export const gaming: SkillDefinition = {
     gameResult,
     f.text('rank', 'Rank afterwards', { prefill: false, placeholder: 'e.g. Gold II' }),
   ],
-  xp: timeOnly,
+  // Half the standard rate: 1 XP a minute. Effort is still the full duration, so a long session
+  // counts towards the long-day slow-down like any other.
+  xp: (v, ctx) => ({ base: timeXp(v, ctx, 0.5), effort: effortOf(v, 0) }),
   summary: (v, ctx) =>
     line(
       num(v, 'minutes') && fmt.hours(num(v, 'minutes')!),

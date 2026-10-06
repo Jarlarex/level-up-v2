@@ -579,6 +579,18 @@ describe('the new skills', () => {
     expect([stat('winRate'), stat('top'), stat('games')]).toEqual(['50%', 'Zelda', '2'])
   })
 
+  it('gaming earns 1 XP a minute, half the standard rate', () => {
+    const gaming = def('gaming')
+    const ctx = ctxOf(gaming)
+    expect(evaluate(gaming, { minutes: 90 }, ctx)).toEqual({
+      base: 90,
+      effort: 90,
+      primary: undefined,
+    })
+    // It follows the global rate if that's tuned.
+    expect(evaluate(gaming, { minutes: 90 }, { ...ctx, timeRate: 3 }).base).toBe(135)
+  })
+
   it('dancing counts performances and competitions', () => {
     const dancing = def('dancing')
     const ctx = ctxOf(dancing)

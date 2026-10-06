@@ -111,6 +111,25 @@ describe('old entries', () => {
       before.progress.skills.get(run.id)!.totalXp,
     )
   })
+
+  it('a stored Gaming session is priced at today’s rate: 1 XP a minute', async () => {
+    const gaming = await createSkill(draftFromDefinition(def('gaming')), at(1))
+    const e = await entries.create(
+      {
+        skillId: gaming.id,
+        dayKey: '2026-03-02',
+        loggedDayKey: '2026-03-02',
+        hour: 20,
+        minutes: 60,
+        difficulty: 'normal',
+        details: { game: 'Rocket League' },
+        pricing: 'definition',
+      } satisfies Omit<Entry, 'id' | 'createdAt' | 'updatedAt' | 'deletedAt'>,
+      at(2, 20),
+    )
+    const w = await loadWorld(TODAY)
+    expect(w.progress.entryXp.get(e.id)).toMatchObject({ base: 60, effortMinutes: 60 })
+  })
 })
 
 describe('the v7 migration', () => {
