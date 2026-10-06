@@ -76,14 +76,7 @@ interface Plan {
 
 const PLANS: Plan[] = [
   { template: 'gym', odds: [0.4, 0.15], minutes: [45, 75], hours: [17, 19] },
-  {
-    template: 'running',
-    parent: 'gym',
-    odds: [0.3, 0.5],
-    minutes: [25, 60],
-    hours: [6, 8],
-    rate: 1 / 6,
-  },
+  { template: 'running', odds: [0.3, 0.5], minutes: [25, 60], hours: [6, 8], rate: 1 / 6 },
   { template: 'yoga', parent: 'gym', odds: [0.15, 0.25], minutes: [15, 40], hours: [7, 9] },
   { template: 'guitar', odds: [0.45, 0.6], minutes: [15, 60], hours: [19, 22] },
   { template: 'reading', odds: [0.6, 0.7], minutes: [10, 40], hours: [21, 23], rate: 0.9 },

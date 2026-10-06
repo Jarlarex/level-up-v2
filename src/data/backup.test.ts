@@ -165,6 +165,8 @@ describe('demo mode', () => {
     const w = await loadWorld('2026-03-10')
     expect(w.skills.length).toBe(13)
     expect(w.skills.find((s) => s.definitionKey === 'gym')).toBeDefined()
+    // Running stands alone; Yoga is still a sub-skill of Gym, so parents are covered.
+    expect(w.skills.find((s) => s.definitionKey === 'running')!.parentId).toBeNull()
     expect(w.entries.length).toBeGreaterThan(150)
     expect(w.skills.some((s) => s.parentId)).toBe(true)
     expect(w.habits).toHaveLength(3)
