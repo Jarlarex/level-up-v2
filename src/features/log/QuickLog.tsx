@@ -5,7 +5,7 @@ import {
   RepeatIcon,
   SparkleIcon,
 } from '@phosphor-icons/react'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Button, Segmented, Sheet, SkillIcon, TextInput, inputClass } from '../../components/ui'
 import { BONUS_LABELS, previewEntry } from '../../data/preview'
 import {
@@ -119,6 +119,20 @@ function QuickLogForm({
 
   const initialSkill = editing?.skillId ?? prefill.skillId ?? skills[0]?.id ?? ''
   const [skillId, setSkillId] = useState(initialSkill)
+  const chosenChip = useRef<HTMLButtonElement>(null)
+  // Keep the chosen skill's chip in view (opening from a skill page, or after a search). Wait a
+  // frame: the sheet opens after this form mounts, and a closed dialog has nothing to scroll.
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => {
+      const chip = chosenChip.current
+      const row = chip?.parentElement
+      if (!chip || !row) return
+      const c = chip.getBoundingClientRect()
+      const r = row.getBoundingClientRect()
+      if (c.left < r.left || c.right > r.right) row.scrollLeft += c.left - r.left - 4
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [skillId, query])
   const skill = world.skills.find((s) => s.id === skillId)
   const [values, setValues] = useState<Values>(() =>
     editing ? entryValues(editing) : skill ? startingValues(world, skill, prefill) : {},
@@ -295,6 +309,7 @@ function QuickLogForm({
             {shown.map((s) => (
               <button
                 key={s.id}
+                ref={s.id === skillId ? chosenChip : undefined}
                 type="button"
                 role="radio"
                 aria-checked={s.id === skillId}

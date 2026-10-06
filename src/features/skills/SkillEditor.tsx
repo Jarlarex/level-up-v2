@@ -395,7 +395,7 @@ function SkillForm({
       <label className="flex items-start gap-3 text-sm">
         <input
           type="checkbox"
-          className="accent-[var(--accent)] mt-0.5 size-4"
+          className="accent-[var(--ink)] mt-0.5 size-4"
           checked={d.rustEnabled}
           onChange={(e) => set('rustEnabled', e.target.checked)}
         />
@@ -423,7 +423,7 @@ function SkillForm({
                 step={0.1}
                 value={d.weights[a] ?? 0}
                 onChange={(e) => set('weights', { ...d.weights, [a]: Number(e.target.value) })}
-                className="accent-[var(--accent)]"
+                className="accent-[var(--ink)]"
               />
               <span className="text-muted text-right tabular-nums">
                 {(d.weights[a] ?? 0).toFixed(1)}

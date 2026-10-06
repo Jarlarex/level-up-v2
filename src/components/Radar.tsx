@@ -23,26 +23,57 @@ export function Radar({
     .map((v, i) => point(i, Math.max(0.04, Math.min(1, v / max))).join(','))
     .join(' ')
 
+  // Every colour is a theme token, so the web reads in dark and light alike. Grid lines use the
+  // faint text colour, thinned out, rather than the hairline colour, which all but disappears on a
+  // dark surface.
   return (
     <svg viewBox={`0 0 ${size} ${size}`} className="w-full max-w-72" aria-hidden>
       {[0.25, 0.5, 0.75, 1].map((s) => (
-        <polygon key={s} points={ring(s)} fill="none" stroke="var(--line)" strokeWidth={1} />
+        <polygon
+          key={s}
+          points={ring(s)}
+          fill="none"
+          stroke="var(--faint)"
+          strokeOpacity={s === 1 ? 0.6 : 0.3}
+          strokeWidth={1}
+        />
       ))}
       {values.map((_, i) => {
         const [x, y] = point(i, 1)
-        return <line key={i} x1={c} y1={c} x2={x} y2={y} stroke="var(--line)" strokeWidth={1} />
+        return (
+          <line
+            key={i}
+            x1={c}
+            y1={c}
+            x2={x}
+            y2={y}
+            stroke="var(--faint)"
+            strokeOpacity={0.3}
+            strokeWidth={1}
+          />
+        )
       })}
       <polygon
         points={shape}
-        fill="var(--accent)"
-        fillOpacity={0.25}
-        stroke="var(--accent)"
+        fill="var(--ink)"
+        fillOpacity={0.16}
+        stroke="var(--ink)"
         strokeWidth={2}
         strokeLinejoin="round"
       />
       {values.map((v, i) => {
         const [x, y] = point(i, Math.max(0.04, Math.min(1, v / max)))
-        return <circle key={i} cx={x} cy={y} r={3} fill="var(--accent)" />
+        return (
+          <circle
+            key={i}
+            cx={x}
+            cy={y}
+            r={3.5}
+            fill="var(--ink)"
+            stroke="var(--surface)"
+            strokeWidth={2}
+          />
+        )
       })}
       {labels.map((label, i) => {
         const [x, y] = point(i, 1.2)

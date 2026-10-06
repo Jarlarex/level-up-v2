@@ -22,6 +22,7 @@ import {
 } from '../../data/shop'
 import type { Reward } from '../../data/types'
 import { formatDay } from '../../lib/format'
+import { LOCALE } from '../../lib/locale'
 
 export function ShopScreen() {
   const world = useWorld()
@@ -58,7 +59,8 @@ export function ShopScreen() {
         <div>
           <h1 className="font-display text-3xl font-bold">Reward shop</h1>
           <p className="text-gold flex items-center gap-1.5 text-sm font-semibold">
-            <CoinsIcon aria-hidden className="size-4" /> {world.gold.balance} gold
+            <CoinsIcon aria-hidden className="size-4" /> {world.gold.balance.toLocaleString(LOCALE)}{' '}
+            gold
           </p>
         </div>
         <Button variant="primary" onClick={() => setEditing('new')}>
@@ -86,7 +88,7 @@ export function ShopScreen() {
             const affordable = world.gold.balance >= r.price
             return (
               <li key={r.id} className="flex items-center gap-3 px-4 py-3">
-                <SkillIcon icon={r.icon} color="var(--gold)" />
+                <SkillIcon icon={r.icon} color="var(--brass)" />
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-medium">{r.title}</p>
                   <p className="text-gold flex items-center gap-1 text-sm tabular-nums">
@@ -106,11 +108,7 @@ export function ShopScreen() {
                 >
                   <PencilSimpleIcon aria-hidden className="size-4" />
                 </button>
-                <Button
-                  variant={affordable ? 'primary' : 'secondary'}
-                  disabled={!affordable}
-                  onClick={() => void buy(r)}
-                >
+                <Button variant="secondary" disabled={!affordable} onClick={() => void buy(r)}>
                   Buy
                 </Button>
               </li>

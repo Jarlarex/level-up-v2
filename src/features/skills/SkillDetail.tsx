@@ -90,12 +90,23 @@ export function SkillDetail() {
 
   return (
     <div className="flex flex-col gap-6">
-      <Link
-        to="/skills"
-        className="text-muted hover:text-ink -mb-2 flex w-fit items-center gap-1 text-sm"
-      >
-        <ArrowLeftIcon aria-hidden className="size-4" /> Skills
-      </Link>
+      <div className="-mb-2 flex items-center justify-between">
+        <Link
+          to="/skills"
+          className="text-muted hover:text-ink flex w-fit items-center gap-1 text-sm"
+        >
+          <ArrowLeftIcon aria-hidden className="size-4" /> Skills
+        </Link>
+        <button
+          type="button"
+          aria-pressed={!!skill.pinned}
+          onClick={() => void updateSkill(skill.id, { pinned: !skill.pinned })}
+          className={`flex items-center gap-1.5 rounded-full px-2.5 py-1 text-sm transition-colors ${skill.pinned ? 'text-ink bg-raised' : 'text-muted hover:text-ink'}`}
+        >
+          <PushPinIcon aria-hidden weight={skill.pinned ? 'fill' : 'regular'} className="size-4" />
+          {skill.pinned ? 'Pinned to the log' : 'Pin to the log'}
+        </button>
+      </div>
 
       <header className="flex items-center gap-5">
         <LevelRing
@@ -153,15 +164,10 @@ export function SkillDetail() {
         </Button>
         <Button
           variant="ghost"
+          aria-label={`Delete ${skill.name}`}
           className="ml-auto"
-          aria-pressed={!!skill.pinned}
-          aria-label={skill.pinned ? 'Unpin from the log' : 'Pin to the top of the log'}
-          title={skill.pinned ? 'Unpin from the log' : 'Pin to the top of the log'}
-          onClick={() => void updateSkill(skill.id, { pinned: !skill.pinned })}
+          onClick={() => void remove()}
         >
-          <PushPinIcon aria-hidden weight={skill.pinned ? 'fill' : 'regular'} className="size-4" />
-        </Button>
-        <Button variant="ghost" aria-label={`Delete ${skill.name}`} onClick={() => void remove()}>
           <TrashIcon aria-hidden className="size-4" />
         </Button>
         {p.level.level >= MAX_LEVEL && (

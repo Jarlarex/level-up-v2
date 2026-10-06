@@ -13,7 +13,7 @@ import {
 } from '@phosphor-icons/react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect } from 'react'
-import { Navigate, NavLink, Outlet } from 'react-router'
+import { Navigate, NavLink, Outlet, useLocation } from 'react-router'
 import { exitDemo, isDemo } from '../data/demo'
 import { getSettings } from '../data/repositories'
 import { AchievementWatcher, MomentCard, Toasts } from '../features/celebrate/Celebrations'
@@ -74,6 +74,7 @@ export function Shell() {
   useLogShortcut()
   useReminders(world)
   useShareTarget(world, !!settings?.profile.onboarded)
+  const { pathname } = useLocation()
   if (settings && !settings.profile.onboarded) return <Navigate to="/welcome" replace />
 
   return (
@@ -137,7 +138,7 @@ export function Shell() {
             </button>
           </p>
         )}
-        {world && <HabitPromptCard world={world} />}
+        {world && (pathname === '/' || pathname === '/habits') && <HabitPromptCard world={world} />}
         <Outlet />
       </main>
 

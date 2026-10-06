@@ -97,8 +97,8 @@ test('pinned skills lead the picker, and a long list gets a search box', async (
   await expect(page.getByRole('heading', { name: 'Robin' })).toBeVisible()
   await page.goto('./#/skills')
   await page.getByText('Cooking', { exact: true }).first().click()
-  await page.getByRole('button', { name: 'Pin to the top of the log' }).click()
-  await expect(page.getByRole('button', { name: 'Unpin from the log' })).toBeVisible()
+  await page.getByRole('button', { name: 'Pin to the log' }).click()
+  await expect(page.getByRole('button', { name: 'Pinned to the log' })).toBeVisible()
 
   await page.goto('./#/log')
   const dialog = page.getByRole('dialog', { name: 'Log activity' })

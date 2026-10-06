@@ -41,7 +41,7 @@
   --brass: #86620f;
   --ember: #a34816;
   --danger: #b0382a;
-  --grain-opacity: 0.05;
+  --grain-opacity: 0.03;
 }
 
 :root[data-theme='dark'] {

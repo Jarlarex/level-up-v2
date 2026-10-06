@@ -3,10 +3,39 @@ import { Link } from 'react-router'
 import { LevelRing, SkillIcon } from '../../components/ui'
 import type { Skill } from '../../data/types'
 import type { World } from '../../data/world'
-import { rankForLevel } from '../../engine'
+import { addDays, rankForLevel } from '../../engine'
 import { LOCALE } from '../../lib/locale'
 
-/** A skill as a row inside a Group: level ring, name, rank and XP to go. */
+/**
+ * The last seven days, today last: a filled square for each day with something logged. Shows at a
+ * glance which skills are slipping without opening them.
+ */
+function WeekStrip({ world, skill }: { world: World; skill: Skill }) {
+  const days = Array.from({ length: 7 }, (_, i) => addDays(world.today, i - 6))
+  const practised = new Set(
+    world.entries
+      .filter((e) => e.skillId === skill.id && e.dayKey >= days[0]!)
+      .map((e) => e.dayKey),
+  )
+  const count = days.filter((d) => practised.has(d)).length
+  return (
+    <span
+      role="img"
+      aria-label={`Practised ${count} of the last 7 days`}
+      className="flex shrink-0 items-center gap-[3px]"
+    >
+      {days.map((d) => (
+        <span
+          key={d}
+          className={`size-2 rounded-[2px] ${practised.has(d) ? '' : 'bg-raised'}`}
+          style={practised.has(d) ? { backgroundColor: skill.color } : undefined}
+        />
+      ))}
+    </span>
+  )
+}
+
+/** A skill as a row inside a Group: level ring, name, rank, XP to go and the past week. */
 export function SkillRow({ world, skill }: { world: World; skill: Skill }) {
   const p = world.progress.skills.get(skill.id)!
   const parent = world.skills.find((s) => s.id === skill.parentId)
@@ -39,6 +68,7 @@ export function SkillRow({ world, skill }: { world: World; skill: Skill }) {
           {!p.level.isMax && ` · ${toGo.toLocaleString(LOCALE)} XP to ${p.level.level + 1}`}
         </p>
       </div>
+      <WeekStrip world={world} skill={skill} />
       <CaretRightIcon aria-hidden className="text-faint size-4" />
     </Link>
   )

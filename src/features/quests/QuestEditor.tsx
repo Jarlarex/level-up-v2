@@ -163,7 +163,7 @@ function QuestForm({
         <label className="flex items-center gap-3 text-sm">
           <input
             type="checkbox"
-            className="size-4 accent-[var(--accent)]"
+            className="size-4 accent-[var(--ink)]"
             checked={d.repeat}
             onChange={(e) => set('repeat', e.target.checked)}
           />
