@@ -163,7 +163,7 @@ describe('demo mode', () => {
     await enterDemo(at(10))
     expect(isDemo()).toBe(true)
     const w = await loadWorld('2026-03-10')
-    expect(w.skills.length).toBe(13)
+    expect(w.skills.length).toBe(16)
     expect(w.skills.find((s) => s.definitionKey === 'gym')).toBeDefined()
     // Running stands alone; Stretching is a sub-skill of Gym, so parents are covered.
     expect(w.skills.find((s) => s.definitionKey === 'running')!.parentId).toBeNull()

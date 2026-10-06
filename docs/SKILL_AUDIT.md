@@ -206,6 +206,17 @@ it; logs from before have no movement and count as push-ups.
 - **Charts:** minutes per week · time by activity.
 - **Milestones:** 100 hours · 500 hours · first open-source contribution.
 
+### Gaming (new, scoreboard)
+
+- **Fields:** Duration (B, P) · Game (B, P, suggestions from history) · Mode: Solo, Co-op, Online,
+  Ranked, Speedrun, Tournament · Platform (E): PC, PlayStation, Xbox, Switch, Mobile, Retro ·
+  Result: Win, Loss, Draw · Rank afterwards, text.
+- **XP:** 2/min, like other time-based skills (the daily long-day damper applies).
+- **Stats:** hours · sessions · most played · games played · win rate (from sessions with a
+  result) · latest rank.
+- **Charts:** minutes per week · time by game · time by mode.
+- **Milestones:** 10 · 50 · 100 hours · 10 different games · 25 wins.
+
 ## Creative
 
 ### Guitar (today: time only)
@@ -217,6 +228,28 @@ it; logs from before have no movement and count as push-ups.
 - **Stats:** hours · sessions · songs practised · fastest metronome · time by focus.
 - **Charts:** minutes per week · time by focus.
 - **Milestones:** 10 hours · 100 hours · 500 hours · 10 different songs · 120 bpm.
+
+### Dancing (new)
+
+- **Fields:** Duration (B, P) · Style (B, P, E): Salsa, Bachata, Hip-hop, Contemporary, Ballet,
+  Ballroom, Latin, Swing, Tango, Irish, Breaking, Freestyle · Setting: Class, Practice, Social,
+  Rehearsal, Performance, Competition · Routine or song · New moves learnt · How it felt, 1–5.
+- **XP:** 2/min.
+- **Stats:** hours · sessions · main style · performances · moves learnt.
+- **Charts:** minutes per week · time by style.
+- **Milestones:** 10 · 50 · 100 hours · first performance · 25 new moves · 100 sessions.
+
+### LEGO Building (new)
+
+- **Fields:** Duration (B, P) · Set or build (B, P, suggestions) · Kind: Set build, Own design,
+  Rebuild, Sorting · Theme (E): Technic, City, Star Wars, Creator, Icons, Ideas, Architecture,
+  Botanicals, Speed Champions, Other · Finished it · Pieces.
+- **XP:** 2/min.
+- **Stats:** hours · builds finished · pieces built (finished builds) · main theme · working on.
+- **Records:** each finished build with its pieces, total time and sessions, and when it was
+  finished.
+- **Charts:** minutes per week · time by theme.
+- **Milestones:** first build finished · 10 builds · 10,000 pieces · first own design · 50 hours.
 
 ## Social
 
@@ -279,6 +312,21 @@ it; logs from before have no movement and count as push-ups.
 - **XP:** the skill's session XP (50); 2/min when a duration is logged.
 - **Stats:** jobs · jobs finished · most common job. **Charts:** jobs per month.
 - **Milestones:** 10 jobs finished.
+
+### Car Mechanics (new)
+
+Working on your own cars.
+
+- **Fields:** Car (B, P, required, E: your own list, "My car" to start, edited under the skill's
+  Edit > Lists and options) · Job (B, P, E): Service, Oil change, Brakes, Tyres and wheels,
+  Suspension, Engine, Gearbox and clutch, Electrical, Cooling, Exhaust, Bodywork and paint,
+  Interior, Diagnostics, Detailing, Modification, NCT prep · Duration (B, 60 to start) · Job done
+  · Odometer, km · Parts cost, €.
+- **XP:** 2/min. Money never earns XP.
+- **Stats:** hours · sessions · jobs done · spent on parts · most common job.
+- **Records:** per car, the time spent on it, its last job and date, and the latest odometer.
+- **Charts:** minutes per week · time by car · time by job.
+- **Milestones:** first job done · 25 sessions · 50 · 100 hours.
 
 ## Career
 

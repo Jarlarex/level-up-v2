@@ -17,6 +17,8 @@ import {
   topText,
   STUDY_FIELD,
   isStudy,
+  distinctText,
+  minutesOf,
 } from '../helpers'
 import type { LoggedEntry, SkillDefinition } from '../types'
 
@@ -249,5 +251,98 @@ export const programming: SkillDefinition = {
       'First open-source contribution',
       (e) => e.values.activity === 'open-source',
     ),
+  ],
+}
+
+// ── Gaming ──────────────────────────────────────────────────────────────────────────────────
+
+const gameMode = f.select(
+  'mode',
+  'Mode',
+  opts('Solo', 'Co-op', 'Online', 'Ranked', 'Speedrun', 'Tournament'),
+)
+const platform = f.select(
+  'platform',
+  'Platform',
+  opts('PC', 'PlayStation', 'Xbox', 'Switch', 'Mobile', 'Retro'),
+  { editable: true },
+)
+const gameResult = f.select('result', 'Result', opts('Win', 'Loss', 'Draw'), { prefill: false })
+const won = (e: LoggedEntry) => e.values.result === 'win'
+
+export const gaming: SkillDefinition = {
+  key: 'gaming',
+  name: 'Gaming',
+  icon: 'gamepad',
+  category: 'mind',
+  description:
+    'Time by game, platform and mode, with results and rank when you play competitively. Your launcher keeps the rest.',
+  weights: { intellect: 0.6, creativity: 0.2, discipline: 0.2 },
+  legacyMode: 'time',
+  scoreboard: true,
+  fields: [
+    f.duration({ basic: true, required: true, presets: [30, 60, 90, 120] }),
+    f.text('game', 'Game', { basic: true, suggest: true }),
+    gameMode,
+    platform,
+    gameResult,
+    f.text('rank', 'Rank afterwards', { prefill: false, placeholder: 'e.g. Gold II' }),
+  ],
+  xp: timeOnly,
+  summary: (v, ctx) =>
+    line(
+      num(v, 'minutes') && fmt.hours(num(v, 'minutes')!),
+      str(v, 'game'),
+      optionLabel(gameMode, str(v, 'mode')),
+      optionLabel(platform, str(v, 'platform'), ctx),
+      optionLabel(gameResult, str(v, 'result')),
+      str(v, 'rank'),
+    ),
+  stats: [
+    common.time('Hours'),
+    common.sessions(),
+    {
+      key: 'top',
+      label: 'Most played',
+      compute: (es) => topText(es, 'game', (e) => minutesOf(e) ?? 0),
+    },
+    {
+      key: 'games',
+      label: 'Games played',
+      compute: (es) => (distinctText(es, 'game') ? fmt.n(distinctText(es, 'game')) : null),
+    },
+    {
+      key: 'winRate',
+      label: 'Win rate',
+      compute: (es) => {
+        const results = es.filter((e) => str(e.values, 'result'))
+        return results.length ? fmt.pct(results.filter(won).length / results.length) : null
+      },
+    },
+    {
+      key: 'rank',
+      label: 'Latest rank',
+      compute: (es) => str(es.find((e) => str(e.values, 'rank'))?.values ?? {}, 'rank') ?? null,
+    },
+  ],
+  charts: [
+    common.minutesPerWeek(),
+    textBreakdown('game', 'Time by game'),
+    common.timeBy(gameMode, 'Time by mode'),
+  ],
+  milestones: [
+    common.hoursMilestone(10),
+    common.hoursMilestone(50),
+    common.hoursMilestone(100),
+    {
+      id: 'games10',
+      label: '10 different games',
+      progress: (es) => ({ current: distinctText(es, 'game'), target: 10 }),
+    },
+    {
+      id: 'wins25',
+      label: '25 wins',
+      progress: (es) => ({ current: es.filter(won).length, target: 25 }),
+    },
   ],
 }

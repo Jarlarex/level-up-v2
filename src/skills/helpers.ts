@@ -248,6 +248,9 @@ export const fmt = {
     const total = Math.round(minPerUnit * 60)
     return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')} /${unit}`
   },
+  /** Euro amounts: "€39.50". */
+  eur: (x: number) =>
+    new Intl.NumberFormat(LOCALE, { style: 'currency', currency: 'EUR' }).format(x),
   pct: (x: number) => `${Math.round(x * 100)}%`,
   /** A day as "5 Oct". */
   day: (d: DayKey) =>

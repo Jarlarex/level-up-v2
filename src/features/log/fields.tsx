@@ -184,6 +184,7 @@ function SelectField({ field, value, onChange, ctx, history }: FieldProps) {
           </button>
         )}
       </div>
+      {field.hint && <p className="text-faint text-xs">{field.hint}</p>}
       {long && more && (
         <FullMenu
           label={field.label}

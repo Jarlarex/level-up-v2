@@ -8,6 +8,9 @@ const skills = [
   { id: 'bible', name: 'Scripture', definitionKey: 'scripture', archived: false },
   { id: 'book', name: 'Reading', definitionKey: 'reading', archived: false },
   { id: 'kite', name: 'Kite surfing', definitionKey: null, archived: false },
+  { id: 'cali', name: 'Calisthenics', definitionKey: 'pushups', archived: false },
+  { id: 'car', name: 'Car Mechanics', definitionKey: 'car-mechanics', archived: false },
+  { id: 'lego', name: 'LEGO Building', definitionKey: 'lego', archived: false },
 ]
 
 describe('reading shared text', () => {
@@ -54,6 +57,15 @@ describe('reading shared text', () => {
       minutes: 70,
     })
     expect(parseShare({ text: 'Two hours of kite surfing' }, skills).skillId).toBe('kite')
+  })
+
+  it('recognises the newer skills', () => {
+    expect(parseShare({ text: '3 sets of pull-ups, 25 min' }, skills).skillId).toBe('cali')
+    expect(parseShare({ text: 'Changed the brakes on the Golf, 1h 30m' }, skills)).toMatchObject({
+      skillId: 'car',
+      minutes: 90,
+    })
+    expect(parseShare({ text: 'Finished the Technic Lamborghini' }, skills).skillId).toBe('lego')
   })
 
   it('leaves the skill open when nothing matches, and skips archived skills', () => {

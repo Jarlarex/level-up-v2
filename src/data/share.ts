@@ -25,6 +25,14 @@ const KEYWORDS: [definitionKey: string, pattern: RegExp][] = [
   ['gym', /\b(liftoff|gym|workout|lifting|push day|pull day|leg day|bench|squat|deadlift)\b/i],
   ['running', /\b(run|running|ran|jog|jogging|parkrun|marathon|5k|10k)\b/i],
   ['walking', /\b(walk|walking|hike|hiking|steps)\b/i],
+  ['pushups', /\b(calisthenics|push-?ups?|pull-?ups?|chin-?ups?|dips|muscle-?ups?)\b/i],
+  ['dancing', /\b(danc\w*|salsa|bachata|ballet|hip-?hop|choreograph\w*)\b/i],
+  ['lego', /\b(lego|technic)\b/i],
+  [
+    'car-mechanics',
+    /\b(car|cars|engine|brakes|oil change|garage|tyres?|clutch|gearbox|exhaust|nct)\b/i,
+  ],
+  ['gaming', /\b(gaming|steam|playstation|ps5|xbox|nintendo|ranked|fortnite|minecraft)\b/i],
   ['language', /\b(duolingo|language|spanish|french|german|italian|irish|japanese)\b/i],
   ['reading', /\b(read|reading|pages?|chapter|kindle|goodreads)\b/i],
 ]

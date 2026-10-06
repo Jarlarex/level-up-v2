@@ -140,10 +140,12 @@ describe('every definition', () => {
     }
   })
 
-  it('includes Gym, Prayer and Scripture, and every old template', () => {
+  it('is the trimmed library: 24 kept and 4 new', () => {
     for (const key of ['gym', 'prayer', 'scripture'])
       expect(DEFINITIONS.map((d) => d.key)).toContain(key)
-    expect(DEFINITIONS.length).toBe(24)
+    expect(DEFINITIONS.length).toBe(28)
+    for (const key of ['dancing', 'gaming', 'lego', 'car-mechanics'])
+      expect(DEFINITIONS.map((d) => d.key)).toContain(key)
   })
 
   it('prices sample and empty values as finite, non-negative XP', () => {
@@ -501,5 +503,85 @@ describe('study time', () => {
     ]
     expect(prog.stats.find((s) => s.key === 'study')!.compute(es, ctx)).toBe('1 h 30 min')
     expect(prog.summary({ minutes: 90, study: 'study' }, ctx)).toBe('1 h 30 min · study')
+  })
+})
+
+describe('the new skills', () => {
+  const def = (key: string) => DEFINITIONS.find((d) => d.key === key)!
+
+  it('car mechanics keeps records per car from your own list of cars', () => {
+    const car = def('car-mechanics')
+    const ctx = ctxOf(car, {
+      config: {
+        options: {
+          vehicle: [
+            { value: 'golf', label: 'Golf' },
+            { value: 'van', label: 'Van' },
+          ],
+        },
+      },
+    })
+    expect(
+      optionsFor(
+        car.fields.find((f) => f.key === 'vehicle')!,
+        ctx,
+      ).map((o) => o.label),
+    ).toEqual(['Golf', 'Van'])
+    const es = [
+      logged(
+        { vehicle: 'golf', job: 'brakes', minutes: 90, odometer: 152300, finished: true },
+        '2026-03-09',
+      ),
+      logged({ vehicle: 'van', job: 'oil-change', minutes: 45, parts: 39.5 }, '2026-03-08'),
+      logged({ vehicle: 'golf', job: 'service', minutes: 60 }, '2026-03-02'),
+    ]
+    expect(car.records!(es, ctx)).toEqual([
+      { label: 'Golf', value: '2 h 30 min', detail: 'last: Brakes on 9 Mar · 152,300 km' },
+      { label: 'Van', value: '45 min', detail: 'last: Oil change on 8 Mar' },
+    ])
+    expect(car.stats.find((s) => s.key === 'parts')!.compute(es, ctx)).toBe('€39.50')
+    // Money never earns XP.
+    expect(evaluate(car, { vehicle: 'van', minutes: 45, parts: 500 }, ctx).base).toBe(90)
+  })
+
+  it('LEGO counts pieces and time for finished builds', () => {
+    const lego = def('lego')
+    const ctx = ctxOf(lego)
+    const es = [
+      logged({ set: 'Lamborghini', minutes: 120, finished: true, pieces: 3696 }, '2026-03-09'),
+      logged({ set: 'Lamborghini', minutes: 90 }, '2026-03-05'),
+      logged({ set: 'Castle', minutes: 60, kind: 'own-design' }, '2026-03-01'),
+    ]
+    expect(lego.records!(es, ctx)).toEqual([
+      {
+        label: 'Lamborghini',
+        value: '3,696 pieces',
+        detail: '3 h 30 min over 2 sessions · finished 9 Mar',
+      },
+    ])
+    expect(lego.stats.find((s) => s.key === 'pieces')!.compute(es, ctx)).toBe('3,696')
+  })
+
+  it('gaming works out a win rate only from sessions with a result', () => {
+    const gaming = def('gaming')
+    const ctx = ctxOf(gaming)
+    const es = [
+      logged({ game: 'Rocket League', minutes: 60, result: 'win' }),
+      logged({ game: 'Rocket League', minutes: 30, result: 'loss' }),
+      logged({ game: 'Zelda', minutes: 120 }),
+    ]
+    const stat = (k: string) => gaming.stats.find((s) => s.key === k)!.compute(es, ctx)
+    expect([stat('winRate'), stat('top'), stat('games')]).toEqual(['50%', 'Zelda', '2'])
+  })
+
+  it('dancing counts performances and competitions', () => {
+    const dancing = def('dancing')
+    const ctx = ctxOf(dancing)
+    const es = [
+      logged({ style: 'salsa', setting: 'class', minutes: 60 }),
+      logged({ style: 'salsa', setting: 'performance', minutes: 15 }),
+    ]
+    expect(dancing.stats.find((s) => s.key === 'stage')!.compute(es, ctx)).toBe('1')
+    expect(dancing.summary(es[1]!.values, ctx)).toBe('15 min · Salsa · Performance')
   })
 })

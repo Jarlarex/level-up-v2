@@ -13,6 +13,7 @@ import {
   sum,
   timeOnly,
   topText,
+  minutesOf,
 } from '../helpers'
 import type { LoggedEntry, SkillDefinition, Values } from '../types'
 
@@ -326,5 +327,124 @@ export const diy: SkillDefinition = {
         target: 10,
       }),
     },
+  ],
+}
+
+// ── Car Mechanics ───────────────────────────────────────────────────────────────────────────
+
+/** Your own cars. Edit the list in the skill's settings (Edit > Lists and options). */
+const vehicle = f.select('vehicle', 'Car', [{ value: 'my-car', label: 'My car' }], {
+  basic: true,
+  required: true,
+  editable: true,
+  hint: 'Add your cars in this skill’s Edit > Lists and options.',
+})
+const carJob = f.select(
+  'job',
+  'Job',
+  opts(
+    'Service',
+    'Oil change',
+    'Brakes',
+    'Tyres and wheels',
+    'Suspension',
+    'Engine',
+    'Gearbox and clutch',
+    'Electrical',
+    'Cooling',
+    'Exhaust',
+    'Bodywork and paint',
+    'Interior',
+    'Diagnostics',
+    'Detailing',
+    'Modification',
+    'NCT prep',
+  ),
+  { basic: true, editable: true },
+)
+const odometer = (e: LoggedEntry) => num(e.values, 'odometer')
+const parts = (e: LoggedEntry) => num(e.values, 'parts')
+
+export const carMechanics: SkillDefinition = {
+  key: 'car-mechanics',
+  name: 'Car Mechanics',
+  icon: 'car',
+  category: 'life',
+  description:
+    'Working on your own cars: which car, what job and how long, with the odometer and parts. Money never earns XP.',
+  weights: { intellect: 0.6, strength: 0.3, discipline: 0.4 },
+  legacyMode: 'time',
+  defaultConfig: { options: { vehicle: [{ value: 'my-car', label: 'My car' }] } },
+  fields: [
+    vehicle,
+    carJob,
+    f.duration({ basic: true, required: true, default: 60, presets: [30, 60, 120, 180] }),
+    f.toggle('finished', 'Job done', { prefill: false }),
+    f.number('odometer', 'Odometer', { unit: 'km', step: 1, prefill: false }),
+    f.number('parts', 'Parts cost', { unit: '€', step: 0.01, prefill: false }),
+  ],
+  xp: timeOnly,
+  summary: (v, ctx) =>
+    line(
+      optionLabel(vehicle, str(v, 'vehicle'), ctx),
+      optionLabel(carJob, str(v, 'job'), ctx),
+      num(v, 'minutes') && fmt.hours(num(v, 'minutes')!),
+      bool(v, 'finished') && 'done',
+      num(v, 'odometer') && `${fmt.n(num(v, 'odometer')!)} km`,
+      num(v, 'parts') && fmt.eur(num(v, 'parts')!),
+    ),
+  stats: [
+    common.time('Hours'),
+    common.sessions('Sessions'),
+    {
+      key: 'done',
+      label: 'Jobs done',
+      compute: (es) => fmt.n(es.filter((e) => bool(e.values, 'finished')).length),
+    },
+    {
+      key: 'parts',
+      label: 'Spent on parts',
+      compute: (es) => (sum(es, parts) ? fmt.eur(sum(es, parts)) : null),
+    },
+    common.favourite(carJob, 'Most common job'),
+  ],
+  // One row per car: time spent on it, its last job and latest odometer reading.
+  records: (entries, ctx) => {
+    const byCar = new Map<string, LoggedEntry[]>()
+    for (const e of entries) {
+      const c = str(e.values, 'vehicle')
+      if (c) byCar.set(c, [...(byCar.get(c) ?? []), e])
+    }
+    return [...byCar].map(([car, es]) => {
+      const last = es[0]!
+      const km = es.find(odometer)
+      return {
+        label: optionLabel(vehicle, car, ctx) ?? car,
+        value: fmt.hours(sum(es, minutesOf)),
+        detail: [
+          `last: ${optionLabel(carJob, str(last.values, 'job'), ctx) ?? 'a job'} on ${fmt.day(last.dayKey)}`,
+          km && `${fmt.n(odometer(km)!)} km`,
+        ]
+          .filter(Boolean)
+          .join(' · '),
+      }
+    })
+  },
+  charts: [
+    common.minutesPerWeek(),
+    {
+      type: 'breakdown',
+      title: 'Time by car',
+      key: (e, ctx) => optionLabel(vehicle, str(e.values, 'vehicle'), ctx),
+      value: (e) => minutesOf(e) ?? 0,
+      format: (n) => fmt.hours(n),
+    },
+    common.timeBy(carJob, 'Time by job'),
+  ],
+  milestones: [
+    common.once('first', 'First job done', (e) => bool(e.values, 'finished')),
+    common.sessionsMilestone(25, 'sessions'),
+    common.hoursMilestone(50),
+    common.hoursMilestone(100),
   ],
 }

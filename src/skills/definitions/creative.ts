@@ -12,6 +12,8 @@ import {
   timeOnly,
   STUDY_FIELD,
   isStudy,
+  sum,
+  bool,
 } from '../helpers'
 import type { LoggedEntry, SkillDefinition } from '../types'
 
@@ -99,5 +101,200 @@ export const guitar: SkillDefinition = {
       progress: (es) => ({ current: distinctText(es, 'piece'), target: 10 }),
     },
     common.best('bpm120', 'Playing at 120 bpm', 120, bpm),
+  ],
+}
+
+// ── Dancing ─────────────────────────────────────────────────────────────────────────────────
+
+const danceStyle = f.select(
+  'style',
+  'Style',
+  opts(
+    'Salsa',
+    'Bachata',
+    'Hip-hop',
+    'Contemporary',
+    'Ballet',
+    'Ballroom',
+    'Latin',
+    'Swing',
+    'Tango',
+    'Irish',
+    'Breaking',
+    'Freestyle',
+  ),
+  { basic: true, editable: true },
+)
+const danceSetting = f.select(
+  'setting',
+  'Setting',
+  opts('Class', 'Practice', 'Social', 'Rehearsal', 'Performance', 'Competition'),
+)
+const onStage = (e: LoggedEntry) =>
+  e.values.setting === 'performance' || e.values.setting === 'competition'
+const newMoves = (e: LoggedEntry) => num(e.values, 'newMoves')
+
+export const dancing: SkillDefinition = {
+  key: 'dancing',
+  name: 'Dancing',
+  icon: 'dance',
+  category: 'creative',
+  description: 'Time by style and setting: classes, practice, social dancing and performances.',
+  weights: { creativity: 0.7, endurance: 0.6, charisma: 0.3 },
+  legacyMode: 'time',
+  fields: [
+    f.duration({ basic: true, required: true, presets: [30, 45, 60, 90] }),
+    danceStyle,
+    danceSetting,
+    f.text('routine', 'Routine or song', { suggest: true }),
+    f.number('newMoves', 'New moves learnt', { prefill: false }),
+    f.rating('feel', 'How it felt', { low: 'Stiff', high: 'Flowing' }),
+  ],
+  xp: timeOnly,
+  summary: (v, ctx) =>
+    line(
+      minutesLine(v),
+      optionLabel(danceStyle, str(v, 'style'), ctx),
+      optionLabel(danceSetting, str(v, 'setting')),
+      str(v, 'routine'),
+      num(v, 'newMoves') && `${num(v, 'newMoves')} new moves`,
+    ),
+  stats: [
+    common.time('Hours'),
+    common.sessions(),
+    common.favourite(danceStyle, 'Main style'),
+    {
+      key: 'stage',
+      label: 'Performances',
+      compute: (es) => (es.some(onStage) ? fmt.n(es.filter(onStage).length) : null),
+    },
+    {
+      key: 'moves',
+      label: 'Moves learnt',
+      compute: (es) => (sum(es, newMoves) ? fmt.n(sum(es, newMoves)) : null),
+    },
+  ],
+  charts: [common.minutesPerWeek(), common.timeBy(danceStyle, 'Time by style')],
+  milestones: [
+    common.hoursMilestone(10),
+    common.hoursMilestone(50),
+    common.hoursMilestone(100),
+    common.once('stage', 'First performance', onStage),
+    common.total('moves25', '25 new moves', 25, newMoves),
+    common.sessionsMilestone(100),
+  ],
+}
+
+// ── LEGO Building ───────────────────────────────────────────────────────────────────────────
+
+const buildKind = f.select(
+  'kind',
+  'Kind of build',
+  opts('Set build', 'Own design', 'Rebuild', 'Sorting'),
+)
+const legoTheme = f.select(
+  'theme',
+  'Theme',
+  opts(
+    'Technic',
+    'City',
+    'Star Wars',
+    'Creator',
+    'Icons',
+    'Ideas',
+    'Architecture',
+    'Botanicals',
+    'Speed Champions',
+    'Other',
+  ),
+  { editable: true },
+)
+const finishedBuild = (e: LoggedEntry) => bool(e.values, 'finished')
+const pieces = (e: LoggedEntry) => (finishedBuild(e) ? num(e.values, 'pieces') : undefined)
+
+export const lego: SkillDefinition = {
+  key: 'lego',
+  name: 'LEGO Building',
+  icon: 'lego',
+  category: 'creative',
+  description: 'Build time by set or your own design, with themes, pieces and finished builds.',
+  weights: { creativity: 0.8, intellect: 0.3, discipline: 0.3 },
+  legacyMode: 'time',
+  fields: [
+    f.duration({ basic: true, required: true, presets: [30, 60, 90, 120] }),
+    f.text('set', 'Set or build', {
+      basic: true,
+      suggest: true,
+      placeholder: 'e.g. 42115 Lamborghini, or my castle',
+    }),
+    buildKind,
+    legoTheme,
+    f.toggle('finished', 'Finished it', { prefill: false }),
+    f.number('pieces', 'Pieces', {
+      unit: 'pieces',
+      prefill: false,
+      hint: 'Counted towards the total once the build is finished.',
+    }),
+  ],
+  xp: timeOnly,
+  summary: (v, ctx) =>
+    line(
+      minutesLine(v),
+      str(v, 'set'),
+      optionLabel(buildKind, str(v, 'kind')),
+      optionLabel(legoTheme, str(v, 'theme'), ctx),
+      bool(v, 'finished') && 'finished',
+      num(v, 'pieces') && `${fmt.n(num(v, 'pieces')!)} pieces`,
+    ),
+  stats: [
+    common.time('Hours'),
+    {
+      key: 'finished',
+      label: 'Builds finished',
+      compute: (es) => fmt.n(es.filter(finishedBuild).length),
+    },
+    {
+      key: 'pieces',
+      label: 'Pieces built',
+      compute: (es) => (sum(es, pieces) ? fmt.n(sum(es, pieces)) : null),
+    },
+    common.favourite(legoTheme, 'Main theme'),
+    {
+      key: 'current',
+      label: 'Working on',
+      compute: (es) => {
+        const last = es.find((e) => str(e.values, 'set'))
+        return last && !finishedBuild(last) ? (str(last.values, 'set') ?? null) : null
+      },
+    },
+  ],
+  // Each finished build: its pieces, and the time it took across every session on it.
+  records: (entries) =>
+    entries
+      .filter((e) => finishedBuild(e) && str(e.values, 'set'))
+      .slice(0, 12)
+      .map((done) => {
+        const name = str(done.values, 'set')!
+        const sessions = entries.filter((e) => str(e.values, 'set') === name)
+        const minutes = sum(sessions, (e) => num(e.values, 'minutes'))
+        return {
+          label: name,
+          value: num(done.values, 'pieces')
+            ? `${fmt.n(num(done.values, 'pieces')!)} pieces`
+            : 'Finished',
+          detail: `${fmt.hours(minutes)} over ${sessions.length} ${sessions.length === 1 ? 'session' : 'sessions'} · finished ${fmt.day(done.dayKey)}`,
+        }
+      }),
+  charts: [common.minutesPerWeek(), common.timeBy(legoTheme, 'Time by theme')],
+  milestones: [
+    common.once('first', 'First build finished', finishedBuild),
+    {
+      id: 'builds10',
+      label: '10 builds finished',
+      progress: (es) => ({ current: es.filter(finishedBuild).length, target: 10 }),
+    },
+    common.total('pieces10k', '10,000 pieces built', 10000, pieces),
+    common.once('moc', 'Your first own design', (e) => e.values.kind === 'own-design'),
+    common.hoursMilestone(50),
   ],
 }
