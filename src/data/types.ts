@@ -188,10 +188,14 @@ export interface DailyState {
   dismissed: string[]
 }
 
-export interface MetaRecord {
-  key: 'daily'
-  value: DailyState
+/** When this device last exported a backup, and whether the reminder is snoozed. */
+export interface BackupState {
+  lastExportAt: number | null
+  snoozedUntil: number | null
 }
+
+/** Per-device state: never exported, never synced. */
+export type MetaRecord = { key: 'daily'; value: DailyState } | { key: 'backup'; value: BackupState }
 
 /** Unlocks are sticky: once earned, deleting history never revokes them. */
 export interface AchievementUnlock extends BaseRecord {

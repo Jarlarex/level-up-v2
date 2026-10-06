@@ -2,6 +2,7 @@ import { db } from './db'
 import { Repository } from './repository'
 import type {
   AchievementUnlock,
+  BackupState,
   Category,
   DailyState,
   Entry,
@@ -65,11 +66,22 @@ export async function updateSettings(patch: Partial<Settings>): Promise<Settings
 
 export async function getDailyState(today: string): Promise<DailyState> {
   const row = await db().meta.get('daily')
-  return row && row.value.dayKey === today
+  return row?.key === 'daily' && row.value.dayKey === today
     ? row.value
     : { dayKey: today, variant: 0, dismissed: [] }
 }
 
 export async function setDailyState(value: DailyState): Promise<void> {
   await db().meta.put({ key: 'daily', value })
+}
+
+export async function getBackupState(): Promise<BackupState> {
+  const row = await db().meta.get('backup')
+  return row?.key === 'backup' ? row.value : { lastExportAt: null, snoozedUntil: null }
+}
+
+export async function setBackupState(patch: Partial<BackupState>): Promise<BackupState> {
+  const next = { ...(await getBackupState()), ...patch }
+  await db().meta.put({ key: 'backup', value: next })
+  return next
 }

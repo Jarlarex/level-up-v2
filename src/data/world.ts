@@ -34,9 +34,10 @@ import {
 import { contextFor, definitionFor, entryValues, evaluate } from '../skills/registry'
 import { computeAchievementStats } from './achievementStats'
 import { db } from './db'
-import { getDailyState, getSettings } from './repositories'
+import { getBackupState, getDailyState, getSettings } from './repositories'
 import type {
   AchievementUnlock,
+  BackupState,
   Category,
   DailyState,
   Entry,
@@ -116,6 +117,8 @@ export interface World {
   habits: Habit[]
   checks: HabitCheck[]
   daily: DailyState
+  /** This device's last backup and nudge snooze. */
+  backup: BackupState
   unlocks: AchievementUnlock[]
   rewards: Reward[]
   purchases: Purchase[]
@@ -151,6 +154,7 @@ type WorldInput = Pick<
   | 'habits'
   | 'checks'
   | 'daily'
+  | 'backup'
   | 'unlocks'
   | 'rewards'
   | 'purchases'
@@ -317,10 +321,11 @@ export async function loadWorld(today: DayKey = localDayKey()): Promise<World> {
     d.purchases,
   ]
   return d.transaction('r', tables, async () => {
-    const [settings, daily, skills, categories, entries, prestiges, quests, completions] =
+    const [settings, daily, backup, skills, categories, entries, prestiges, quests, completions] =
       await Promise.all([
         getSettings(),
         getDailyState(today),
+        getBackupState(),
         d.skills.toArray(),
         d.categories.toArray(),
         d.entries.toArray(),
@@ -340,6 +345,7 @@ export async function loadWorld(today: DayKey = localDayKey()): Promise<World> {
       {
         settings,
         daily,
+        backup,
         skills: live(skills),
         categories: live(categories).sort(bySort),
         entries: live(entries),

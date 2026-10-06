@@ -3,6 +3,7 @@ import { LazyMotion, MotionConfig } from 'motion/react'
 import { useEffect } from 'react'
 import { createHashRouter, RouterProvider } from 'react-router'
 import { ensureCategories } from '../data/onboarding'
+import { requestPersistence } from '../data/persistence'
 import { getSettings } from '../data/repositories'
 import { HomeScreen } from '../features/home/HomeScreen'
 import { NotFound } from '../features/placeholder/Placeholder'
@@ -94,6 +95,8 @@ export function App() {
   useTheme(settings?.theme)
   useEffect(() => {
     void ensureCategories()
+    // Everything lives on this device, so ask the browser to keep it (it may say no).
+    void requestPersistence()
   }, [])
   useEffect(() => {
     if (settings) setFeedbackPrefs({ sounds: settings.sounds, haptics: settings.haptics })

@@ -6,14 +6,19 @@ import { useWorld } from '../../app/useWorld'
 import { Button, Group, SectionHeading, Segmented, Sheet, TextInput } from '../../components/ui'
 import {
   BackupError,
-  backupFileName,
-  exportBackup,
   importBackup,
   readBackup,
   wipeEverything,
   type BackupPreview,
 } from '../../data/backup'
 import { enterDemo, exitDemo, isDemo } from '../../data/demo'
+import { daysSinceBackup, exportAndRecord } from '../../data/backupReminder'
+import {
+  persistenceState,
+  requestPersistence,
+  storageUsageMb,
+  type PersistState,
+} from '../../data/persistence'
 import { categories as categoryRepo, updateSettings } from '../../data/repositories'
 import type { Settings } from '../../data/types'
 import type { World } from '../../data/world'
@@ -275,27 +280,25 @@ function DataSection() {
   const [withPhotos, setWithPhotos] = useState(false)
   const [preview, setPreview] = useState<BackupPreview | null>(null)
   const [wiping, setWiping] = useState(false)
-  const [persisted, setPersisted] = useState<boolean | null>(null)
+  const [persisted, setPersisted] = useState<PersistState | null>(null)
   const [usage, setUsage] = useState<string | null>(null)
+  const world = useWorld()
   const demo = isDemo()
 
   useEffect(() => {
-    void navigator.storage?.persisted?.().then(setPersisted)
-    void navigator.storage?.estimate?.().then((e) => {
-      if (e.usage !== undefined) setUsage(`${(e.usage / 1_048_576).toFixed(1)} MB used`)
-    })
+    void persistenceState().then(setPersisted)
+    void storageUsageMb().then((mb) => mb !== null && setUsage(`${mb.toFixed(1)} MB used`))
   }, [])
 
   const download = async () => {
-    const data = await exportBackup({ photos: withPhotos })
-    const url = URL.createObjectURL(new Blob([JSON.stringify(data)], { type: 'application/json' }))
-    const a = document.createElement('a')
-    a.href = url
-    a.download = backupFileName()
-    a.click()
-    setTimeout(() => URL.revokeObjectURL(url), 1000)
+    await exportAndRecord({ photos: withPhotos })
     toast('Backup saved')
   }
+  const days = world ? daysSinceBackup(world.backup, [], Date.now()) : null
+  const lastBackup =
+    !world || world.backup.lastExportAt === null
+      ? 'No backup from this device yet.'
+      : `Last backup: ${days === 0 ? 'today' : days === 1 ? 'yesterday' : `${days} days ago`}.`
 
   const choose = async (f: File | undefined) => {
     if (!f) return
@@ -309,11 +312,13 @@ function DataSection() {
   }
 
   const persist = async () => {
-    const ok = await navigator.storage?.persist?.()
-    setPersisted(!!ok)
+    const state = await requestPersistence()
+    setPersisted(state)
     toast(
-      ok ? 'Storage protected' : 'The browser declined. Installing the app usually helps.',
-      ok ? 'info' : 'warn',
+      state === 'granted'
+        ? 'Storage protected'
+        : 'The browser declined. Installing the app usually helps.',
+      state === 'granted' ? 'info' : 'warn',
     )
   }
 
@@ -335,6 +340,7 @@ function DataSection() {
             <p className="text-faint text-xs">
               One file with everything. Keep it somewhere safe, like cloud storage.
             </p>
+            <p className="text-muted mt-1 text-sm">{lastBackup}</p>
           </div>
           <label className="text-muted flex items-center gap-2 text-sm">
             <input
@@ -363,19 +369,21 @@ function DataSection() {
         </li>
         <li className="flex items-center justify-between gap-4 px-4 py-3.5">
           <div>
-            <p className="font-semibold">Protect my data</p>
+            <p className="font-semibold">Storage protection</p>
             <p className="text-faint text-xs">
-              {persisted
-                ? 'The browser won’t clear this app’s storage when space runs low.'
-                : 'Ask the browser not to clear storage when space runs low.'}
+              {persisted === 'granted'
+                ? 'Granted: the browser won’t clear this app’s data when space runs low.'
+                : persisted === 'unsupported'
+                  ? 'This browser can’t promise to keep the data, so back up regularly.'
+                  : 'Not granted yet. The browser may clear the data if space runs low; installing the app usually helps.'}
               {usage && ` ${usage}.`}
             </p>
           </div>
-          {persisted ? (
+          {persisted === 'granted' ? (
             <span className="text-xp text-sm font-semibold">On</span>
-          ) : (
-            <Button onClick={() => void persist()}>Protect</Button>
-          )}
+          ) : persisted === 'not-granted' ? (
+            <Button onClick={() => void persist()}>Try again</Button>
+          ) : null}
         </li>
         <li className="flex items-center justify-between gap-4 px-4 py-3.5">
           <div>

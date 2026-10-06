@@ -11,6 +11,7 @@ import type { World } from '../../data/world'
 import { addDays, dayRange, daysBetween, startOfWeek } from '../../engine'
 import { formatDay } from '../../lib/format'
 import { HabitRow } from '../habits/HabitRow'
+import { BackupNudge } from './BackupNudge'
 import { QuestCard } from '../quests/QuestCard'
 import { SuggestedDailies } from '../quests/SuggestedDailies'
 import { SkillRow } from '../skills/SkillRow'
@@ -44,6 +45,7 @@ export function HomeScreen() {
         </>
       ) : (
         <>
+          <BackupNudge world={world} />
           <ReviewPrompt world={world} />
           <SuggestedDailies world={world} />
           <Today world={world} />
