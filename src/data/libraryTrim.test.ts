@@ -85,6 +85,7 @@ describe('trimming the skill library', () => {
         skill('med', 'Meditation', 'meditation'),
         skill('push', 'Push-ups', 'pushups', 'amount', { icon: 'bike' }),
         skill('pals', 'Time with Friends', 'friends', 'session'),
+        skill('run', 'Running', 'running', 'timeAmount', { parentId: 'gym' }),
         skill('code', 'Programming', 'programming'),
         skill('es', 'Spanish', 'language'),
       ])
@@ -177,6 +178,9 @@ describe('trimming the skill library', () => {
     // "Practice or study" is gone from every entry; the rest of each entry stays, XP unchanged.
     expect((await d.entries.get('k1'))!.details).toEqual({ project: 'Level Up' })
     expect(await d.entries.get('l1')).not.toHaveProperty('details')
+
+    // Running stands on its own.
+    expect(skills.get('run')!.parentId).toBeNull()
 
     // Old definition keys are the current ones now.
     expect(skills.get('pals')!.definitionKey).toBe('time-with-friends')
@@ -337,6 +341,28 @@ describe('trimming the skill library', () => {
       const w = await loadWorld(TODAY)
       expect(w.achievementStats.entries).toBe(2)
     })
+
+  it('takes Running out from under Gym, keeping the notice on Today', async () => {
+    await Dexie.delete(NAME)
+    const old = new Dexie(NAME)
+    old.version(10).stores(V7)
+    await old
+      .table('skills')
+      .bulkAdd([
+        skill('gym', 'Gym', 'gym', 'session'),
+        skill('run', 'Running', 'running', 'timeAmount', { parentId: 'gym' }),
+        skill('str', 'Stretching', 'stretching', 'time', { parentId: 'gym' }),
+      ])
+    const report = { moved: [], deleted: [{ name: 'Yoga', entries: 1, xp: 60 }], renamed: [] }
+    await old.table('meta').add({ key: 'libraryTrim', value: { report, dismissed: false } })
+    old.close()
+
+    await switchDatabase(NAME)
+    expect((await db().skills.get('run'))!.parentId).toBeNull()
+    // A sub-skill you set up stays one.
+    expect((await db().skills.get('str'))!.parentId).toBe('gym')
+    expect(await getTrimNotice()).toEqual(report)
+  })
 
   it('tidies an old backup on import the same way', async () => {
     await switchDatabase(NAME)

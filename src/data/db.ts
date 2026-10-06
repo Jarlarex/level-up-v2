@@ -2,7 +2,7 @@ import Dexie, { type Table } from 'dexie'
 import { LEGACY_SKILL_COLORS } from '../content/colors'
 import { legacyDefinitionKey } from '../skills/legacy'
 import { DEFINITION_BY_KEY } from '../skills/registry'
-import { RETIRED_SKILLS, currentKey, trimLibrary, trimTables } from './libraryTrim'
+import { RETIRED_SKILLS, currentKey, standAlone, trimLibrary, trimTables } from './libraryTrim'
 import type {
   AchievementUnlock,
   Category,
@@ -125,6 +125,12 @@ export class LevelUpDb extends Dexie {
           .table<SettingsRecord, string>('settings')
           .toCollection()
           .modify((row) => dropRetiredSettings(row.value))
+      })
+    this.version(11)
+      .stores({})
+      .upgrade(async (tx) => {
+        // Running stands on its own; an older demo had filed it under Gym.
+        await standAlone({ skills: tx.table('skills') })
       })
   }
 }

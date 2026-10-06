@@ -120,6 +120,23 @@ const OLD_CALISTHENICS = {
   } as Record<string, string>,
 }
 
+/** Built-in skills that stand on their own. Running was once filed under Gym (by the demo). */
+const STANDALONE = new Set(['running'])
+
+/**
+ * Takes skills that stand on their own out from under any parent skill. Nothing else changes:
+ * their XP and time were already their own.
+ */
+export async function standAlone(
+  t: Pick<TrimTables, 'skills'>,
+  now = Date.now(),
+  only?: Set<string>,
+) {
+  for (const s of live(await t.skills.toArray()))
+    if (STANDALONE.has(s.definitionKey ?? '') && s.parentId && (!only || only.has(s.id)))
+      await t.skills.put({ ...s, parentId: null, updatedAt: now })
+}
+
 /** Push-ups was widened into Calisthenics. */
 const RENAMED: Record<string, { from: string; to: string; icon?: [from: string, to: string] }> = {
   calisthenics: { from: 'Push-ups', to: 'Calisthenics', icon: ['dumbbell', 'bodyweight'] },
@@ -322,6 +339,7 @@ async function mergeTarget(t: TrimTables, key: string, now: number): Promise<Ski
 /**
  * Brings a database (or what a backup brought in) up to the current skill library:
  * - Skills linked by an old definition key get the current one.
+ * - Running stands on its own, not under Gym or any other skill.
  * - Entries lose the values of fields their definition dropped.
  * - Calisthenics entries from when it counted reps keep the XP they earned: it's stored on them
  *   (pricing "fixed"), their movement becomes the session's focus, and the rep detail goes.
@@ -350,6 +368,7 @@ export async function trimLibrary(
     if (key && RENAMED_KEYS[key])
       await t.skills.put({ ...skill, definitionKey: RENAMED_KEYS[key], updatedAt: now })
   }
+  await standAlone(t, now, only)
 
   const keyOf = new Map(live(await t.skills.toArray()).map((s) => [s.id, s.definitionKey ?? '']))
   for (const e of live(await t.entries.toArray())) {
