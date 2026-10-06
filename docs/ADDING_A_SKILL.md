@@ -12,7 +12,8 @@ own screen:
 - history and journal lines;
 - the template picker and onboarding list.
 
-To add a skill, write a definition and list it. That's the whole job.
+To add a skill, write a definition and list it. That's the whole job. The one exception is an
+icon: if none of the keys in `src/content/icons.ts` fits, add a Phosphor icon there first.
 
 ## 1. Write the definition
 
@@ -117,6 +118,16 @@ Options common to all fields:
   every time, such as distance, notes or a score.
 - On a select, `editable: true` lets people change the option list in the skill editor. Their
   list is saved on the skill as `config.options[key]`.
+- A required select whose list has only one option is picked automatically, so Car Mechanics
+  with one car in the list needs no tap.
+- `hint` puts a short line under a select's chips, for example where to edit its list.
+
+## Study or practice
+
+There is no Studying skill. Study time belongs to the skill being studied. For a skill people
+also study (a language, programming, an instrument, work skills), add `STUDY_FIELD` from
+`src/skills/helpers.ts` to its fields and `common.studyTime()` to its stats. The log then has a
+"Practice or study" choice under "More details", and the skill page shows study time separately.
 
 Two values have fixed keys: `minutes` and `amount`. They're stored on the entry itself, because
 the XP engine, quests and insights read them. Every other key is stored in `entry.details`.
@@ -211,6 +222,7 @@ change a `key`, a field `key` or an option `value` that has shipped. Add new one
 - [ ] Required fields are basic, and a basic log takes under 5 seconds
 - [ ] Scoreboard or tracker decided; no fields that copy another app's detail
 - [ ] XP is in line with time spent; effort is estimated when there's no duration
-- [ ] Icon is from `src/content/icons.ts`; no colours or emoji in the definition
+- [ ] Icon is from `src/content/icons.ts` (add one there only if nothing fits); no colours or
+      emoji in the definition
 - [ ] `npm run check` passes
 - [ ] A row added to `docs/SKILL_AUDIT.md`

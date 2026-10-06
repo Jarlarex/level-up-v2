@@ -540,6 +540,9 @@ describe('the new skills', () => {
       { label: 'Van', value: '45 min', detail: 'last: Oil change on 8 Mar' },
     ])
     expect(car.stats.find((s) => s.key === 'parts')!.compute(es, ctx)).toBe('€39.50')
+    // With one car in the list, a first log needs no tap to pick it.
+    expect(prefillValues(car, [], ctxOf(car))).toMatchObject({ vehicle: 'my-car', minutes: 60 })
+    expect(prefillValues(car, [], ctx).vehicle).toBeUndefined()
     // Money never earns XP.
     expect(evaluate(car, { vehicle: 'van', minutes: 45, parts: 500 }, ctx).base).toBe(90)
   })

@@ -189,6 +189,12 @@ export function prefillValues(
       if (v !== undefined) out[field.key] = Array.isArray(v) ? structuredClone(v) : v
     }
   }
+  // A required choice with only one option (one car in the list) needs no tap.
+  for (const field of def.fields) {
+    if (field.type !== 'select' || !field.required || out[field.key] !== undefined) continue
+    const options = optionsFor(field, ctx)
+    if (options.length === 1) out[field.key] = options[0]!.value
+  }
   return def.prefill ? { ...out, ...def.prefill(history, ctx) } : out
 }
 
