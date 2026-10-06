@@ -21,13 +21,14 @@ export function attributeScore(rawXp: number): number {
   return Math.min(100, score)
 }
 
-/** Attributes use each skill's own XP, so parents don't double-count their children. */
-export function computeAttributes(
-  skills: readonly { ownXp: number; weights: AttributeWeights }[],
-): { raw: AttributeScores; scores: AttributeScores } {
+/** Each skill's XP, spread over the attributes it trains. */
+export function computeAttributes(skills: readonly { xp: number; weights: AttributeWeights }[]): {
+  raw: AttributeScores
+  scores: AttributeScores
+} {
   const raw = Object.fromEntries(ATTRIBUTES.map((a) => [a, 0])) as AttributeScores
   for (const s of skills) {
-    for (const a of ATTRIBUTES) raw[a] += s.ownXp * (s.weights[a] ?? 0)
+    for (const a of ATTRIBUTES) raw[a] += s.xp * (s.weights[a] ?? 0)
   }
   const scores = Object.fromEntries(
     ATTRIBUTES.map((a) => [a, attributeScore(raw[a])]),

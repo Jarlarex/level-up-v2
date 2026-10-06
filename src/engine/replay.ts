@@ -17,10 +17,10 @@ export interface LevelUpEvent {
 
 export interface SkillProgress {
   skillId: string
-  /** XP earned by this skill's own entries. */
-  ownXp: number
-  /** XP passed up from descendants. */
-  inheritedXp: number
+  /**
+   * XP this skill earned: its own entries plus quest and habit XP paid into it. Nothing flows
+   * between skills; a sub-skill's XP stays its own.
+   */
   totalXp: number
   prestige: number
   /** Total XP at the moment of the latest prestige; levels count from here. */
@@ -67,8 +67,6 @@ export function replay(
   for (const s of skillRules) {
     progress.set(s.id, {
       skillId: s.id,
-      ownXp: 0,
-      inheritedXp: 0,
       totalXp: 0,
       prestige: 0,
       xpAtPrestige: 0,
@@ -107,11 +105,9 @@ export function replay(
 
   type Source = { id: string; createdAt: number; dayKey: DayKey }
 
-  const addXp = (skillId: string, xp: number, own: boolean, source: Source) => {
+  const award = (skillId: string, xp: number, source: Source) => {
     const p = progress.get(skillId)!
     const before = p.level.level
-    if (own) p.ownXp += xp
-    else p.inheritedXp += xp
     p.totalXp += xp
     p.level = levelFromXp(p.totalXp - p.xpAtPrestige, config.levelCurve)
     for (let l = before + 1; l <= p.level.level; l++) {
@@ -126,33 +122,9 @@ export function replay(
     }
   }
 
-  /**
-   * Adds XP to a skill and passes a share up the tree, halving at each level. Parents count as
-   * practised only when a descendant logged real activity. Guards against cycles in bad data.
-   */
-  const award = (skillId: string, xp: number, source: Source, practised: boolean) => {
-    addXp(skillId, xp, true, source)
-    const seen = new Set([skillId])
-    let share = xp
-    let parentId = rules.get(skillId)?.parentId ?? null
-    while (parentId && !seen.has(parentId) && progress.has(parentId)) {
-      seen.add(parentId)
-      share *= config.parentShare
-      addXp(parentId, share, false, source)
-      if (practised) {
-        const parent = progress.get(parentId)!
-        parent.activeDays.add(source.dayKey)
-        if (parent.lastActiveDay === null || source.dayKey > parent.lastActiveDay) {
-          parent.lastActiveDay = source.dayKey
-        }
-      }
-      parentId = rules.get(parentId)?.parentId ?? null
-    }
-  }
-
   for (const ev of events) {
     if (ev.kind === 'bonus') {
-      if (progress.has(ev.b.skillId)) award(ev.b.skillId, ev.b.xp, ev.b, false)
+      if (progress.has(ev.b.skillId)) award(ev.b.skillId, ev.b.xp, ev.b)
       continue
     }
     if (ev.kind === 'prestige') {
@@ -193,7 +165,7 @@ export function replay(
     p.activeDays.add(entry.dayKey)
     p.lastActiveDay = h.lastActiveDay
 
-    award(skill.id, breakdown.total, entry, true)
+    award(skill.id, breakdown.total, entry)
   }
 
   return { entryXp, skills: progress, levelUps, rejectedPrestiges, history }

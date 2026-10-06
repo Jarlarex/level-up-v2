@@ -53,7 +53,6 @@ export async function syncQuests(now = Date.now()): Promise<QuestCompletion[]> {
     w.quests.filter((q) => !q.archived),
     w.completions,
     w.entries,
-    w.parents,
     today,
     w.settings.weekStartsOn,
     now + 1,

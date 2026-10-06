@@ -241,7 +241,7 @@ describe('legacy compatibility', () => {
       ] as const) {
         const values = entryValues({ minutes, amount })
         const legacy = baseXp(
-          { ...skill, rustEnabled: false, id: 's', parentId: null },
+          { ...skill, rustEnabled: false, id: 's' },
           { minutes, amount },
           DEFAULT_CONFIG,
         )

@@ -6,7 +6,6 @@ export type TrackingMode = 'time' | 'amount' | 'session' | 'timeAmount'
 /** The parts of a skill the engine needs to price its entries. */
 export interface SkillRules {
   id: string
-  parentId: string | null
   mode: TrackingMode
   /** XP per unit for amount-tracked skills (e.g. 20 per km). */
   xpPerUnit: number

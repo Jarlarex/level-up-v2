@@ -15,8 +15,6 @@ export interface XpConfig {
   /** Effort minutes per skill per day before the first and second slow-downs. */
   diminishingThresholds: [number, number]
   diminishingFactors: [number, number]
-  /** Share of a child's XP that flows to its parent (applied again at each level up). */
-  parentShare: number
   maxEntryMinutes: number
   maxBackdateDays: number
   levelCurve: { scale: number; exponent: number; base: number }
@@ -38,7 +36,6 @@ export const DEFAULT_CONFIG: XpConfig = {
   prestigeBonusPerStar: 0.1,
   diminishingThresholds: [240, 480],
   diminishingFactors: [0.5, 0.25],
-  parentShare: 0.5,
   maxEntryMinutes: 720,
   maxBackdateDays: 7,
   levelCurve: { scale: 4, exponent: 1.55, base: 80 },

@@ -62,7 +62,7 @@ describe('backup', () => {
     await importBackup(preview, 'replace')
     expect((await entries.get(e.record.id))?.note).toBe('scales')
     expect((await getSettings()).profile.name).toBe('Sam')
-    expect((await loadWorld('2026-03-10')).progress.skills.get(s.id)!.ownXp).toBe(66)
+    expect((await loadWorld('2026-03-10')).progress.skills.get(s.id)!.totalXp).toBe(66)
   })
 
   it('merges by newest copy, applies deletes, and is safe to repeat', async () => {

@@ -7,7 +7,6 @@ import {
   questPeriod,
   questRewards,
   questState,
-  skillWithDescendants,
   type CompletionFacts,
   type QuestEntry,
   type QuestFacts,
@@ -16,12 +15,6 @@ import { replay } from './replay'
 import { NEVER_PRACTISED_DAYS, hashString, seededRandom, suggestDailies } from './suggestions'
 
 const TODAY = '2026-03-11' // a Wednesday
-const parents = new Map<string, string | null>([
-  ['fitness', null],
-  ['run', 'fitness'],
-  ['sprint', 'run'],
-  ['guitar', null],
-])
 
 const quest = (over: Partial<QuestFacts> = {}): QuestFacts => ({
   id: 'q',
@@ -92,29 +85,21 @@ describe('quest periods', () => {
 })
 
 describe('quest progress', () => {
-  it('counts descendants, the window, and only entries after the quest started', () => {
-    expect([...skillWithDescendants('fitness', parents)].sort()).toEqual([
-      'fitness',
-      'run',
-      'sprint',
-    ])
+  it('counts only its own skill, the window, and entries after the quest started', () => {
     const entries = [
-      entry('sprint', TODAY, 10),
+      entry('sprint', TODAY, 10), // a sub-skill of Running keeps its own time
       entry('run', TODAY, 15),
       entry('run', '2026-03-10', 60),
       entry('guitar', TODAY, 60),
       entry('run', TODAY, 99, -1), // logged before the quest existed
     ]
     const c = { type: 'minutes' as const, target: 30, skillId: 'run' }
-    expect(conditionProgress(c, entries, parents, [TODAY, TODAY], 0)).toBe(25)
-    expect(conditionProgress({ ...c, type: 'sessions' }, entries, parents, [TODAY, TODAY], 0)).toBe(
-      2,
-    )
+    expect(conditionProgress(c, entries, [TODAY, TODAY], 0)).toBe(15)
+    expect(conditionProgress({ ...c, type: 'sessions' }, entries, [TODAY, TODAY], 0)).toBe(1)
     expect(
       conditionProgress(
         { ...c, type: 'amount' },
         [{ ...entry('run', TODAY, 0), amount: 5 }],
-        parents,
         [TODAY, TODAY],
         0,
       ),
@@ -123,31 +108,25 @@ describe('quest progress', () => {
 
   it('reports state for manual, done and expired quests', () => {
     const manual = quest({ condition: { type: 'manual' } })
-    expect(questState(manual, [], [], parents, TODAY, 1)).toMatchObject({
+    expect(questState(manual, [], [], TODAY, 1)).toMatchObject({
       status: 'active',
       progress: null,
     })
-    expect(questState(manual, [done()], [], parents, TODAY, 1).status).toBe('done')
+    expect(questState(manual, [done()], [], TODAY, 1).status).toBe('done')
     // Yesterday's completion doesn't count for today's period.
-    expect(questState(manual, [done({ period: '2026-03-10' })], [], parents, TODAY, 1).status).toBe(
-      'active',
-    )
-    expect(questState(quest({ repeat: false }), [], [], parents, TODAY, 1).status).toBe('expired')
+    expect(questState(manual, [done({ period: '2026-03-10' })], [], TODAY, 1).status).toBe('active')
+    expect(questState(quest({ repeat: false }), [], [], TODAY, 1).status).toBe('expired')
   })
 })
 
 describe('automatic completion', () => {
   it('completes a quest once its target is met', () => {
     const q = quest()
-    expect(dueCompletions([q], [], [entry('run', TODAY, 20)], parents, TODAY, 1, 500, ids)).toEqual(
-      [],
-    )
-    const due = dueCompletions([q], [], [entry('run', TODAY, 30)], parents, TODAY, 1, 500, ids)
+    expect(dueCompletions([q], [], [entry('run', TODAY, 20)], TODAY, 1, 500, ids)).toEqual([])
+    const due = dueCompletions([q], [], [entry('run', TODAY, 30)], TODAY, 1, 500, ids)
     expect(due).toMatchObject([{ questId: 'q', period: TODAY, stepId: null, createdAt: 500 }])
     // Already stored: nothing more to do.
-    expect(
-      dueCompletions([q], due, [entry('run', TODAY, 30)], parents, TODAY, 1, 600, ids),
-    ).toEqual([])
+    expect(dueCompletions([q], due, [entry('run', TODAY, 30)], TODAY, 1, 600, ids)).toEqual([])
   })
 
   it('advances epic steps in order, one per pass, and completes the epic on the last step', () => {
@@ -168,17 +147,17 @@ describe('automatic completion', () => {
       ],
     })
     const e1 = entry('run', TODAY, 90, 100)
-    const first = dueCompletions([epic], [], [e1], parents, TODAY, 1, 200, ids)
+    const first = dueCompletions([epic], [], [e1], TODAY, 1, 200, ids)
     expect(first.map((c) => c.stepId)).toEqual(['s1'])
     // Step 2 only counts entries logged after step 1 finished.
-    expect(dueCompletions([epic], first, [e1], parents, TODAY, 1, 300, ids)).toEqual([])
-    const st = questState(epic, first, [e1], parents, TODAY, 1)
+    expect(dueCompletions([epic], first, [e1], TODAY, 1, 300, ids)).toEqual([])
+    const st = questState(epic, first, [e1], TODAY, 1)
     expect(st).toMatchObject({ stepIndex: 1, progress: { current: 0, target: 60 } })
 
     const e2 = entry('run', TODAY, 60, 400)
-    const second = dueCompletions([epic], first, [e1, e2], parents, TODAY, 1, 500, ids)
+    const second = dueCompletions([epic], first, [e1, e2], TODAY, 1, 500, ids)
     expect(second.map((c) => c.stepId)).toEqual(['s2', null])
-    expect(questState(epic, [...first, ...second], [e1, e2], parents, TODAY, 1)).toMatchObject({
+    expect(questState(epic, [...first, ...second], [e1, e2], TODAY, 1)).toMatchObject({
       status: 'done',
       stepIndex: 2,
       progress: null,
@@ -187,9 +166,7 @@ describe('automatic completion', () => {
 
   it('never auto-completes manual quests', () => {
     const q = quest({ condition: { type: 'manual' } })
-    expect(dueCompletions([q], [], [entry('run', TODAY, 999)], parents, TODAY, 1, 1, ids)).toEqual(
-      [],
-    )
+    expect(dueCompletions([q], [], [entry('run', TODAY, 999)], TODAY, 1, 1, ids)).toEqual([])
   })
 })
 
@@ -213,10 +190,9 @@ describe('quest rewards', () => {
     ])
   })
 
-  it('feeds bonus XP through replay to the skill and its parents without counting as practice', () => {
-    const rules = [...parents].map(([id, parentId]) => ({
+  it('feeds bonus XP through replay to its own skill only, without counting as practice', () => {
+    const rules = ['fitness', 'run', 'guitar'].map((id) => ({
       id,
-      parentId,
       mode: 'time' as const,
       xpPerUnit: 0,
       rustEnabled: false,
@@ -225,8 +201,8 @@ describe('quest rewards', () => {
       { id: 'b', skillId: 'run', xp: 100, createdAt: 1, dayKey: TODAY },
       { id: 'x', skillId: 'deleted', xp: 100, createdAt: 2, dayKey: TODAY },
     ])
-    expect(r.skills.get('run')).toMatchObject({ ownXp: 100, lastActiveDay: null, entryCount: 0 })
-    expect(r.skills.get('fitness')).toMatchObject({ inheritedXp: 50, lastActiveDay: null })
+    expect(r.skills.get('run')).toMatchObject({ totalXp: 100, lastActiveDay: null, entryCount: 0 })
+    expect(r.skills.get('fitness')).toMatchObject({ totalXp: 0, lastActiveDay: null })
     expect(r.levelUps).toMatchObject([{ skillId: 'run', level: 2, sourceId: 'b' }])
   })
 })

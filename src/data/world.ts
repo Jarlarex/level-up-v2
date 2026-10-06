@@ -140,8 +140,6 @@ export interface World {
   habitXp: HabitXp
   /** Today's suggested dailies not yet accepted or dismissed. */
   suggestions: Suggestion[]
-  /** Skill → parent, for quest conditions that count descendants. */
-  parents: Map<string, string | null>
 }
 
 type WorldInput = Pick<
@@ -210,7 +208,6 @@ export function deriveWorld(input: WorldInput, today: DayKey): World {
     ...rewards.bonuses,
     ...habitBonuses(input.habits, input.checks),
   ])
-  const parents = new Map(input.skills.map((s) => [s.id, s.parentId]))
 
   const snapshots = [...progress.skills.values()].map((p) => ({
     level: p.level.level,
@@ -218,15 +215,12 @@ export function deriveWorld(input: WorldInput, today: DayKey): World {
     prestige: p.prestige,
   }))
   const own = input.skills.map((s) => ({
-    ownXp: progress.skills.get(s.id)?.ownXp ?? 0,
+    xp: progress.skills.get(s.id)?.totalXp ?? 0,
     weights: s.weights,
   }))
 
   const questStates = new Map(
-    input.quests.map((q) => [
-      q.id,
-      questState(q, input.completions, input.entries, parents, today, wso),
-    ]),
+    input.quests.map((q) => [q.id, questState(q, input.completions, input.entries, today, wso)]),
   )
 
   const checksByHabit = new Map<string, Set<DayKey>>()
@@ -285,7 +279,6 @@ export function deriveWorld(input: WorldInput, today: DayKey): World {
     today,
     config,
     progress,
-    parents,
     character,
     attributes,
     characterClass: deriveClass(attributes),

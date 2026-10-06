@@ -88,13 +88,6 @@ const FIELDS: Path[] = [
     set: (c, v) => ({ ...c, prestigeBonusPerStar: v }),
   },
   {
-    label: 'Share passed to parent',
-    step: 5,
-    pct: true,
-    get: (c) => c.parentShare,
-    set: (c, v) => ({ ...c, parentShare: v }),
-  },
-  {
     label: 'Level curve scale',
     step: 0.5,
     get: (c) => c.levelCurve.scale,

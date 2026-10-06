@@ -77,7 +77,7 @@ describe('quests', () => {
     const w = await loadWorld(TODAY)
     expect(w.questStates.get(q.id)!.status).toBe('done')
     expect(w.gold.fromQuests).toBe(15)
-    expect(w.progress.skills.get(run.id)!.ownXp).toBe(44 + 20 + 200)
+    expect(w.progress.skills.get(run.id)!.totalXp).toBe(44 + 20 + 200)
 
     // Completions are permanent: deleting the entry doesn't take the quest back.
     await deleteEntry(r.record.id, at(10, 12))
@@ -225,7 +225,7 @@ describe('habits', () => {
     let w = await loadWorld(TODAY)
     expect(w.habitStats.get(h.id)).toMatchObject({ current: 2, doneToday: true })
     expect(w.streak.current).toBe(2)
-    expect(w.progress.skills.get(run.id)!.ownXp).toBe(200)
+    expect(w.progress.skills.get(run.id)!.totalXp).toBe(200)
 
     const off = await toggleHabit(h.id, TODAY, at(10, 14))
     expect(off.checked).toBe(false)
@@ -239,7 +239,7 @@ describe('habits', () => {
     await deleteHabit(h.id, at(10, 15))
     w = await loadWorld(TODAY)
     expect(w.habits).toEqual([])
-    expect(w.progress.skills.get(run.id)!.ownXp).toBe(0)
+    expect(w.progress.skills.get(run.id)!.totalXp).toBe(0)
   })
 
   it('validates drafts', async () => {

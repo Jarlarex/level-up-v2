@@ -99,7 +99,6 @@ export const useUi = create<UiState>((set, get) => ({
     else if (unlockedAchievements.length) cue('achievement')
     else if (log) cue('log')
 
-    // Replay emits level-ups child-first, so Map insertion order is skill, then its parents.
     const bySkill = new Map<string, { level: number; gold: number }>()
     for (const l of gained) {
       const prev = bySkill.get(l.skillId) ?? { level: 0, gold: 0 }

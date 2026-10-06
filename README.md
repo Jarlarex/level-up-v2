@@ -17,8 +17,9 @@ This is version 2, a clean rebuild of `../life-app` that uses the original's not
   (a lifting app, Strava, Hallow, a chess site), the log records only that the session happened.
   Gym is the day of your split, a duration and how hard it was, with optional top sets and PRs.
   Prayer is the type and duration; Scripture is the book and chapters, with whole-Bible
-  coverage. Or build your own from time, an amount, sessions or both. Sub-skills pass half their
-  XP to their parent. Skill pages have Overview, History and Records tabs.
+  coverage. Or build your own from time, an amount, sessions or both. Every skill keeps its own
+  XP and time, sub-skills included; only its category adds them up. Skill pages have Overview,
+  History and Records tabs.
 - **Quick Log** (`L` anywhere). Built from the skill's definition: the basics first, the rest
   under "More details", filled in from last time, so a basic log is a tap or two. Recent skills
   come first, with repeat-last, backdating up to 7 days, difficulty, note, mood and a photo.

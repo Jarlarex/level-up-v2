@@ -91,37 +91,19 @@ export function questPeriod(
   }
 }
 
-/** A skill plus all its descendants, so work in a child counts towards a parent's quest. */
-export function skillWithDescendants(
-  skillId: string,
-  parents: ReadonlyMap<string, string | null>,
-): Set<string> {
-  const out = new Set([skillId])
-  let grew = true
-  while (grew) {
-    grew = false
-    for (const [id, parent] of parents) {
-      if (parent && out.has(parent) && !out.has(id)) {
-        out.add(id)
-        grew = true
-      }
-    }
-  }
-  return out
-}
-
-/** Progress towards an automatic condition from entries logged after `since` within the window. */
+/**
+ * Progress towards an automatic condition from entries logged after `since` within the window.
+ * Only the quest's own skill counts: a sub-skill's work stays with the sub-skill.
+ */
 export function conditionProgress(
   condition: Exclude<QuestCondition, { type: 'manual' }>,
   entries: readonly QuestEntry[],
-  parents: ReadonlyMap<string, string | null>,
   window: [DayKey, DayKey],
   since: number,
 ): number {
-  const skills = skillWithDescendants(condition.skillId, parents)
   let total = 0
   for (const e of entries) {
-    if (!skills.has(e.skillId) || e.createdAt < since) continue
+    if (e.skillId !== condition.skillId || e.createdAt < since) continue
     if (e.dayKey < window[0] || e.dayKey > window[1]) continue
     if (condition.type === 'minutes') total += e.minutes ?? 0
     else if (condition.type === 'amount') total += e.amount ?? 0
@@ -134,7 +116,6 @@ export function questState(
   q: QuestFacts,
   completions: readonly CompletionFacts[],
   entries: readonly QuestEntry[],
-  parents: ReadonlyMap<string, string | null>,
   today: DayKey,
   weekStartsOn: 0 | 1,
 ): QuestState {
@@ -160,7 +141,7 @@ export function questState(
     condition.type === 'manual'
       ? null
       : {
-          current: conditionProgress(condition, entries, parents, window, since),
+          current: conditionProgress(condition, entries, window, since),
           target: condition.target,
         }
   return { status, period, window, stepIndex, progress }
@@ -174,7 +155,6 @@ export function dueCompletions(
   quests: readonly QuestFacts[],
   completions: readonly CompletionFacts[],
   entries: readonly QuestEntry[],
-  parents: ReadonlyMap<string, string | null>,
   today: DayKey,
   weekStartsOn: 0 | 1,
   now: number,
@@ -182,7 +162,7 @@ export function dueCompletions(
 ): CompletionFacts[] {
   const out: CompletionFacts[] = []
   for (const q of quests) {
-    const s = questState(q, completions, entries, parents, today, weekStartsOn)
+    const s = questState(q, completions, entries, today, weekStartsOn)
     if (s.status !== 'active' || !s.progress || s.progress.current < s.progress.target) continue
     const base = { questId: q.id, period: s.period, createdAt: now, dayKey: today }
     if (q.kind === 'epic') {

@@ -15,9 +15,8 @@ import { replay } from './replay'
 import { computeStreak } from './streaks'
 import type { EntryFacts, SkillRules } from './types'
 
-const skill = (id: string, parentId: string | null = null): SkillRules => ({
+const skill = (id: string): SkillRules => ({
   id,
-  parentId,
   mode: 'time',
   xpPerUnit: 0,
   rustEnabled: false,
@@ -46,7 +45,7 @@ describe('replay', () => {
     expect(r.entryXp.get(a.id)!.total).toBe(66) // 60 × 1.1 first of day
     expect(r.entryXp.get(b.id)!.total).toBe(Math.round(60 * 1.02 * 1.1))
     const p = r.skills.get('a')!
-    expect(p.ownXp).toBe(66 + 67)
+    expect(p.totalXp).toBe(66 + 67)
     expect(p.level.level).toBe(2)
     expect(p.entryCount).toBe(2)
     expect(p.totalMinutes).toBe(60)
@@ -74,22 +73,19 @@ describe('replay', () => {
     expect(onlyTwo.entryXp.get(two.id)!.total).toBe(66)
   })
 
-  it('passes 50% to the parent and 25% to the grandparent', () => {
+  it('keeps every skill’s XP and time its own, so nothing flows to another skill', () => {
     const e = log('c', '2026-03-01', 50) // 100 × 1.1 = 110
-    const r = replay([skill('g'), skill('p', 'g'), skill('c', 'p')], [e], [], C)
-    expect(r.skills.get('c')!.totalXp).toBe(110)
-    expect(r.skills.get('p')!).toMatchObject({ ownXp: 0, inheritedXp: 55, totalXp: 55 })
-    expect(r.skills.get('g')!.totalXp).toBe(27.5)
-    expect(r.skills.get('p')!.lastActiveDay).toBe('2026-03-01')
+    const r = replay([skill('p'), skill('c')], [e], [], C)
+    expect(r.skills.get('c')!).toMatchObject({ totalXp: 110, totalMinutes: 50 })
+    expect(r.skills.get('p')!).toMatchObject({ totalXp: 0, totalMinutes: 0, lastActiveDay: null })
     expect(r.levelUps.map((l) => l.skillId)).toEqual(['c'])
   })
 
-  it('survives a parent cycle and unknown skills', () => {
+  it('skips entries for unknown skills', () => {
     const e = log('x', '2026-03-01', 30)
     const orphan = log('missing', '2026-03-01', 30)
-    const r = replay([skill('x', 'y'), skill('y', 'x')], [e, orphan], [], C)
+    const r = replay([skill('x')], [e, orphan], [], C)
     expect(r.skills.get('x')!.totalXp).toBe(66)
-    expect(r.skills.get('y')!.totalXp).toBe(33)
     expect(r.entryXp.has(orphan.id)).toBe(false)
   })
 
@@ -187,8 +183,8 @@ describe('attributes', () => {
 
   it('weights each skill’s own XP', () => {
     const { raw, scores } = computeAttributes([
-      { ownXp: 1_000, weights: { strength: 1, discipline: 0.5 } },
-      { ownXp: 500, weights: { intellect: 1 } },
+      { xp: 1_000, weights: { strength: 1, discipline: 0.5 } },
+      { xp: 500, weights: { intellect: 1 } },
     ])
     expect(raw).toMatchObject({ strength: 1_000, discipline: 500, intellect: 500, charisma: 0 })
     expect(scores.charisma).toBe(1)

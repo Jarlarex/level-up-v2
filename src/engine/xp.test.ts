@@ -11,7 +11,7 @@ import {
   type SkillHistoryContext,
 } from './xp'
 
-const time: SkillRules = { id: 's', parentId: null, mode: 'time', xpPerUnit: 0, rustEnabled: true }
+const time: SkillRules = { id: 's', mode: 'time', xpPerUnit: 0, rustEnabled: true }
 const entry = (over: Partial<EntryFacts> = {}): EntryFacts => ({
   id: 'e',
   skillId: 's',

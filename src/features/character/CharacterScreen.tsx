@@ -44,7 +44,7 @@ export function CharacterScreen() {
     Math.max(20, Math.ceil(Math.max(...Object.values(attributes)) / 10) * 10),
   )
   const title = titleFor(settings.profile.titleId)
-  const totalXp = [...world.progress.skills.values()].reduce((sum, p) => sum + p.ownXp, 0)
+  const totalXp = [...world.progress.skills.values()].reduce((sum, p) => sum + p.totalXp, 0)
   const showcase = [...world.skills]
     .sort(
       (a, b) =>
