@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { DEFAULT_CATEGORIES } from '../content/categories'
 import { ICONS } from '../content/icons'
+import { ICON_SET, iconFor } from './icons'
 import { DEFAULT_CONFIG, baseXp, type TrackingMode } from '../engine'
 import { BOOKS } from './definitions/bible'
 import { calisthenics } from './definitions/fitness'
@@ -114,6 +115,19 @@ const logged = (values: Values, dayKey = TODAY, xp = 10): LoggedEntry => ({
   xp,
 })
 
+describe('icons', () => {
+  it('offers the whole set, and the icons definitions bring, to every skill', () => {
+    // The shared set, back to all of it: the six the first cleanup dropped are here again.
+    for (const key of ['bike', 'flower', 'piano', 'mic', 'brush', 'camera'])
+      expect(Object.keys(ICONS)).toContain(key)
+    // Definitions bring their own; the pickers and every skill (built-in or not) can use them.
+    const brought = DEFINITIONS.filter((d) => d.iconComponent)
+    expect(brought.map((d) => d.icon).sort()).toEqual(['bodyweight', 'car', 'dance', 'lego'])
+    for (const d of brought) expect(iconFor(d.icon)).toBe(d.iconComponent)
+    expect(Object.keys(ICON_SET)).toHaveLength(Object.keys(ICONS).length + brought.length)
+  })
+})
+
 describe('every definition', () => {
   it('has a unique key and well-formed fields', () => {
     const keys = DEFINITIONS.map((d) => d.key)
@@ -130,7 +144,9 @@ describe('every definition', () => {
     for (const def of DEFINITIONS) {
       const fieldKeys = def.fields.map((f) => f.key)
       expect(new Set(fieldKeys).size, def.key).toBe(fieldKeys.length)
-      expect(ICONS[def.icon], `${def.key} icon`).toBeDefined()
+      expect(ICON_SET[def.icon], `${def.key} icon`).toBeDefined()
+      // An icon a definition brings has a key of its own, so it never shadows a shared one.
+      if (def.iconComponent) expect(Object.keys(ICONS), def.key).not.toContain(def.icon)
       expect(categories.has(def.category), `${def.key} category`).toBe(true)
       // A basic log is always possible without opening "More details".
       expect(

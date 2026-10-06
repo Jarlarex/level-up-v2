@@ -10,7 +10,7 @@ import { useAction } from '../../app/useAction'
 import { useUndoToast } from '../../app/useUndoToast'
 import { useWorld } from '../../app/useWorld'
 import { Button, EmptyState, Field, Group, Sheet, SkillIcon, TextInput } from '../../components/ui'
-import { ICONS } from '../../content/icons'
+import { ICON_SET } from '../../skills/icons'
 import { REWARD_IDEAS } from '../../content/rewards'
 import {
   buyReward,
@@ -236,7 +236,7 @@ function RewardForm({
       <fieldset>
         <legend className="mb-2 text-sm font-medium">Icon</legend>
         <div className="grid grid-cols-9 gap-1">
-          {Object.entries(ICONS).map(([key, Icon]) => (
+          {Object.entries(ICON_SET).map(([key, Icon]) => (
             <button
               key={key}
               type="button"

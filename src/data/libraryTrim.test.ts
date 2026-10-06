@@ -181,14 +181,14 @@ describe('trimming the skill library', () => {
     // Old definition keys are the current ones now.
     expect(skills.get('pals')!.definitionKey).toBe('time-with-friends')
 
-    // Push-ups is Calisthenics now, with its entry; retired icons are swapped.
+    // Push-ups is Calisthenics now, with its entry. Icons are never swapped: every one is offered.
     expect(skills.get('push')).toMatchObject({
       name: 'Calisthenics',
       definitionKey: 'calisthenics',
-      icon: 'footprints',
+      icon: 'bike',
     })
     expect((await d.entries.get('p1'))!.skillId).toBe('push')
-    expect((await d.habits.get('h'))!.icon).toBe('footprints')
+    expect((await d.habits.get('h'))!.icon).toBe('bike')
 
     // Calisthenics entries from the reps days carry the XP they earned; the movement is the focus.
     expect(await d.entries.get('p1')).toMatchObject({

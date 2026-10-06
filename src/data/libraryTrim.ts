@@ -51,16 +51,6 @@ export const RETIRED_SKILLS: Record<string, { name: string; mergeInto?: string }
   meditation: { name: 'Meditation' },
 }
 
-/** Icons that only those skills used, and the nearest one that's still offered. */
-export const RETIRED_ICONS: Record<string, string> = {
-  bike: 'footprints',
-  flower: 'leaf',
-  piano: 'music',
-  camera: 'sparkles',
-  brush: 'palette',
-  mic: 'music',
-}
-
 /**
  * Definition keys renamed to match their skill's name, before the app was released. Old
  * databases and backups still carry the old keys, so they're mapped here for good.
@@ -343,7 +333,7 @@ async function mergeTarget(t: TrimTables, key: string, now: number): Promise<Ski
  *   insights are worked out from what's left; achievements are checked again once the database
  *   is open (see recheckAchievements).
  * - Push-ups becomes Calisthenics, if it still has its original name.
- * - Records using a retired icon get the nearest icon still offered.
+ * Icons are never changed: every icon stays in the set, so each record keeps the one it has.
  * Running it twice changes nothing.
  */
 export async function trimLibrary(
@@ -464,19 +454,6 @@ export async function trimLibrary(
       report.renamed.push({ from: rename.from, to: rename.to })
     }
   }
-
-  const reicon = async <T extends { icon: string; deletedAt: number | null; updatedAt: number }>(
-    table: Table<T, string>,
-  ) => {
-    for (const row of live(await table.toArray())) {
-      const next = RETIRED_ICONS[row.icon]
-      if (next) await table.put({ ...row, icon: next, updatedAt: now })
-    }
-  }
-  await reicon(t.skills)
-  await reicon(t.habits)
-  await reicon(t.categories)
-  await reicon(t.rewards)
 
   // A whole database is brought up to date at once, so an older notice is out of date with it.
   if (!only) await t.meta.delete('libraryTrim')

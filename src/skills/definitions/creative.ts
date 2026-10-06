@@ -1,3 +1,4 @@
+import { DiscoBallIcon, LegoIcon } from '@phosphor-icons/react'
 import {
   common,
   distinctText,
@@ -133,6 +134,7 @@ export const dancing: SkillDefinition = {
   key: 'dancing',
   name: 'Dancing',
   icon: 'dance',
+  iconComponent: DiscoBallIcon,
   category: 'creative',
   description: 'Time by style and setting: classes, practice, social dancing and performances.',
   weights: { creativity: 0.7, endurance: 0.6, charisma: 0.3 },
@@ -211,6 +213,7 @@ export const legoBuilding: SkillDefinition = {
   key: 'lego-building',
   name: 'LEGO Building',
   icon: 'lego',
+  iconComponent: LegoIcon,
   category: 'creative',
   description: 'Build time by set or your own design, with themes, pieces and finished builds.',
   weights: { creativity: 0.8, intellect: 0.3, discipline: 0.3 },

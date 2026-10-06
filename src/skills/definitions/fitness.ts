@@ -1,3 +1,4 @@
+import { PersonArmsSpreadIcon } from '@phosphor-icons/react'
 import {
   common,
   effortOf,
@@ -197,6 +198,7 @@ export const calisthenics: SkillDefinition = {
   key: 'calisthenics',
   name: 'Calisthenics',
   icon: 'bodyweight',
+  iconComponent: PersonArmsSpreadIcon,
   category: 'fitness',
   description:
     'A session summary: how long, what it focused on and how hard. Your training app keeps the reps and sets.',

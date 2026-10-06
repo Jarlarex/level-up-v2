@@ -1,3 +1,4 @@
+import { CarProfileIcon } from '@phosphor-icons/react'
 import {
   avgRating,
   bool,
@@ -369,6 +370,7 @@ export const carMechanics: SkillDefinition = {
   key: 'car-mechanics',
   name: 'Car Mechanics',
   icon: 'car',
+  iconComponent: CarProfileIcon,
   category: 'life',
   description:
     'Working on your own cars: which car, what job and how long, with the odometer and parts. Money never earns XP.',

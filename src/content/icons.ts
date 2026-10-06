@@ -1,24 +1,23 @@
 import {
   AppleLogoIcon,
   BarbellIcon,
+  BicycleIcon,
   BookBookmarkIcon,
   BookOpenIcon,
   BrainIcon,
   BriefcaseIcon,
+  CameraIcon,
   ChurchIcon,
   CodeIcon,
   CoinsIcon,
   CookingPotIcon,
   CrownIcon,
   FlameIcon,
+  FlowerLotusIcon,
   GameControllerIcon,
   GiftIcon,
   GraduationCapIcon,
   GuitarIcon,
-  CarProfileIcon,
-  DiscoBallIcon,
-  LegoIcon,
-  PersonArmsSpreadIcon,
   HandsPrayingIcon,
   HammerIcon,
   HeartIcon,
@@ -26,11 +25,14 @@ import {
   LeafIcon,
   LightningIcon,
   MedalIcon,
+  MicrophoneIcon,
   MoonIcon,
   MountainsIcon,
   MusicNotesIcon,
+  PaintBrushIcon,
   PaletteIcon,
   PenNibIcon,
+  PianoKeysIcon,
   PiggyBankIcon,
   SneakerMoveIcon,
   SparkleIcon,
@@ -47,17 +49,20 @@ import {
 } from '@phosphor-icons/react'
 
 /**
- * Icons are stored by key, never by component name, so stored data doesn't depend on the icon
- * library. Add keys freely; never rename one.
+ * The shared icon set. Icons are stored by key, never by component name, so stored data doesn't
+ * depend on the icon library. Add keys freely; never rename or remove one. A skill definition can
+ * also bring its own (see src/skills/icons.ts for the full set every picker shows).
  */
 export const ICONS = {
   sparkles: SparkleIcon,
   star: StarIcon,
   dumbbell: BarbellIcon,
   footprints: SneakerMoveIcon,
+  bike: BicycleIcon,
   waves: WavesIcon,
   mountain: MountainsIcon,
   wind: WindIcon,
+  flower: FlowerLotusIcon,
   swords: SwordIcon,
   heart: HeartIcon,
   apple: AppleLogoIcon,
@@ -71,7 +76,11 @@ export const ICONS = {
   pen: PenNibIcon,
   music: MusicNotesIcon,
   guitar: GuitarIcon,
+  piano: PianoKeysIcon,
+  mic: MicrophoneIcon,
   palette: PaletteIcon,
+  brush: PaintBrushIcon,
+  camera: CameraIcon,
   chef: CookingPotIcon,
   hammer: HammerIcon,
   home: HouseIcon,
@@ -91,16 +100,8 @@ export const ICONS = {
   praying: HandsPrayingIcon,
   bible: BookBookmarkIcon,
   church: ChurchIcon,
-  bodyweight: PersonArmsSpreadIcon,
-  dance: DiscoBallIcon,
-  lego: LegoIcon,
-  car: CarProfileIcon,
 } satisfies Record<string, Icon>
 
 export type IconKey = keyof typeof ICONS
-
-export function iconFor(key: string): Icon {
-  return ICONS[key as IconKey] ?? SparkleIcon
-}
 
 export { LEGACY_SKILL_COLORS, SKILL_COLORS } from './colors'

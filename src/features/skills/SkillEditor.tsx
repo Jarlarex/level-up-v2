@@ -10,7 +10,8 @@ import {
   TextInput,
   inputClass,
 } from '../../components/ui'
-import { ICONS, SKILL_COLORS } from '../../content/icons'
+import { SKILL_COLORS } from '../../content/icons'
+import { ICON_SET } from '../../skills/icons'
 import { DEFAULT_CATEGORIES } from '../../content/categories'
 import { draftFromDefinition } from '../../data/onboarding'
 import { DEFINITIONS, DEFINITION_BY_KEY } from '../../skills/registry'
@@ -233,7 +234,7 @@ function SkillForm({
       <fieldset>
         <legend className="mb-2 text-sm font-medium">Icon</legend>
         <div className="grid grid-cols-9 gap-1">
-          {Object.entries(ICONS).map(([key, Icon]) => (
+          {Object.entries(ICON_SET).map(([key, Icon]) => (
             <button
               key={key}
               type="button"

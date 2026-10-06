@@ -12,8 +12,8 @@ own screen:
 - history and journal lines;
 - the template picker and onboarding list.
 
-To add a skill, write a definition and list it. That's the whole job. The one exception is an
-icon: if none of the keys in `src/content/icons.ts` fits, add a Phosphor icon there first.
+To add a skill, write a definition and list it. That's the whole job, with no exceptions: not
+even an icon needs another file (see Icons below).
 
 ## 1. Write the definition
 
@@ -30,7 +30,7 @@ const stretchFocus = f.select(
 export const stretching: SkillDefinition = {
   key: 'stretching', // the name in kebab case; stored on skills, so permanent
   name: 'Stretching',
-  icon: 'wind', // a key from src/content/icons.ts
+  icon: 'wind', // a key from src/content/icons.ts, or bring your own (see Icons)
   category: 'fitness', // a key from src/content/categories.ts
   description: 'Time by focus area and type of stretching.',
   difficulty: 'easy',
@@ -53,6 +53,27 @@ export const stretching: SkillDefinition = {
 }
 ```
 
+### Icons
+
+`icon` is a key from the shared set in `src/content/icons.ts`. If none fits, bring any Phosphor
+icon in the definition itself, under a key of its own:
+
+```ts
+import { CarProfileIcon } from '@phosphor-icons/react'
+
+export const carMechanics: SkillDefinition = {
+  key: 'car-mechanics',
+  name: 'Car Mechanics',
+  icon: 'car',
+  iconComponent: CarProfileIcon,
+  // …
+}
+```
+
+Either way the icon joins the full set (`src/skills/icons.ts`) that every picker offers, so any
+skill, built-in or your own, and any habit or reward can use it. Icons are never removed from the
+set, so nothing stored ever loses its icon.
+
 ## 2. List it
 
 Add it to `ALL_DEFINITIONS` in `src/skills/definitions/index.ts`, in its category's block. That
@@ -68,7 +89,7 @@ npm run test
 without writing anything. It checks that:
 
 - keys and option values are unique;
-- the icon and category exist;
+- the icon and category exist, and an icon a definition brings has a key of its own;
 - every required field is basic, so a one-tap log is always possible;
 - sample values validate and earn positive XP;
 - empty values never earn negative XP or NaN;
@@ -231,7 +252,7 @@ to the new in `RENAMED_KEYS` in `src/data/libraryTrim.ts`, so existing data and 
 - [ ] Required fields are basic, and a basic log takes under 5 seconds
 - [ ] Scoreboard or tracker decided; no fields that copy another app's detail
 - [ ] XP is in line with time spent; effort is estimated when there's no duration
-- [ ] Icon is from `src/content/icons.ts` (add one there only if nothing fits); no colours or
-      emoji in the definition
+- [ ] Icon is a key from the shared set, or the definition brings its own with `iconComponent`;
+      no colours or emoji in the definition
 - [ ] `npm run check` passes
 - [ ] A row added to `docs/SKILL_AUDIT.md`

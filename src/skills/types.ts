@@ -1,4 +1,4 @@
-import type { IconKey } from '../content/icons'
+import type { Icon } from '@phosphor-icons/react'
 import type { CategoryKey } from '../content/categories'
 import type { AttributeWeights, DayKey, Difficulty, TrackingMode } from '../engine'
 
@@ -171,7 +171,13 @@ export interface MilestoneDef {
 export interface SkillDefinition {
   key: string
   name: string
-  icon: IconKey
+  /**
+   * The icon's key: one from the shared set in src/content/icons.ts, or a new one when the
+   * definition brings its own with `iconComponent`.
+   */
+  icon: string
+  /** Any Phosphor icon, for a key that isn't in the shared set. It joins every icon picker. */
+  iconComponent?: Icon
   category: CategoryKey
   /** One line on what this log captures. */
   description: string

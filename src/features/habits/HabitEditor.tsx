@@ -3,7 +3,8 @@ import { useUi } from '../../app/store'
 import { useAction } from '../../app/useAction'
 import { useUndoToast } from '../../app/useUndoToast'
 import { Button, Field, Segmented, Sheet, TextInput, inputClass } from '../../components/ui'
-import { ICONS, SKILL_COLORS } from '../../content/icons'
+import { SKILL_COLORS } from '../../content/icons'
+import { ICON_SET } from '../../skills/icons'
 import {
   createHabit,
   deleteHabit,
@@ -262,7 +263,7 @@ function HabitForm({
       <fieldset>
         <legend className="mb-2 text-sm font-medium">Icon and colour</legend>
         <div className="mb-3 grid grid-cols-9 gap-1">
-          {Object.entries(ICONS).map(([key, Icon]) => (
+          {Object.entries(ICON_SET).map(([key, Icon]) => (
             <button
               key={key}
               type="button"

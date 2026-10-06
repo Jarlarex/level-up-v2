@@ -10,7 +10,7 @@ import {
   type ReactNode,
 } from 'react'
 import { avatarFor } from '../content/avatars'
-import { iconFor } from '../content/icons'
+import { iconFor } from '../skills/icons'
 
 type Variant = 'primary' | 'secondary' | 'ghost' | 'danger'
 
