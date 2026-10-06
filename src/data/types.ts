@@ -214,8 +214,13 @@ export type MetaRecord =
   | { key: 'daily'; value: DailyState }
   | { key: 'backup'; value: BackupState }
   | { key: 'libraryTrim'; value: { report: TrimReport; dismissed: boolean } }
+  /** Set when history was deleted for good, until achievements have been checked again. */
+  | { key: 'recheckAchievements'; value: true }
 
-/** Unlocks are sticky: once earned, deleting history never revokes them. */
+/**
+ * Unlocks are sticky: once earned, deleting an entry never revokes them. The one exception is
+ * history deleted for good by the library trim (see recheckAchievements).
+ */
 export interface AchievementUnlock extends BaseRecord {
   achievementId: string
 }

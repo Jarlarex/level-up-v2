@@ -199,9 +199,10 @@ that never counted towards XP; if it did, keep reading it in `xp()` so old entri
 
 Take its definition out of `ALL_DEFINITIONS` and add its key to `RETIRED_SKILLS` in
 `src/data/libraryTrim.ts`, with `mergeInto` if its history belongs in another skill. Then add a
-database version in `src/data/db.ts` that runs `trimLibrary`. Existing skills with entries are
-moved or archived (never deleted), empty ones are removed, backups imported later get the same
-treatment, and Today shows a one-time note of what happened. Keep the key in `RETIRED_SKILLS`
+database version in `src/data/db.ts` that runs `trimLibrary`. A merged skill's entries move into
+its replacement; any other is deleted for good with everything logged to it, and achievements
+that rested on it are checked again. Backups imported later get the same treatment, and Today
+shows a one-time note of what happened, with the entries and XP that went. Keep the key in `RETIRED_SKILLS`
 for good.
 
 ## Legacy mode and old data

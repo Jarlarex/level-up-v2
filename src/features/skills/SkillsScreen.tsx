@@ -16,10 +16,6 @@ export function SkillsScreen() {
   if (!world) return null
 
   const sorted = sortSkills(world, sort)
-  const active = world.skills.filter((s) => !s.archived)
-  const archived = world.skills
-    .filter((s) => s.archived)
-    .sort((a, b) => a.name.localeCompare(b.name))
   const groups = [
     ...world.categories.map((c) => ({
       id: c.id,
@@ -38,9 +34,9 @@ export function SkillsScreen() {
       <header className="flex items-end justify-between gap-3">
         <div>
           <h1 className="font-display text-3xl font-bold">Skills</h1>
-          {active.length > 0 && (
+          {sorted.length > 0 && (
             <p className="text-muted mt-0.5 text-sm">
-              {active.length} tracked · levels add up to{' '}
+              {sorted.length} tracked · levels add up to{' '}
               <span className="font-num text-ink">
                 {[...world.progress.skills.values()].reduce((sum, p) => sum + p.level.level, 0)}
               </span>
@@ -87,23 +83,6 @@ export function SkillsScreen() {
               </Group>
             </section>
           ))}
-          {archived.length > 0 && (
-            <details className="group">
-              <summary className="text-muted cursor-pointer px-1 text-sm font-semibold">
-                Archived ({archived.length})
-              </summary>
-              <p className="text-faint mt-1 mb-2 px-1 text-xs">
-                Out of the log and suggestions, with their history kept. Open one to unarchive it.
-              </p>
-              <Group>
-                {archived.map((s) => (
-                  <li key={s.id}>
-                    <SkillRow world={world} skill={s} />
-                  </li>
-                ))}
-              </Group>
-            </details>
-          )}
         </>
       )}
 

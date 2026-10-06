@@ -2,7 +2,7 @@ import Dexie, { type Table } from 'dexie'
 import { LEGACY_SKILL_COLORS } from '../content/colors'
 import { legacyDefinitionKey } from '../skills/legacy'
 import { DEFINITION_BY_KEY } from '../skills/registry'
-import { RETIRED_SKILLS, currentKey, trimLibrary } from './libraryTrim'
+import { RETIRED_SKILLS, currentKey, trimLibrary, trimTables } from './libraryTrim'
 import type {
   AchievementUnlock,
   Category,
@@ -116,17 +116,7 @@ export class LevelUpDb extends Dexie {
       .stores({})
       .upgrade(async (tx) => {
         // The library as it is now: current definition keys, retired skills tidied away.
-        await trimLibrary({
-          skills: tx.table('skills'),
-          entries: tx.table('entries'),
-          habits: tx.table('habits'),
-          quests: tx.table('quests'),
-          prestiges: tx.table('prestiges'),
-          categories: tx.table('categories'),
-          rewards: tx.table('rewards'),
-          meta: tx.table('meta'),
-          settings: tx.table('settings'),
-        })
+        await trimLibrary(trimTables((name) => tx.table(name)))
         // Sub-skills stopped passing XP to their parent, so its tuning setting went too.
         await tx
           .table<SettingsRecord, string>('settings')
@@ -150,7 +140,7 @@ export function linkDefinition(s: Pick<Skill, 'name' | 'mode' | 'unit'>): string
   const legacy = legacyDefinitionKey(s.name, s.mode)
   const key = legacy && currentKey(legacy)
   const def = key ? DEFINITION_BY_KEY.get(key) : undefined
-  // A retired skill keeps its key, so the library trim can find it and tidy it up.
+  // A retired skill keeps its key, so the library trim can find it and delete it.
   if (!def) return key && RETIRED_SKILLS[key] ? key : null
   // An amount must be in the definition's unit. A definition that no longer counts an amount
   // (Push-ups, now Calisthenics) still takes the skill; the library trim converts its entries.

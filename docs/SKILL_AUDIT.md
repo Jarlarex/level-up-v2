@@ -74,9 +74,10 @@ Speaking, Networking, Volunteering, Deep Work and Meditation.
 
 - Strength Training's entries move into Gym, and Woodworking's into DIY & Repairs (either is
   created if missing). Moved time-based entries keep their XP.
-- Any other retired skill with history is archived with it, and can be unarchived from Skills.
-- Retired skills with nothing logged are removed.
-- The same applies to backups imported later. Today shows a one-time note of what happened.
+- Every other retired skill is deleted for good, with its entries (the first cleanup archived
+  them; that archive is gone now). Achievements that rested on them are checked again.
+- The same applies to backups imported later. Today shows a one-time note of what happened, with
+  the entries and XP that went.
 - Study time is logged under the skill being studied, and counts like any other session of it.
 
 ## Fitness

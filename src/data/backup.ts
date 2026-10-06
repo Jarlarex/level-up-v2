@@ -1,7 +1,8 @@
 import { z } from 'zod'
 import { db, dropRetiredSettings, linkDefinition, type LevelUpDb } from './db'
-import { trimLibrary } from './libraryTrim'
+import { trimLibrary, trimTables } from './libraryTrim'
 import { DEFAULT_SETTINGS } from './repositories'
+import { recheckAchievements } from './services'
 import type { Habit, Photo, Settings, Skill } from './types'
 
 /** Bump when the file layout changes; older files are migrated on import. */
@@ -350,22 +351,13 @@ export async function importBackup(
       // for the skills it brought in.
       const imported = new Set(((file.tables.skills ?? []) as Row[]).map((r) => r.id))
       await trimLibrary(
-        {
-          skills: d.skills,
-          entries: d.entries,
-          habits: d.habits,
-          quests: d.quests,
-          prestiges: d.prestiges,
-          categories: d.categories,
-          rewards: d.rewards,
-          meta: d.meta,
-          settings: d.settings,
-        },
+        trimTables((name) => d.table(name)),
         Date.now(),
         imported,
       )
     },
   )
+  await recheckAchievements()
   return { written }
 }
 

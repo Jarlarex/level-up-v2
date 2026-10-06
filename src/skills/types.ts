@@ -179,7 +179,7 @@ export interface SkillDefinition {
   weights: AttributeWeights
   /**
    * The closest old tracking mode. Stored on the skill record so older app versions and
-   * backups still understand it, and used as the fallback when a definition is missing.
+   * backups still understand it.
    */
   legacyMode: TrackingMode
   unit?: string

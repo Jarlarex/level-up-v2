@@ -29,6 +29,11 @@ export interface SkillLike {
   config?: SkillConfig
 }
 
+/**
+ * The skill's definition. A skill built from scratch has no key and gets the generic one for its
+ * tracking mode; so would a key this version doesn't know (a backup from a newer one). Retired
+ * skills never get here: the library trim deletes them as soon as it sees them.
+ */
 export function definitionFor(skill: SkillLike): SkillDefinition {
   return (
     (skill.definitionKey && DEFINITION_BY_KEY.get(skill.definitionKey)) ||

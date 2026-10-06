@@ -92,7 +92,10 @@ export async function setBackupState(patch: Partial<BackupState>): Promise<Backu
 /** What the library trim did on this device, until the notice on Today is dismissed. */
 export async function getTrimNotice(): Promise<TrimReport | null> {
   const row = await db().meta.get('libraryTrim')
-  return row?.key === 'libraryTrim' && !row.value.dismissed ? row.value.report : null
+  // A notice from before retired skills were deleted (it said "archived") is out of date.
+  return row?.key === 'libraryTrim' && !row.value.dismissed && row.value.report.deleted
+    ? row.value.report
+    : null
 }
 
 export async function dismissTrimNotice(): Promise<void> {

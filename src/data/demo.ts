@@ -16,6 +16,7 @@ import { DEFINITION_BY_KEY } from '../skills/registry'
 import type { ExerciseLog } from '../skills/types'
 import { categoryId, draftFromDefinition, ensureCategories } from './onboarding'
 import { DEFAULT_SETTINGS } from './repositories'
+import { recheckAchievements } from './services'
 import { newId } from './repository'
 import type { Entry, Habit, HabitCheck, Purchase, Quest, QuestCompletion, Skill } from './types'
 
@@ -41,6 +42,7 @@ function writeActive(name: string) {
 /** Opens whichever database was active last time (demo or real). Call once at start-up. */
 export async function bootDatabase(): Promise<void> {
   await switchDatabase(readActive())
+  await recheckAchievements()
 }
 
 export function isDemo(): boolean {

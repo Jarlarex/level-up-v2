@@ -88,6 +88,35 @@ export async function syncAchievements(now = Date.now()): Promise<AchievementDef
 }
 
 /**
+ * Takes back achievements whose rule is no longer met, once, after history was deleted for good
+ * (the library trim asks for it). Unlocks are otherwise sticky; this only runs so that nothing
+ * rests on deleted data. An equipped title that goes is unequipped. Returns what was taken back.
+ */
+export async function recheckAchievements(now = Date.now()): Promise<AchievementDef[]> {
+  if (!(await db().meta.get('recheckAchievements'))) return []
+  const w = await loadWorld(await currentDay(now))
+  const unmet = ACHIEVEMENTS.filter(
+    (a) => w.unlocked.has(a.id) && w.achievementStats[a.metric] < a.target,
+  )
+  const ids = new Set(unmet.map((a) => a.id))
+  const d = db()
+  await d.transaction('rw', d.achievementUnlocks, d.settings, d.meta, async () => {
+    const gone = (await d.achievementUnlocks.toArray()).filter((u) => ids.has(u.achievementId))
+    await d.achievementUnlocks.bulkDelete(gone.map((u) => u.id))
+    const settings = await d.settings.get('settings')
+    if (settings && ids.has(settings.value.profile.titleId ?? '')) {
+      await d.settings.put({
+        ...settings,
+        value: { ...settings.value, profile: { ...settings.value.profile, titleId: null } },
+        updatedAt: now,
+      })
+    }
+    await d.meta.delete('recheckAchievements')
+  })
+  return unmet
+}
+
+/**
  * Every change goes through here: run it, store any quest completions it earned, then compare
  * the world before and after so the UI can celebrate (or warn about) what changed.
  */
@@ -366,9 +395,4 @@ export async function prestigeSkill(skillId: string, now = Date.now()): Promise<
       await prestiges.create({ skillId }, now)
     })
   ).diff
-}
-
-/** Archived skills leave the log, picker and suggestions; their history and XP stay. */
-export async function setArchived(id: string, archived: boolean, now = Date.now()) {
-  return skills.update(id, { archived }, now)
 }
