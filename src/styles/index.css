@@ -90,6 +90,12 @@ body {
   min-height: 100dvh;
 }
 
+/* Browsers stop fieldsets shrinking below their widest content, so a scrolling row of chips
+   inside one would push the whole sheet sideways instead of scrolling itself. */
+fieldset {
+  min-width: 0;
+}
+
 /* A fixed grain tile so the page doesn't read as flat vector UI. */
 body::before {
   content: '';

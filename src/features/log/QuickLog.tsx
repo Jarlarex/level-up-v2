@@ -236,7 +236,7 @@ function QuickLogForm({
       }}
     >
       {!editing && (
-        <fieldset className="flex flex-col gap-2">
+        <fieldset className="flex min-w-0 flex-col gap-2">
           <div className="flex items-center justify-between">
             <legend className="text-sm font-medium">Skill</legend>
             {lastEntry && (
@@ -252,7 +252,7 @@ function QuickLogForm({
           <div
             role="radiogroup"
             aria-label="Skill"
-            className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1"
+            className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1.5 [scrollbar-width:thin]"
           >
             {skills.map((s) => (
               <button
