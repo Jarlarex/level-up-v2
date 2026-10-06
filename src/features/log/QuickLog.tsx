@@ -1,6 +1,12 @@
-import { CameraIcon, RepeatIcon, SparkleIcon } from '@phosphor-icons/react'
+import {
+  CameraIcon,
+  MagnifyingGlassIcon,
+  PushPinIcon,
+  RepeatIcon,
+  SparkleIcon,
+} from '@phosphor-icons/react'
 import { useEffect, useMemo, useState } from 'react'
-import { Button, Segmented, Sheet, SkillIcon, inputClass } from '../../components/ui'
+import { Button, Segmented, Sheet, SkillIcon, TextInput, inputClass } from '../../components/ui'
 import { BONUS_LABELS, previewEntry } from '../../data/preview'
 import {
   EntryValidationError,
@@ -12,7 +18,7 @@ import {
 import type { Entry, Mood, Skill } from '../../data/types'
 import type { World } from '../../data/world'
 import { addDays, type Difficulty } from '../../engine'
-import { historyFor, viewFor } from '../../data/skillView'
+import { SKILL_SEARCH_FROM, historyFor, pickerOrder, viewFor } from '../../data/skillView'
 import { entryValues, prefillValues, validateValues } from '../../skills/registry'
 import type { FieldValue, Values } from '../../skills/types'
 import { FieldInput } from './fields'
@@ -65,14 +71,6 @@ export function QuickLogHost() {
 }
 
 /** Skills ordered by when they were last logged, most recent first, then the rest by name. */
-function recentSkills(world: World): Skill[] {
-  const last = new Map<string, number>()
-  for (const e of world.entries)
-    last.set(e.skillId, Math.max(last.get(e.skillId) ?? 0, e.createdAt))
-  return world.skills
-    .filter((s) => !s.archived)
-    .sort((a, b) => (last.get(b.id) ?? 0) - (last.get(a.id) ?? 0) || a.name.localeCompare(b.name))
-}
 
 const hasValue = (v: FieldValue) =>
   v !== undefined && v !== '' && v !== false && !(Array.isArray(v) && v.length === 0)
@@ -99,7 +97,10 @@ function QuickLogForm({
   const toast = useUi((s) => s.toast)
   const undoToast = useUndoToast()
 
-  const skills = useMemo(() => recentSkills(world), [world])
+  const skills = useMemo(() => pickerOrder(world), [world])
+  const [query, setQuery] = useState('')
+  const q = query.trim().toLowerCase()
+  const shown = q ? skills.filter((s) => s.name.toLowerCase().includes(q)) : skills
   const lastEntry = useMemo(
     () => [...world.entries].sort((a, b) => b.createdAt - a.createdAt)[0],
     [world.entries],
@@ -249,12 +250,37 @@ function QuickLogForm({
               </button>
             )}
           </div>
+          {skills.length >= SKILL_SEARCH_FROM && (
+            <div className="relative">
+              <MagnifyingGlassIcon
+                aria-hidden
+                className="text-faint absolute top-1/2 left-3 size-4 -translate-y-1/2"
+              />
+              <TextInput
+                aria-label="Find a skill"
+                placeholder="Find a skill"
+                className="h-10 pl-9"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                onKeyDown={(e) => {
+                  // Enter picks the first match rather than submitting the log.
+                  if (e.key === 'Enter') {
+                    e.preventDefault()
+                    if (shown[0]) pickSkill(shown[0])
+                  }
+                }}
+              />
+            </div>
+          )}
           <div
             role="radiogroup"
             aria-label="Skill"
             className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1.5 [scrollbar-width:thin]"
           >
-            {skills.map((s) => (
+            {shown.length === 0 && (
+              <p className="text-faint py-2 text-sm">No skills match “{query.trim()}”.</p>
+            )}
+            {shown.map((s) => (
               <button
                 key={s.id}
                 type="button"
@@ -265,6 +291,9 @@ function QuickLogForm({
               >
                 <SkillIcon icon={s.icon} color={s.color} size="sm" />
                 {s.name}
+                {s.pinned && (
+                  <PushPinIcon aria-label="pinned" weight="fill" className="text-faint size-3" />
+                )}
               </button>
             ))}
           </div>

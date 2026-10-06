@@ -7,7 +7,7 @@ import { ACHIEVEMENTS } from '../../content/achievements'
 import { iconFor } from '../../content/icons'
 import { TIER_GOLD, achievementProgress, type AchievementTier } from '../../engine'
 import { formatDay } from '../../lib/format'
-import { localDayKey } from '../../engine'
+import { logicalDayKey } from '../../engine'
 import { LOCALE } from '../../lib/locale'
 
 /** Tier colours: metal names, muted so they sit with the rest of the palette. */
@@ -107,7 +107,11 @@ export function AchievementsScreen() {
                 )}
                 {unlockedAt ? (
                   <p className="text-xp mt-1 text-xs">
-                    Unlocked {formatDay(localDayKey(unlockedAt), world.today).toLowerCase()}
+                    Unlocked{' '}
+                    {formatDay(
+                      logicalDayKey(unlockedAt, world.settings.dayEndsAt),
+                      world.today,
+                    ).toLowerCase()}
                   </p>
                 ) : (
                   !secret && (

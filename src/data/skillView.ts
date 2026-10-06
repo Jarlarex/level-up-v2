@@ -43,3 +43,25 @@ export function entrySummary(world: World, e: Entry): string {
     return ''
   }
 }
+
+/**
+ * Pinned skills first (in their list order), then the rest by when they were last logged, then
+ * by name.
+ */
+export function pickerOrder(world: Pick<World, 'skills' | 'entries'>): Skill[] {
+  const last = new Map<string, number>()
+  for (const e of world.entries)
+    last.set(e.skillId, Math.max(last.get(e.skillId) ?? 0, e.createdAt))
+  return world.skills
+    .filter((s) => !s.archived)
+    .sort(
+      (a, b) =>
+        Number(!!b.pinned) - Number(!!a.pinned) ||
+        (a.pinned && b.pinned ? a.sortOrder - b.sortOrder : 0) ||
+        (last.get(b.id) ?? 0) - (last.get(a.id) ?? 0) ||
+        a.name.localeCompare(b.name),
+    )
+}
+
+/** Past this many skills, the picker gets a search box. */
+export const SKILL_SEARCH_FROM = 9

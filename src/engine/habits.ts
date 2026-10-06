@@ -1,4 +1,4 @@
-import { addDays, startOfWeek, weekday, type DayKey } from './dates'
+import { addDays, clockMinutes, startOfWeek, weekday, type DayKey } from './dates'
 
 export type HabitSchedule =
   | { type: 'daily' }
@@ -184,11 +184,6 @@ export interface HabitPrompt {
   at: number
 }
 
-const minutesOf = (hhmm: string) => {
-  const [h, m] = hhmm.split(':').map(Number)
-  return (h ?? 0) * 60 + (m ?? 0)
-}
-
 /**
  * Which timed habits to ask about now, and for which day:
  * - "before 08:00": from 08:00, about today, if it's due and not ticked (the window has closed).
@@ -202,6 +197,8 @@ export function habitPrompts(
   today: DayKey,
   minutesNow: number,
   morning = 7 * 60,
+  /** When the day ends, in minutes: times before it belong to the night (00:30 is 24:30). */
+  dayEnd = 0,
 ): HabitPrompt[] {
   const out: HabitPrompt[] = []
   const yesterday = addDays(today, -1)
@@ -214,7 +211,10 @@ export function habitPrompts(
       if (minutesNow >= at) out.push({ habitId: h.id, dayKey: day, at })
     }
     if (t.type === 'after' && h.kind === 'avoid') ask(yesterday, morning)
-    else ask(today, minutesOf(t.time))
+    else {
+      const at = clockMinutes(t.time)
+      ask(today, at < dayEnd ? at + 1440 : at)
+    }
   }
   return out
 }

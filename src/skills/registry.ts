@@ -191,3 +191,30 @@ export function prefillValues(
   }
   return def.prefill ? { ...out, ...def.prefill(history, ctx) } : out
 }
+
+// ── Long menus ──────────────────────────────────────────────────────────────────────────────
+
+/** Menus longer than this show their most-used options as chips, with the rest under "More". */
+export const CHIP_LIMIT = 8
+
+/**
+ * The options worth a one-tap chip: the ones this skill's history uses most, most-used first,
+ * topped up from the start of the list so a first log still has something to tap.
+ */
+export function topOptions(
+  options: Option[],
+  history: LoggedEntry[],
+  key: string,
+  n = 5,
+): Option[] {
+  const counts = new Map<string, number>()
+  for (const e of history) {
+    const v = e.values[key]
+    if (typeof v === 'string') counts.set(v, (counts.get(v) ?? 0) + 1)
+  }
+  const used = options
+    .filter((o) => counts.has(o.value))
+    .sort((a, b) => counts.get(b.value)! - counts.get(a.value)!)
+  const rest = options.filter((o) => !counts.has(o.value))
+  return [...used, ...rest].slice(0, n)
+}

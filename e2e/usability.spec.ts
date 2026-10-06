@@ -73,3 +73,42 @@ test('the Log shortcut opens Quick Log over Today', async ({ page }) => {
   await expect(page.getByRole('dialog', { name: 'Log activity' })).toBeVisible()
   await expect(page).toHaveURL(/#\/$/)
 })
+
+test('long menus offer one-tap chips with the rest under More', async ({ page }) => {
+  await onboard(page, ['Prayer'])
+  await page
+    .getByRole('button', { name: /Log activity/ })
+    .first()
+    .click()
+  const dialog = page.getByRole('dialog', { name: 'Log activity' })
+  const types = dialog.getByRole('radiogroup', { name: 'Type' })
+  await expect(types.getByRole('radio')).toHaveCount(5)
+  await types.getByRole('radio', { name: 'Rosary' }).click()
+  await expect(types.getByRole('radio', { name: 'Rosary' })).toHaveAttribute('aria-checked', 'true')
+  await dialog.getByRole('button', { name: 'More…' }).click()
+  await dialog.getByLabel('All type options').selectOption('mass')
+  // The choice from the full menu shows up as a chip, selected.
+  await expect(types.getByRole('radio', { name: 'Mass' })).toHaveAttribute('aria-checked', 'true')
+})
+
+test('pinned skills lead the picker, and a long list gets a search box', async ({ page }) => {
+  await page.goto('./')
+  await page.getByRole('button', { name: 'Just looking? Explore with demo data' }).click()
+  await expect(page.getByRole('heading', { name: 'Robin' })).toBeVisible()
+  await page.goto('./#/skills')
+  await page.getByText('Cooking', { exact: true }).first().click()
+  await page.getByRole('button', { name: 'Pin to the top of the log' }).click()
+  await expect(page.getByRole('button', { name: 'Unpin from the log' })).toBeVisible()
+
+  await page.goto('./#/log')
+  const dialog = page.getByRole('dialog', { name: 'Log activity' })
+  await expect(
+    dialog.getByRole('radiogroup', { name: 'Skill' }).getByRole('radio').first(),
+  ).toContainText('Cooking')
+  await dialog.getByLabel('Find a skill').fill('scrip')
+  await dialog.getByLabel('Find a skill').press('Enter')
+  await expect(dialog.getByRole('radio', { name: 'Scripture' })).toHaveAttribute(
+    'aria-checked',
+    'true',
+  )
+})

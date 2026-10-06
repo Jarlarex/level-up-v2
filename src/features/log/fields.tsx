@@ -1,6 +1,6 @@
-import { useId, type ReactNode } from 'react'
+import { useId, useState, type ReactNode } from 'react'
 import { Field, TextInput, inputClass } from '../../components/ui'
-import { optionsFor } from '../../skills/registry'
+import { CHIP_LIMIT, optionsFor, topOptions } from '../../skills/registry'
 import { ExercisesField } from './ExercisesField'
 import { NumberInput } from './NumberInput'
 import { fmt, str } from '../../skills/helpers'
@@ -148,64 +148,97 @@ export function Chip({
   )
 }
 
-/** Short lists are chips (one tap); long ones, or grouped ones like books, a menu. */
-function SelectField({ field, value, onChange, ctx }: FieldProps) {
+/**
+ * Short lists are all chips (one tap). Long or grouped ones (prayer types, books of the Bible)
+ * show the options this skill uses most as chips, with "More…" opening the full menu.
+ */
+function SelectField({ field, value, onChange, ctx, history }: FieldProps) {
+  const [more, setMore] = useState(false)
   const options = optionsFor(field, ctx)
   const current = typeof value === 'string' ? value : ''
-  const grouped = options.some((o) => o.group)
-  if (options.length <= 8 && !grouped) {
-    return (
-      <fieldset className="flex flex-col gap-1.5">
-        <legend className="text-muted mb-1.5 text-sm font-medium">{field.label}</legend>
-        <div role="radiogroup" aria-label={field.label} className="flex flex-wrap gap-1.5">
-          {options.map((o) => (
-            <Chip
-              key={o.value}
-              active={current === o.value}
-              onClick={() => onChange(current === o.value && !field.required ? undefined : o.value)}
-            >
-              {o.label}
-            </Chip>
-          ))}
-        </div>
-      </fieldset>
-    )
-  }
+  const long = options.length > CHIP_LIMIT || options.some((o) => o.group)
+  const pick = (v: string) => onChange(current === v && !field.required ? undefined : v)
+
+  let chips = long ? topOptions(options, history, field.key) : options
+  // Whatever's chosen stays visible, even if it came from the full menu.
+  const chosen = options.find((o) => o.value === current)
+  if (chosen && !chips.some((o) => o.value === current)) chips = [...chips, chosen]
+
+  return (
+    <fieldset className="flex flex-col gap-1.5">
+      <legend className="text-muted mb-1.5 text-sm font-medium">{field.label}</legend>
+      <div role="radiogroup" aria-label={field.label} className="flex flex-wrap gap-1.5">
+        {chips.map((o) => (
+          <Chip key={o.value} active={current === o.value} onClick={() => pick(o.value)}>
+            {o.label}
+          </Chip>
+        ))}
+        {long && (
+          <button
+            type="button"
+            aria-expanded={more}
+            onClick={() => setMore((m) => !m)}
+            className="text-muted hover:text-ink h-8 rounded-full px-3 text-sm font-medium transition-colors"
+          >
+            {more ? 'Less' : 'More…'}
+          </button>
+        )}
+      </div>
+      {long && more && (
+        <FullMenu
+          label={field.label}
+          options={options}
+          value={current}
+          onChange={(v) => {
+            onChange(v || undefined)
+            setMore(false)
+          }}
+        />
+      )}
+    </fieldset>
+  )
+}
+
+function FullMenu({
+  label,
+  options,
+  value,
+  onChange,
+}: {
+  label: string
+  options: Option[]
+  value: string
+  onChange: (v: string) => void
+}) {
   const groups = new Map<string, Option[]>()
   for (const o of options) {
     const g = o.group ?? ''
     groups.set(g, [...(groups.get(g) ?? []), o])
   }
+  const render = (os: Option[]) =>
+    os.map((o) => (
+      <option key={o.value} value={o.value}>
+        {o.label}
+      </option>
+    ))
   return (
-    <Field label={field.label} hint={field.hint}>
-      {(p) => (
-        <select
-          {...p}
-          className={inputClass}
-          value={current}
-          onChange={(e) => onChange(e.target.value || undefined)}
-        >
-          <option value="">Choose…</option>
-          {[...groups].map(([g, os]) =>
-            g ? (
-              <optgroup key={g} label={g}>
-                {os.map((o) => (
-                  <option key={o.value} value={o.value}>
-                    {o.label}
-                  </option>
-                ))}
-              </optgroup>
-            ) : (
-              os.map((o) => (
-                <option key={o.value} value={o.value}>
-                  {o.label}
-                </option>
-              ))
-            ),
-          )}
-        </select>
+    <select
+      aria-label={`All ${label.toLowerCase()} options`}
+      className={inputClass}
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+    >
+      <option value="">Choose…</option>
+      {[...groups].map(([g, os]) =>
+        g ? (
+          <optgroup key={g} label={g}>
+            {render(os)}
+          </optgroup>
+        ) : (
+          render(os)
+        ),
       )}
-    </Field>
+    </select>
   )
 }
 

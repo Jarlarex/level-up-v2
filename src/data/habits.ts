@@ -1,8 +1,9 @@
-import { daysBetween, localDayKey, type DayKey } from '../engine'
+import { daysBetween, type DayKey } from '../engine'
 import { habitChecks, habits } from './repositories'
 import { commit, type ChangeDiff } from './services'
 import type { Habit } from './types'
 import { Snapshot, type Undoable } from './undo'
+import { currentDay } from './today'
 
 export type HabitDraft = Pick<
   Habit,
@@ -46,7 +47,7 @@ export async function createHabit(draft: HabitDraft, now = Date.now()): Promise<
   return habits.create(
     {
       ...clean(draft),
-      startDay: localDayKey(now),
+      startDay: await currentDay(now),
       archived: false,
       sortOrder: count,
     },
@@ -84,7 +85,7 @@ export async function toggleHabit(
   dayKey: DayKey,
   now = Date.now(),
 ): Promise<ChangeDiff & { checked: boolean; xp: number }> {
-  const age = daysBetween(dayKey, localDayKey(now))
+  const age = daysBetween(dayKey, await currentDay(now))
   if (age < 0 || age >= HABIT_EDIT_DAYS) throw new Error('You can only change the last 7 days.')
   let checked = false
   let checkId: string | null = null

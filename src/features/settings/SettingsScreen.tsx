@@ -3,7 +3,15 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { useUi } from '../../app/store'
 import { useWorld } from '../../app/useWorld'
-import { Button, Group, SectionHeading, Segmented, Sheet, TextInput } from '../../components/ui'
+import {
+  Button,
+  Group,
+  SectionHeading,
+  Segmented,
+  Sheet,
+  TextInput,
+  inputClass,
+} from '../../components/ui'
 import {
   BackupError,
   importBackup,
@@ -94,6 +102,32 @@ export function SettingsScreen() {
             ]}
           />
         </Row>
+        <Row
+          label="Day ends at"
+          hint="Logs and habit ticks before this time count for the day before, so a late night lands on the right day."
+        >
+          <select
+            aria-label="Day ends at"
+            className={inputClass}
+            value={s.dayEndsAt}
+            onChange={(e) => set({ dayEndsAt: e.target.value })}
+          >
+            {['00:00', '01:00', '02:00', '03:00', '04:00', '05:00', '06:00'].map((t) => (
+              <option key={t} value={t}>
+                {t === '00:00' ? 'Midnight' : t}
+              </option>
+            ))}
+          </select>
+        </Row>
+      </Section>
+
+      <Section id="today" title="Today">
+        <Toggle
+          label="Suggested dailies"
+          hint="Three suggestions each morning, favouring skills you haven’t practised lately."
+          checked={s.showSuggestions}
+          onChange={(showSuggestions) => set({ showSuggestions })}
+        />
       </Section>
 
       <Reminders settings={s} />

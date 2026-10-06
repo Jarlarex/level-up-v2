@@ -87,19 +87,19 @@ scoreboard skill's first log needs at most one choice and that nothing optional 
 
 Build fields with the `f` helpers in `src/skills/helpers.ts`:
 
-| Helper                              | Renders as                                     | Value              |
-| ----------------------------------- | ---------------------------------------------- | ------------------ |
-| `f.duration()`                      | minutes, with preset chips                     | `minutes` (number) |
-| `f.amount(label, unit)`             | the skill's main amount                        | `amount` (number)  |
-| `f.number(key, label, { unit })`    | a decimal input with optional presets          | number             |
-| `f.select(key, label, opts(...))`   | chips for up to 8 options, a menu for more     | option value       |
-| `f.multi(key, label, opts(...))`    | toggle chips                                   | string[]           |
-| `f.rating(key, label)`              | 1–5 buttons                                    | number             |
-| `f.text(key, label)`                | text, optionally with suggestions from history | string             |
-| `f.toggle(key, label)`              | a switch                                       | boolean            |
-| `f.time(key, label)`                | 24-hour time                                   | "HH:MM"            |
-| `{ type: 'library-group' }`         | a day or group from the skill's library        | group id           |
-| `{ type: 'exercises', groupField }` | the exercise and set editor (see Gym)          | ExerciseLog[]      |
+| Helper                              | Renders as                                      | Value              |
+| ----------------------------------- | ----------------------------------------------- | ------------------ |
+| `f.duration()`                      | minutes, with preset chips                      | `minutes` (number) |
+| `f.amount(label, unit)`             | the skill's main amount                         | `amount` (number)  |
+| `f.number(key, label, { unit })`    | a decimal input with optional presets           | number             |
+| `f.select(key, label, opts(...))`   | chips; longer menus show the 5 most used + More | option value       |
+| `f.multi(key, label, opts(...))`    | toggle chips                                    | string[]           |
+| `f.rating(key, label)`              | 1–5 buttons                                     | number             |
+| `f.text(key, label)`                | text, optionally with suggestions from history  | string             |
+| `f.toggle(key, label)`              | a switch                                        | boolean            |
+| `f.time(key, label)`                | 24-hour time                                    | "HH:MM"            |
+| `{ type: 'library-group' }`         | a day or group from the skill's library         | group id           |
+| `{ type: 'exercises', groupField }` | the exercise and set editor (see Gym)           | ExerciseLog[]      |
 
 Options common to all fields:
 

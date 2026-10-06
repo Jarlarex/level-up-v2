@@ -1,10 +1,10 @@
 import { ACHIEVEMENTS } from '../content/achievements'
-import { localDayKey } from '../engine'
 import { getSettings, purchases, rewards, updateSettings } from './repositories'
 import { commit, type ChangeDiff } from './services'
 import type { Reward } from './types'
 import { Snapshot, type Undoable } from './undo'
 import { loadWorld } from './world'
+import { currentDay } from './today'
 
 export type RewardDraft = Pick<Reward, 'title' | 'icon' | 'price' | 'notes'>
 
@@ -45,6 +45,7 @@ export async function buyReward(
   now = Date.now(),
 ): Promise<ChangeDiff & Undoable> {
   let purchaseId = ''
+  const today = await currentDay(now)
   const { diff } = await commit(now, async (before) => {
     const reward = before.rewards.find((r) => r.id === rewardId)
     if (!reward) throw new Error('Reward not found')
@@ -56,7 +57,7 @@ export async function buyReward(
         rewardId,
         title: reward.title,
         price: reward.price,
-        dayKey: localDayKey(now),
+        dayKey: today,
         refundedAt: null,
       },
       now,
@@ -85,7 +86,7 @@ export async function refundPurchase(id: string, now = Date.now()): Promise<Chan
 export async function equipTitle(achievementId: string | null, now = Date.now()) {
   if (achievementId !== null) {
     const def = ACHIEVEMENTS.find((a) => a.id === achievementId)
-    const world = await loadWorld(localDayKey(now))
+    const world = await loadWorld(await currentDay(now))
     if (!def?.title || !world.unlocked.has(achievementId)) {
       throw new Error('That title hasn’t been earned yet.')
     }

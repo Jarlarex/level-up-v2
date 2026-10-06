@@ -1,6 +1,6 @@
 import {
   describeMinutes,
-  localDayKey,
+  logicalDayKey,
   startOfWeek,
   addDays,
   weeklyReview,
@@ -44,7 +44,7 @@ export function reviewFor(world: World, weekStart: DayKey): WeeklyReview {
     skills: world.skills.map((s) => ({
       id: s.id,
       lastActiveDay: world.progress.skills.get(s.id)?.lastActiveDay ?? null,
-      createdDay: localDayKey(s.createdAt),
+      createdDay: logicalDayKey(s.createdAt, world.settings.dayEndsAt),
     })),
   })
 }

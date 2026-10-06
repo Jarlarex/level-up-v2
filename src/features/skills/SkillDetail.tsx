@@ -3,6 +3,7 @@ import {
   CheckIcon,
   PencilSimpleIcon,
   PlusIcon,
+  PushPinIcon,
   StarIcon,
   TimerIcon,
   TrashIcon,
@@ -26,7 +27,7 @@ import {
   TextInput,
 } from '../../components/ui'
 import { skills as skillRepo } from '../../data/repositories'
-import { deleteSkill, prestigeSkill } from '../../data/services'
+import { deleteSkill, prestigeSkill, updateSkill } from '../../data/services'
 import type { Skill } from '../../data/types'
 import type { World } from '../../data/world'
 import { MAX_LEVEL, RANKS, addDays, dayRange, nextRank, rankForLevel } from '../../engine'
@@ -152,10 +153,15 @@ export function SkillDetail() {
         </Button>
         <Button
           variant="ghost"
-          aria-label={`Delete ${skill.name}`}
           className="ml-auto"
-          onClick={() => void remove()}
+          aria-pressed={!!skill.pinned}
+          aria-label={skill.pinned ? 'Unpin from the log' : 'Pin to the top of the log'}
+          title={skill.pinned ? 'Unpin from the log' : 'Pin to the top of the log'}
+          onClick={() => void updateSkill(skill.id, { pinned: !skill.pinned })}
         >
+          <PushPinIcon aria-hidden weight={skill.pinned ? 'fill' : 'regular'} className="size-4" />
+        </Button>
+        <Button variant="ghost" aria-label={`Delete ${skill.name}`} onClick={() => void remove()}>
           <TrashIcon aria-hidden className="size-4" />
         </Button>
         {p.level.level >= MAX_LEVEL && (

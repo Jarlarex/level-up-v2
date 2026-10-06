@@ -56,6 +56,8 @@ export interface Skill extends BaseRecord {
   definitionKey?: string | null
   /** The skill's own edited option lists and library (for example its gym split). */
   config?: SkillConfig
+  /** Pinned skills lead the Quick Log's skill picker, ahead of the most recent. */
+  pinned?: boolean
 }
 
 export type Mood = 1 | 2 | 3 | 4 | 5
@@ -104,6 +106,13 @@ export interface Settings {
   /** Always metric now. Kept so older backups and records still read cleanly. */
   units: 'metric' | 'imperial'
   weekStartsOn: 0 | 1
+  /**
+   * "HH:MM" when the day turns over, 00:00 to 06:00. Before it, logs and ticks count for the day
+   * before, so a late night lands where it belongs.
+   */
+  dayEndsAt: string
+  /** Show the three suggested dailies on Today. Off by default. */
+  showSuggestions: boolean
   xpOverrides: Partial<XpConfig>
   reminders: Reminders
 }

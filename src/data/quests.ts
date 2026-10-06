@@ -1,8 +1,9 @@
-import { addDays, daysBetween, localDayKey, type DayKey, type QuestCondition } from '../engine'
+import { addDays, daysBetween, type DayKey, type QuestCondition } from '../engine'
 import { getDailyState, questCompletions, quests, setDailyState } from './repositories'
 import { commit, type ChangeDiff } from './services'
 import type { Quest, Skill } from './types'
 import { Snapshot, type Undoable } from './undo'
+import { currentDay } from './today'
 
 export type QuestDraft = Pick<
   Quest,
@@ -35,12 +36,12 @@ function validate(d: QuestDraft) {
 
 export async function createQuest(draft: QuestDraft, now = Date.now()): Promise<Quest> {
   validate(draft)
-  const { result } = await commit(now, () =>
+  const { result } = await commit(now, (before) =>
     quests.create(
       {
         ...draft,
         title: draft.title.trim(),
-        startDay: localDayKey(now),
+        startDay: before.today,
         source: { type: 'user' },
         archived: false,
       },
@@ -121,14 +122,14 @@ export function suggestionCondition(skill: Skill): QuestCondition {
 
 /** Accepting a suggestion creates a one-day daily that completes itself when you log the skill. */
 export async function acceptSuggestion(skill: Skill, daysSince: number | null, now = Date.now()) {
-  return commit(now, () =>
+  return commit(now, (before) =>
     quests.create(
       {
         title: suggestionTitle(skill, daysSince),
         notes: '',
         kind: 'daily',
         repeat: false,
-        startDay: localDayKey(now),
+        startDay: before.today,
         deadline: null,
         condition: suggestionCondition(skill),
         steps: [],
@@ -144,12 +145,14 @@ export async function acceptSuggestion(skill: Skill, daysSince: number | null, n
 }
 
 /** One reroll per day. */
-export async function rerollSuggestions(today: DayKey = localDayKey()) {
+export async function rerollSuggestions(today?: DayKey) {
+  today ??= await currentDay()
   const state = await getDailyState(today)
   if (state.variant === 0) await setDailyState({ ...state, variant: 1 })
 }
 
-export async function dismissSuggestion(skillId: string, today: DayKey = localDayKey()) {
+export async function dismissSuggestion(skillId: string, today?: DayKey) {
+  today ??= await currentDay()
   const state = await getDailyState(today)
   await setDailyState({ ...state, dismissed: [...state.dismissed, skillId] })
 }

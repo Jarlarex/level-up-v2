@@ -9,7 +9,6 @@ import {
   habitCheckXp,
   habitStats,
   levelFromXp,
-  localDayKey,
   questRewards,
   questState,
   replay,
@@ -51,6 +50,7 @@ import type {
   Settings,
   Skill,
 } from './types'
+import { currentDay } from './today'
 
 export interface HabitXp {
   total: number
@@ -197,7 +197,7 @@ function habitBonuses(habits: Habit[], checks: HabitCheck[]): BonusFacts[] {
   return out
 }
 
-export function deriveWorld(input: WorldInput, today: DayKey = localDayKey()): World {
+export function deriveWorld(input: WorldInput, today: DayKey): World {
   const config = resolveConfig(input.settings.xpOverrides)
   const wso = input.settings.weekStartsOn
   const rewards = questRewards(input.allQuests, input.completions)
@@ -303,7 +303,9 @@ export function deriveWorld(input: WorldInput, today: DayKey = localDayKey()): W
   }
 }
 
-export async function loadWorld(today: DayKey = localDayKey()): Promise<World> {
+/** The world as of `today`, or as of the current logical day (see data/today.ts). */
+export async function loadWorld(day?: DayKey): Promise<World> {
+  const today = day ?? (await currentDay())
   const d = db()
   const tables = [
     d.skills,

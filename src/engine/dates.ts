@@ -23,6 +23,30 @@ export function localDayKey(at: Date | number = new Date()): DayKey {
   return `${y}-${m}-${day}`
 }
 
+/** "HH:MM" as minutes after midnight. */
+export function clockMinutes(hhmm: string): number {
+  const [h, m] = hhmm.split(':').map(Number)
+  return (h ?? 0) * 60 + (m ?? 0)
+}
+
+/**
+ * The day an instant belongs to when the day ends at `dayEndsAt` rather than midnight: with
+ * 04:00, a run logged at 00:30 still counts for the day before. Worked out from the local clock,
+ * so it's right across daylight-saving changes.
+ */
+export function logicalDayKey(at: Date | number = new Date(), dayEndsAt = '00:00'): DayKey {
+  const d = typeof at === 'number' ? new Date(at) : at
+  const key = localDayKey(d)
+  return d.getHours() * 60 + d.getMinutes() < clockMinutes(dayEndsAt) ? addDays(key, -1) : key
+}
+
+/** Minutes since the start of the logical day's date: 01:00 with a 04:00 end is 1,500 (25 h). */
+export function minutesIntoDay(at: Date | number = new Date(), dayEndsAt = '00:00'): number {
+  const d = typeof at === 'number' ? new Date(at) : at
+  const m = d.getHours() * 60 + d.getMinutes()
+  return m < clockMinutes(dayEndsAt) ? m + 1440 : m
+}
+
 function toUtcMs(key: DayKey): number {
   return Date.parse(`${key}T00:00:00Z`)
 }

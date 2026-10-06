@@ -1,4 +1,11 @@
-import { addDays, habitPrompts, type DayKey, type HabitPrompt } from '../engine'
+import {
+  addDays,
+  clockMinutes,
+  habitPrompts,
+  minutesIntoDay,
+  type DayKey,
+  type HabitPrompt,
+} from '../engine'
 import type { World } from './world'
 
 /** Today's due check-ins for timed habits, as of `now`. */
@@ -12,7 +19,9 @@ export function currentHabitPrompts(world: World, now: Date): HabitPrompt[] {
     world.habits.filter((h) => !h.archived),
     checked,
     world.today,
-    now.getHours() * 60 + now.getMinutes(),
+    minutesIntoDay(now, world.settings.dayEndsAt),
+    7 * 60,
+    clockMinutes(world.settings.dayEndsAt),
   )
 }
 

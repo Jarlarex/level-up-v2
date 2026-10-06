@@ -41,6 +41,8 @@ export const DEFAULT_SETTINGS: Settings = {
   haptics: true,
   units: 'metric',
   weekStartsOn: 1,
+  dayEndsAt: '04:00',
+  showSuggestions: false,
   xpOverrides: {},
   reminders: { daily: false, time: '20:00', streakAtRisk: true },
 }

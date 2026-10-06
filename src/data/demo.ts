@@ -1,7 +1,14 @@
 import Dexie from 'dexie'
 import { REWARD_IDEAS } from '../content/rewards'
 import { SKILL_COLORS } from '../content/colors'
-import { addDays, localDayKey, seededRandom, startOfWeek, type DayKey } from '../engine'
+import {
+  addDays,
+  logicalDayKey,
+  minutesIntoDay,
+  seededRandom,
+  startOfWeek,
+  type DayKey,
+} from '../engine'
 import { DEMO_DB, MAIN_DB, db, switchDatabase } from './db'
 import { DEFAULT_GYM_LIBRARY } from '../skills/definitions/gym'
 import { BOOK_BY_ID } from '../skills/definitions/bible'
@@ -115,7 +122,8 @@ export async function generateDemo(now = Date.now(), days = 90): Promise<void> {
   const rand = seededRandom(20260305)
   const pick = <T>(xs: readonly T[]) => xs[Math.floor(rand() * xs.length)]!
   const between = ([a, b]: [number, number]) => a + rand() * (b - a)
-  const today = localDayKey(now)
+  const today = logicalDayKey(now, DEFAULT_SETTINGS.dayEndsAt)
+  const hourNow = Math.floor(minutesIntoDay(now, DEFAULT_SETTINGS.dayEndsAt) / 60)
   const start = addDays(today, -days)
   const stamp = (day: DayKey, hour: number) =>
     new Date(
@@ -207,7 +215,7 @@ export async function generateDemo(now = Date.now(), days = 90): Promise<void> {
       if (rand() > plan.odds[weekend ? 1 : 0] * weekMood) continue
       const skill = skills.get(plan.template)!
       const hour = Math.floor(between(plan.hours))
-      if (day === today && hour > new Date(now).getHours()) continue
+      if (day === today && hour > hourNow) continue
       const minutes = Math.round(between(plan.minutes))
       const at = stamp(day, hour)
       const entry: Entry = {

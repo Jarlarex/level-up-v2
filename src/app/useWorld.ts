@@ -1,16 +1,21 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useState } from 'react'
-import { localDayKey } from '../engine'
+import { logicalDayKey } from '../engine'
+import { DEFAULT_SETTINGS, getSettings } from '../data/repositories'
 import { loadWorld, type World } from '../data/world'
 
-/** Today's day key, refreshed when the date rolls over while the app is open. */
+/**
+ * Today's day key as the app counts days (it turns over at the "day ends at" time, not
+ * midnight), refreshed every minute while the app is open.
+ */
 export function useToday(): string {
-  const [today, setToday] = useState(localDayKey)
+  const settings = useLiveQuery(getSettings)
+  const [now, setNow] = useState(Date.now)
   useEffect(() => {
-    const id = setInterval(() => setToday(localDayKey()), 60_000)
+    const id = setInterval(() => setNow(Date.now()), 60_000)
     return () => clearInterval(id)
   }, [])
-  return today
+  return logicalDayKey(now, settings?.dayEndsAt ?? DEFAULT_SETTINGS.dayEndsAt)
 }
 
 /** The derived world, live: re-runs whenever any table it reads changes. Undefined while loading. */

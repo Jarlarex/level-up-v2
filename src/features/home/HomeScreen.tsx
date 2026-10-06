@@ -47,7 +47,7 @@ export function HomeScreen() {
         <>
           <BackupNudge world={world} />
           <ReviewPrompt world={world} />
-          <SuggestedDailies world={world} />
+          {world.settings.showSuggestions && <SuggestedDailies world={world} />}
           <Today world={world} />
           <CloseToLevelling world={world} />
           <RecentlyLevelled world={world} />
@@ -250,7 +250,7 @@ function Today({ world, fresh = false }: { world: World; fresh?: boolean }) {
       </SectionHeading>
       {total === 0 ? (
         <EmptyState>
-          {fresh
+          {fresh || !world.settings.showSuggestions
             ? 'Nothing planned yet. Add a'
             : 'Nothing planned. Take a suggestion above, or add a'}{' '}
           <Link to="/quests" className="text-ink underline underline-offset-4">

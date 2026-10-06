@@ -60,6 +60,7 @@ const SCHEMAS: Record<RecordTable, z.ZodType> = {
     archived: z.boolean(),
     sortOrder: z.number(),
     definitionKey: z.string().nullable().optional(),
+    pinned: z.boolean().optional(),
     config: z
       .looseObject({
         options: z

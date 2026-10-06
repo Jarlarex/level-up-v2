@@ -4,7 +4,6 @@ import {
   newlyUnlocked,
   type AchievementDef,
   dueCompletions,
-  localDayKey,
   validateEntry,
   ENTRY_PROBLEM_TEXT,
   type DayKey,
@@ -26,6 +25,7 @@ import {
 import { newId, type NewRecord } from './repository'
 import type { Entry, Quest, QuestCompletion, Skill } from './types'
 import { loadWorld, type World } from './world'
+import { currentDay } from './today'
 
 const levelKey = (l: LevelUpEvent) => `${l.skillId}|${l.cycle}|${l.level}`
 
@@ -47,7 +47,7 @@ export interface ChangeDiff {
  * change that earned them, so the next epic step only counts entries logged after this one.
  */
 export async function syncQuests(now = Date.now()): Promise<QuestCompletion[]> {
-  const today = localDayKey(now)
+  const today = await currentDay(now)
   const w = await loadWorld(today)
   const due = dueCompletions(
     w.quests.filter((q) => !q.archived),
@@ -77,7 +77,7 @@ export async function syncQuests(now = Date.now()): Promise<QuestCompletion[]> {
  * removes them. Achievement gold isn't counted in goldEarned, so one pass is enough.
  */
 export async function syncAchievements(now = Date.now()): Promise<AchievementDef[]> {
-  const w = await loadWorld(localDayKey(now))
+  const w = await loadWorld(await currentDay(now))
   const fresh = newlyUnlocked(ACHIEVEMENTS, w.achievementStats, new Set(w.unlocked.keys()))
   if (!fresh.length) return []
   return db().transaction('rw', db().achievementUnlocks, async () => {
@@ -96,7 +96,7 @@ export async function commit<T>(
   now: number,
   change: (before: World) => Promise<T>,
 ): Promise<{ result: T; after: World; diff: ChangeDiff }> {
-  const today = localDayKey(now)
+  const today = await currentDay(now)
   const before = await loadWorld(today)
   const result = await change(before)
   const completed = await syncQuests(now)
@@ -214,7 +214,7 @@ const ringOf = (w: World, skillId: string): SkillRing => {
 export async function logEntry(draft: LogDraft, now = Date.now()): Promise<LogResult> {
   const skill = await skills.get(draft.skillId)
   if (!skill) throw new Error('Skill not found')
-  const today = localDayKey(now)
+  const today = await currentDay(now)
   const dayKey = draft.dayKey ?? today
   let ringBefore: SkillRing = { level: 1, progress: 0 }
 
