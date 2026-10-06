@@ -3,6 +3,7 @@ import { DEFAULT_CATEGORIES } from '../content/categories'
 import { ICONS } from '../content/icons'
 import { DEFAULT_CONFIG, baseXp, type TrackingMode } from '../engine'
 import { BOOKS } from './definitions/bible'
+import { pushups } from './definitions/fitness'
 import {
   DEFAULT_PRAYER_MINUTES,
   chapterRange,
@@ -429,5 +430,76 @@ describe('scripture', () => {
     expect(
       BOOKS.filter((b) => b.section !== 'Deuterocanonical').reduce((n, b) => n + b.chapters, 0),
     ).toBe(1189)
+  })
+})
+
+describe('calisthenics', () => {
+  const ctx = ctxOf(pushups)
+
+  it('is Push-ups widened: old push-up logs keep their XP and count as push-ups', () => {
+    expect(pushups).toMatchObject({ key: 'pushups', name: 'Calisthenics' })
+    // A log from the Push-ups days: reps only, no movement.
+    expect(evaluate(pushups, { amount: 40 }, ctx)).toMatchObject({ base: 40, primary: 40 })
+    expect(pushups.summary({ amount: 40 }, ctx)).toBe('Push-ups · 40 reps')
+  })
+
+  it('pays more per rep for harder movements, and counts time for holds work', () => {
+    expect(evaluate(pushups, { movement: 'pull-ups', amount: 20 }, ctx).base).toBe(40)
+    expect(evaluate(pushups, { movement: 'muscle-ups', amount: 5 }, ctx).base).toBe(20)
+    // Reps or time, whichever is more, never both.
+    expect(evaluate(pushups, { movement: 'leg-raises', amount: 10, minutes: 20 }, ctx).base).toBe(
+      40,
+    )
+    expect(validateValues(pushups, { movement: 'push-ups' })).not.toEqual([])
+    expect(validateValues(pushups, { movement: 'push-ups', minutes: 15 })).toEqual([])
+  })
+
+  it('keeps records and milestones per movement', () => {
+    const es = [
+      logged({ amount: 60, bestSet: 25 }, '2026-03-01'),
+      logged({ movement: 'pull-ups', amount: 30, bestSet: 11 }, '2026-03-05'),
+      logged({ movement: 'muscle-ups', amount: 2 }, '2026-03-09'),
+    ]
+    expect(pushups.records!(es, ctx).map((r) => [r.label, r.value])).toEqual([
+      ['Push-ups', '25 in a set'],
+      ['Pull-ups', '11 in a set'],
+      ['Muscle-ups', '2 reps'],
+    ])
+    const done = (id: string) => {
+      const m = pushups.milestones.find((x) => x.id === id)!.progress(es, ctx)
+      return m.current >= m.target
+    }
+    expect([done('pullup'), done('pull10'), done('muscleup'), done('set50')]).toEqual([
+      true,
+      true,
+      true,
+      false,
+    ])
+  })
+})
+
+describe('study time', () => {
+  it('is marked on the skill being studied, not a separate Studying skill', () => {
+    expect(DEFINITIONS.some((d) => d.key === 'studying')).toBe(false)
+    for (const key of ['programming', 'language', 'guitar', 'job-skills']) {
+      const def = DEFINITIONS.find((d) => d.key === key)!
+      expect(
+        def.fields.some((f) => f.key === 'study'),
+        key,
+      ).toBe(true)
+      expect(
+        def.stats.some((s) => s.key === 'study'),
+        key,
+      ).toBe(true)
+    }
+    const prog = DEFINITIONS.find((d) => d.key === 'programming')!
+    const ctx = ctxOf(prog)
+    const es = [
+      logged({ minutes: 90, study: 'study' }),
+      logged({ minutes: 60, study: 'practice' }),
+      logged({ minutes: 30 }),
+    ]
+    expect(prog.stats.find((s) => s.key === 'study')!.compute(es, ctx)).toBe('1 h 30 min')
+    expect(prog.summary({ minutes: 90, study: 'study' }, ctx)).toBe('1 h 30 min · study')
   })
 })

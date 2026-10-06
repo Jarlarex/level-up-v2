@@ -137,14 +137,25 @@ happened, which day of the split it was, and how hard it felt.
 - **Charts:** steps per week · steps per entry.
 - **Milestones:** 10,000-step day · 20,000-step day · first hike · 1,000,000 steps in total.
 
-### Push-ups (today: reps, 1 XP/rep)
+### Calisthenics (was Push-ups; reps, 1 XP/rep)
 
-- **Fields:** Total reps (B, P) · Sets · Best set, reps · Variation: Standard, Knee, Incline,
-  Decline, Diamond, Wide, Archer, One-arm (P).
-- **XP:** the skill's XP per rep (1).
-- **Stats:** total reps · best day · best single set · average per set.
-- **Charts:** reps per week · best set per entry.
-- **Milestones:** 50 in one set · 100 in one day · 10,000 in total.
+Push-ups widened to bodyweight training. The key is still `pushups`, so its history stays with
+it; logs from before have no movement and count as push-ups.
+
+- **Fields:** Movement (B, P, E, push-ups to start): Push-ups, Pull-ups, Chin-ups, Dips,
+  Muscle-ups, Rows, Squats, Pistol squats, Lunges, Handstand push-ups, Leg raises, Circuit ·
+  Total reps (B) · Duration (for holds or a timed session) · Sets · Best set · Variation:
+  Standard, Strict, Weighted, Assisted, Negatives, Explosive, Kipping, Knee, Incline, Decline,
+  Diamond, Wide, Archer, One-arm · Added weight, kg · Longest hold, seconds.
+- **Needs:** reps or a duration.
+- **XP:** reps × the skill's XP per rep × the movement's factor (push-ups 1, pull-ups and
+  chin-ups 2, dips and rows 1.5, muscle-ups 4, handstand push-ups 3, pistol squats 2, squats
+  and lunges 0.5), or 2/min of the duration, whichever is more. Old push-up logs keep their XP.
+- **Stats:** total reps · sessions · best day · longest hold · main movement.
+- **Records:** per movement, the best set (or total reps) and when it was last done.
+- **Charts:** reps per week · reps by movement · best set for a chosen movement.
+- **Milestones:** 50 push-ups in one set · 100 reps in one day · 10,000 reps · your first
+  pull-up · 10 pull-ups in a set · 20 dips in a set · your first muscle-up.
 
 ### Stretching (today: time only, easy)
 

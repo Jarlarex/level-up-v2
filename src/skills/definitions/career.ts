@@ -12,6 +12,8 @@ import {
   textBreakdown,
   timeOnly,
   topText,
+  STUDY_FIELD,
+  isStudy,
 } from '../helpers'
 import type { SkillDefinition, Values } from '../types'
 
@@ -89,6 +91,7 @@ export const jobSkills: SkillDefinition = {
     f.duration({ basic: true, required: true }),
     f.text('area', 'Skill area', { placeholder: 'e.g. Excel, leadership' }),
     format,
+    STUDY_FIELD,
     f.toggle('certification', 'Certification earned'),
   ],
   xp: timeOnly,
@@ -97,10 +100,12 @@ export const jobSkills: SkillDefinition = {
       minutesLine(v),
       str(v, 'area'),
       optionLabel(format, str(v, 'format')),
+      isStudy(v) && 'study',
       bool(v, 'certification') && 'certified',
     ),
   stats: [
     common.time('Hours'),
+    common.studyTime(),
     {
       key: 'area',
       label: 'Main area',

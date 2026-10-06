@@ -56,8 +56,8 @@ export const RETIRED_ICONS: Record<string, string> = {
 }
 
 /** Push-ups was widened and renamed; its key stays "pushups" so its history stays linked. */
-const RENAMED: Record<string, { from: string; to: string }> = {
-  pushups: { from: 'Push-ups', to: 'Calisthenics' },
+const RENAMED: Record<string, { from: string; to: string; icon?: [from: string, to: string] }> = {
+  pushups: { from: 'Push-ups', to: 'Calisthenics', icon: ['dumbbell', 'bodyweight'] },
 }
 
 export interface TrimReport {
@@ -209,7 +209,8 @@ export async function trimLibrary(
   for (const skill of live(await t.skills.toArray())) {
     const rename = RENAMED[skill.definitionKey ?? '']
     if (rename && skill.name === rename.from && (!only || only.has(skill.id))) {
-      await t.skills.put({ ...skill, name: rename.to, updatedAt: now })
+      const icon = rename.icon && skill.icon === rename.icon[0] ? rename.icon[1] : skill.icon
+      await t.skills.put({ ...skill, name: rename.to, icon, updatedAt: now })
       report.renamed.push({ from: rename.from, to: rename.to })
     }
   }
