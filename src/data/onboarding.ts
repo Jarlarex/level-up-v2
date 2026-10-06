@@ -51,7 +51,6 @@ export function draftFromDefinition(def: SkillDefinition, colorIndex = 0): Skill
     icon: def.icon,
     color: SKILL_COLORS[colorIndex % SKILL_COLORS.length]!,
     categoryId: categoryId(def.category),
-    parentId: null,
     mode: def.legacyMode,
     unit: def.unit ?? '',
     xpPerUnit: def.xpPerUnit ?? 0,

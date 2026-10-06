@@ -16,7 +16,8 @@ async function onboard(page: Page, skills: string[]) {
 /** One card per log now: dismiss it if a big one opened, and wait for it to go. */
 async function dismissCelebrations(page: Page) {
   const moment = page.getByRole('alertdialog')
-  await page.waitForTimeout(300)
+  // The card opens once the log has been priced; give it a moment rather than a fixed pause.
+  await moment.waitFor({ timeout: 2000 }).catch(() => {})
   if (await moment.isVisible().catch(() => false)) {
     await moment.getByRole('button', { name: 'Continue' }).click()
   }

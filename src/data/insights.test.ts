@@ -13,7 +13,6 @@ const draft = (name: string): SkillDraft => ({
   icon: 'guitar',
   color: '#9a74a6',
   categoryId: null,
-  parentId: null,
   mode: 'time',
   unit: '',
   xpPerUnit: 0,

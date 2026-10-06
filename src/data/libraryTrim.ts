@@ -120,21 +120,17 @@ const OLD_CALISTHENICS = {
   } as Record<string, string>,
 }
 
-/** Built-in skills that stand on their own. Running was once filed under Gym (by the demo). */
-const STANDALONE = new Set(['running'])
-
 /**
- * Takes skills that stand on their own out from under any parent skill. Nothing else changes:
- * their XP and time were already their own.
+ * Every skill stands on its own: there are no sub-skills, and a category is the only grouping.
+ * Drops the parent link older data carries. Nothing else changes, since each skill's XP and time
+ * were already its own.
  */
-export async function standAlone(
-  t: Pick<TrimTables, 'skills'>,
-  now = Date.now(),
-  only?: Set<string>,
-) {
-  for (const s of live(await t.skills.toArray()))
-    if (STANDALONE.has(s.definitionKey ?? '') && s.parentId && (!only || only.has(s.id)))
-      await t.skills.put({ ...s, parentId: null, updatedAt: now })
+export async function standAlone(t: Pick<TrimTables, 'skills'>, now = Date.now()) {
+  for (const row of (await t.skills.toArray()) as (Skill & { parentId?: string | null })[]) {
+    if (!('parentId' in row)) continue
+    const { parentId, ...skill } = row
+    await t.skills.put(parentId ? { ...skill, updatedAt: now } : skill)
+  }
 }
 
 /** Push-ups was widened into Calisthenics. */
@@ -190,13 +186,11 @@ export function trimTables(table: (name: string) => Table): TrimTables {
 const live = <T extends { deletedAt: number | null }>(rows: T[]) =>
   rows.filter((r) => r.deletedAt === null)
 
-/** Points every reference to one skill at another (quests, habits, sub-skills). */
+/** Points every reference to one skill at another (quests and habits). */
 async function retarget(t: TrimTables, from: string, to: string, now: number) {
   const swap = (id: string) => (id === from ? to : id)
   for (const h of live(await t.habits.toArray()))
     if (h.skillId === from) await t.habits.put({ ...h, skillId: to, updatedAt: now })
-  for (const s of live(await t.skills.toArray()))
-    if (s.parentId === from) await t.skills.put({ ...s, parentId: to, updatedAt: now })
   for (const q of live(await t.quests.toArray())) {
     const touches =
       q.skillIds.includes(from) ||
@@ -227,15 +221,12 @@ async function retarget(t: TrimTables, from: string, to: string, now: number) {
 
 /**
  * Takes a skill that's being deleted out of everything that pointed at it, tombstones included:
- * habits keep going unlinked, sub-skills move up a level, and quests drop it (a quest that counted
- * its work becomes one you tick yourself).
+ * habits keep going unlinked, and quests drop it (a quest that counted its work becomes one you
+ * tick yourself).
  */
 async function detach(t: TrimTables, skill: Skill, now: number) {
   for (const h of await t.habits.toArray())
     if (h.skillId === skill.id) await t.habits.put({ ...h, skillId: null, updatedAt: now })
-  for (const s of await t.skills.toArray())
-    if (s.parentId === skill.id)
-      await t.skills.put({ ...s, parentId: skill.parentId, updatedAt: now })
   const manual = <C extends Quest['condition']>(c: C) =>
     'skillId' in c && c.skillId === skill.id ? { type: 'manual' as const } : c
   for (const q of await t.quests.toArray()) {
@@ -315,7 +306,6 @@ async function mergeTarget(t: TrimTables, key: string, now: number): Promise<Ski
     icon: def.icon,
     color: SKILL_COLORS[skills.length % SKILL_COLORS.length]!,
     categoryId: categories.find((c) => c.id === `category-${def.category}`)?.id ?? null,
-    parentId: null,
     mode: def.legacyMode,
     unit: def.unit ?? '',
     xpPerUnit: def.xpPerUnit ?? 0,
@@ -339,13 +329,13 @@ async function mergeTarget(t: TrimTables, key: string, now: number): Promise<Ski
 /**
  * Brings a database (or what a backup brought in) up to the current skill library:
  * - Skills linked by an old definition key get the current one.
- * - Running stands on its own, not under Gym or any other skill.
+ * - Every skill stands on its own: links to a parent skill are dropped.
  * - Entries lose the values of fields their definition dropped.
  * - Calisthenics entries from when it counted reps keep the XP they earned: it's stored on them
  *   (pricing "fixed"), their movement becomes the session's focus, and the rep detail goes.
  * - Strength Training's entries move to Gym, Woodworking's to DIY & Repairs (each created if
  *   missing). Moved entries are priced by their new skill, which prices time the same way, so
- *   they keep their XP. Quests, habits and sub-skills follow them.
+ *   they keep their XP. Quests and habits follow them.
  * - Every other retired skill is deleted for good, with its entries, their photos and its
  *   prestige stars, and nothing is left pointing at it. Character XP, levels, streaks and
  *   insights are worked out from what's left; achievements are checked again once the database
@@ -368,7 +358,7 @@ export async function trimLibrary(
     if (key && RENAMED_KEYS[key])
       await t.skills.put({ ...skill, definitionKey: RENAMED_KEYS[key], updatedAt: now })
   }
-  await standAlone(t, now, only)
+  await standAlone(t, now)
 
   const keyOf = new Map(live(await t.skills.toArray()).map((s) => [s.id, s.definitionKey ?? '']))
   for (const e of live(await t.entries.toArray())) {

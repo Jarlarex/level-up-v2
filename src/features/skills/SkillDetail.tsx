@@ -16,16 +16,7 @@ import { useUi } from '../../app/store'
 import { useAction } from '../../app/useAction'
 import { useUndoToast } from '../../app/useUndoToast'
 import { useWorld } from '../../app/useWorld'
-import {
-  Button,
-  EmptyState,
-  Group,
-  LevelRing,
-  SectionHeading,
-  Sheet,
-  SkillIcon,
-  TextInput,
-} from '../../components/ui'
+import { Button, EmptyState, LevelRing, Sheet, SkillIcon, TextInput } from '../../components/ui'
 import { skills as skillRepo } from '../../data/repositories'
 import { deleteSkill, prestigeSkill, updateSkill } from '../../data/services'
 import type { Skill } from '../../data/types'
@@ -34,7 +25,6 @@ import { MAX_LEVEL, RANKS, addDays, dayRange, nextRank, rankForLevel } from '../
 import { formatDay, formatHours } from '../../lib/format'
 import { NotFound } from '../placeholder/Placeholder'
 import { StartTimerSheet } from '../timer/Timer'
-import { SkillRow } from './SkillRow'
 import { SkillEditor } from './SkillEditor'
 import { SkillInsights } from './SkillInsights'
 import { entrySummary, historyFor, viewFor } from '../../data/skillView'
@@ -68,7 +58,6 @@ export function SkillDetail() {
   const p = world.progress.skills.get(skill.id)!
   const rank = rankForLevel(p.level.level)
   const next = nextRank(p.level.level)
-  const children = world.skills.filter((s) => s.parentId === skill.id)
   const entries = world.entries
     .filter((e) => e.skillId === skill.id)
     .sort((a, b) => b.dayKey.localeCompare(a.dayKey) || b.createdAt - a.createdAt)
@@ -77,7 +66,7 @@ export function SkillDetail() {
   const history = historyFor(world, skill.id)
   const hasDuration = def.fields.some((f) => f.type === 'duration')
 
-  // Child skills move up a level; Undo puts the skill, its entries and its children back.
+  // Undo puts the skill and its entries back.
   const remove = async () => {
     const { undo } = await deleteSkill(skill.id)
     navigate('/skills')
@@ -218,18 +207,6 @@ export function SkillDetail() {
               history={history}
               weekStartsOn={world.settings.weekStartsOn}
             />
-            {children.length > 0 && (
-              <section aria-labelledby="children-heading">
-                <SectionHeading id="children-heading">Sub-skills</SectionHeading>
-                <Group>
-                  {children.map((c) => (
-                    <li key={c.id}>
-                      <SkillRow world={world} skill={c} />
-                    </li>
-                  ))}
-                </Group>
-              </section>
-            )}
             <Notes skill={skill} />
           </>
         )}

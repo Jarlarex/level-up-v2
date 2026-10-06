@@ -36,8 +36,8 @@ export interface Skill extends BaseRecord {
   name: string
   icon: string
   color: string
+  /** The only grouping: every skill stands on its own, with no parent skill. */
   categoryId: string | null
-  parentId: string | null
   mode: TrackingMode
   /** Unit label for amount tracking, e.g. "km" or "pages". */
   unit: string

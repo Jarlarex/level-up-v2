@@ -25,7 +25,8 @@ test('deleting an entry offers Undo instead of asking first', async ({ page }) =
     .click()
   // A first log usually levels the character too, which opens the full card.
   const moment = page.getByRole('alertdialog')
-  await page.waitForTimeout(300)
+  // The card opens once the log has been priced; give it a moment rather than a fixed pause.
+  await moment.waitFor({ timeout: 2000 }).catch(() => {})
   if (await moment.isVisible().catch(() => false)) {
     await moment.getByRole('button', { name: 'Continue' }).click()
   }

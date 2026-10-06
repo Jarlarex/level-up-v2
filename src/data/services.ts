@@ -337,9 +337,6 @@ export type SkillDraft = Omit<NewRecord<Skill>, 'sortOrder' | 'archived' | 'mile
 
 export async function createSkill(draft: SkillDraft, now = Date.now()): Promise<Skill> {
   const existing = await skills.all()
-  if (draft.parentId && !existing.some((s) => s.id === draft.parentId)) {
-    throw new Error('Parent skill not found')
-  }
   return skills.create(
     {
       milestones: [],
@@ -352,35 +349,21 @@ export async function createSkill(draft: SkillDraft, now = Date.now()): Promise<
   )
 }
 
-/** True if making `parentId` the parent of `skillId` would create a loop. */
-export function wouldCreateCycle(all: Skill[], skillId: string, parentId: string | null) {
-  const byId = new Map(all.map((s) => [s.id, s]))
-  for (let cur = parentId; cur; cur = byId.get(cur)?.parentId ?? null) {
-    if (cur === skillId) return true
-  }
-  return false
-}
-
 export async function updateSkill(id: string, patch: Partial<SkillDraft>, now = Date.now()) {
-  if (patch.parentId !== undefined && wouldCreateCycle(await skills.all(), id, patch.parentId)) {
-    throw new Error("A skill can't be its own ancestor")
-  }
   return skills.update(id, patch, now)
 }
 
-/** Deleting a skill re-parents its children to its own parent and tombstones its entries. */
+/** Deleting a skill tombstones it and its entries; Undo brings them back. */
 export async function deleteSkill(id: string, now = Date.now()): Promise<Undoable> {
   const snapshot = new Snapshot()
   const skill = await skills.get(id)
   if (skill) {
-    const children = (await skills.all()).filter((s) => s.parentId === id)
     const logged = (await entries.all()).filter((e) => e.skillId === id)
-    await snapshot.keep('skills', [id, ...children.map((c) => c.id)])
+    await snapshot.keep('skills', [id])
     await snapshot.keep(
       'entries',
       logged.map((e) => e.id),
     )
-    for (const child of children) await skills.update(child.id, { parentId: skill.parentId }, now)
     for (const e of logged) await entries.remove(e.id, now)
     await skills.remove(id, now)
   }

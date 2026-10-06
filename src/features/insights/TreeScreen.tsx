@@ -1,5 +1,6 @@
 import { ArrowLeftIcon, ArrowsInIcon, MinusIcon, PlusIcon } from '@phosphor-icons/react'
 import {
+  createElement,
   useCallback,
   useRef,
   useState,
@@ -11,13 +12,19 @@ import { Link, useNavigate } from 'react-router'
 import { useWorld } from '../../app/useWorld'
 import { EmptyState } from '../../components/ui'
 import { layoutTree, rankForLevel } from '../../engine'
+import { iconFor } from '../../skills/icons'
 
 const COL = 112
 const ROW = 128
 const R = 26
 const PAD = 60
+/** Skills without a category hang from this node. */
+const OTHER = 'category-none'
 
-/** Zoomable, pannable tree of skills: parents above children, each node a level ring. */
+/**
+ * Zoomable, pannable tree of skills: each category above its skills, each skill a level ring.
+ * Skills stand on their own, so a category is the only branch.
+ */
 export function TreeScreen() {
   const world = useWorld()
   const navigate = useNavigate()
@@ -33,12 +40,24 @@ export function TreeScreen() {
   const drag = useRef<{ px: number; py: number; x: number; y: number; moved: boolean } | null>(null)
   if (!world) return null
 
+  const known = new Set(world.categories.map((c) => c.id))
+  const categoryOf = (s: { categoryId: string | null }) =>
+    s.categoryId && known.has(s.categoryId) ? s.categoryId : OTHER
+  const branches = [
+    ...world.categories,
+    { id: OTHER, name: 'Other', icon: 'sparkles', color: 'var(--faint)' },
+  ].filter((c) => world.skills.some((s) => categoryOf(s) === c.id))
+  const branchOrder = new Map(branches.map((c, i) => [c.id, i]))
+  const xp = (id: string) => world.progress.skills.get(id)?.totalXp ?? 0
   const { nodes, width } = layoutTree(
-    world.skills.map((s) => ({ id: s.id, parentId: s.parentId })),
-    (a, b) =>
-      (world.progress.skills.get(b)?.totalXp ?? 0) - (world.progress.skills.get(a)?.totalXp ?? 0),
+    [
+      ...branches.map((c) => ({ id: c.id, parentId: null })),
+      ...world.skills.map((s) => ({ id: s.id, parentId: categoryOf(s) })),
+    ],
+    (a, b) => (branchOrder.has(a) ? branchOrder.get(a)! - branchOrder.get(b)! : xp(b) - xp(a)),
   )
   const byId = new Map(world.skills.map((s) => [s.id, s]))
+  const branchById = new Map(branches.map((c) => [c.id, c]))
   const pos = new Map(nodes.map((n) => [n.id, { x: PAD + n.x * COL, y: PAD + n.depth * ROW }]))
   const treeWidth = PAD * 2 + Math.max(0, width - 1) * COL
   // Until the user moves the view, keep the tree centred in the frame.
@@ -93,7 +112,8 @@ export function TreeScreen() {
         <div>
           <h1 className="font-display text-3xl font-bold">Skill tree</h1>
           <p className="text-muted text-sm">
-            Drag to move, scroll or use the buttons to zoom. Tap a skill to open it.
+            Every skill under its category. Drag to move, scroll or use the buttons to zoom. Tap a
+            skill to open it.
           </p>
         </div>
         <div className="bg-surface flex rounded-full p-1">
@@ -125,7 +145,7 @@ export function TreeScreen() {
       </header>
 
       {world.skills.length === 0 ? (
-        <EmptyState>Add skills, and give some of them a parent, to grow the tree.</EmptyState>
+        <EmptyState>Add skills to grow the tree.</EmptyState>
       ) : (
         <div
           ref={frameRef}
@@ -158,6 +178,50 @@ export function TreeScreen() {
                 )
               })}
               {nodes.map((n) => {
+                const branch = branchById.get(n.id)
+                if (branch) {
+                  const { x, y } = pos.get(n.id)!
+                  const count = world.skills.filter((s) => categoryOf(s) === branch.id).length
+                  return (
+                    <g key={n.id}>
+                      <circle
+                        cx={x}
+                        cy={y}
+                        r={R}
+                        fill="var(--bg)"
+                        stroke={branch.color}
+                        strokeWidth={2}
+                      />
+                      {createElement(iconFor(branch.icon), {
+                        x: x - 12,
+                        y: y - 12,
+                        size: 24,
+                        color: branch.color,
+                        weight: 'duotone',
+                        'aria-hidden': true,
+                      })}
+                      <text
+                        x={x}
+                        y={y + R + 18}
+                        textAnchor="middle"
+                        fill="var(--ink)"
+                        fontSize={12}
+                        fontWeight={600}
+                      >
+                        {branch.name}
+                      </text>
+                      <text
+                        x={x}
+                        y={y + R + 32}
+                        textAnchor="middle"
+                        fill="var(--faint)"
+                        fontSize={10}
+                      >
+                        {count} {count === 1 ? 'skill' : 'skills'}
+                      </text>
+                    </g>
+                  )
+                }
                 const s = byId.get(n.id)!
                 const p = world.progress.skills.get(n.id)!
                 const { x, y } = pos.get(n.id)!

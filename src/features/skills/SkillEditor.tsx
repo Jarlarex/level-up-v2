@@ -1,5 +1,5 @@
 import { MagnifyingGlassIcon } from '@phosphor-icons/react'
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { useUi } from '../../app/store'
 import {
   Button,
@@ -17,7 +17,7 @@ import { draftFromDefinition } from '../../data/onboarding'
 import { DEFINITIONS, DEFINITION_BY_KEY } from '../../skills/registry'
 import type { SkillDefinition } from '../../skills/types'
 import { ConfigEditor } from './ConfigEditor'
-import { createSkill, updateSkill, wouldCreateCycle, type SkillDraft } from '../../data/services'
+import { createSkill, updateSkill, type SkillDraft } from '../../data/services'
 import type { Skill } from '../../data/types'
 import type { World } from '../../data/world'
 import { ATTRIBUTES, type Difficulty, type TrackingMode } from '../../engine'
@@ -35,7 +35,6 @@ const BLANK: SkillDraft = {
   icon: 'sparkles',
   color: SKILL_COLORS[0],
   categoryId: null,
-  parentId: null,
   mode: 'time',
   unit: '',
   xpPerUnit: 1,
@@ -171,19 +170,9 @@ function SkillForm({
   const set = <K extends keyof SkillDraft>(k: K, v: SkillDraft[K]) =>
     setD((p) => ({ ...p, [k]: v }))
 
-  const parentOptions = useMemo(
-    () =>
-      world.skills.filter(
-        (s) => !skill || (s.id !== skill.id && !wouldCreateCycle(world.skills, skill.id, s.id)),
-      ),
-    [world.skills, skill],
-  )
   const reprices =
     skill &&
-    (skill.mode !== d.mode ||
-      skill.xpPerUnit !== d.xpPerUnit ||
-      skill.sessionXp !== d.sessionXp ||
-      skill.parentId !== d.parentId)
+    (skill.mode !== d.mode || skill.xpPerUnit !== d.xpPerUnit || skill.sessionXp !== d.sessionXp)
   const def = d.definitionKey ? DEFINITION_BY_KEY.get(d.definitionKey) : undefined
   // A built-in definition fixes the log's fields and units; its rates can still be tuned.
   const usesUnits = def
@@ -279,23 +268,6 @@ function SkillForm({
               {world.categories.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.name}
-                </option>
-              ))}
-            </select>
-          )}
-        </Field>
-        <Field label="Parent skill" hint="For grouping only: this skill keeps its own XP and time.">
-          {(p) => (
-            <select
-              {...p}
-              className={inputClass}
-              value={d.parentId ?? ''}
-              onChange={(e) => set('parentId', e.target.value || null)}
-            >
-              <option value="">None</option>
-              {parentOptions.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.name}
                 </option>
               ))}
             </select>

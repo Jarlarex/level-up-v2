@@ -38,7 +38,6 @@ function WeekStrip({ world, skill }: { world: World; skill: Skill }) {
 /** A skill as a row inside a Group: level ring, name, rank, XP to go and the past week. */
 export function SkillRow({ world, skill }: { world: World; skill: Skill }) {
   const p = world.progress.skills.get(skill.id)!
-  const parent = world.skills.find((s) => s.id === skill.parentId)
   const toGo = Math.ceil(p.level.xpForLevel - p.level.xpIntoLevel)
   return (
     <Link
@@ -64,7 +63,6 @@ export function SkillRow({ world, skill }: { world: World; skill: Skill }) {
         </p>
         <p className="text-faint truncate text-xs">
           {rankForLevel(p.level.level).name}
-          {parent && ` · part of ${parent.name}`}
           {!p.level.isMax && ` · ${toGo.toLocaleString(LOCALE)} XP to ${p.level.level + 1}`}
         </p>
       </div>

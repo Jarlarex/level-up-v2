@@ -50,7 +50,8 @@ const SCHEMAS: Record<RecordTable, z.ZodType> = {
     icon: z.string(),
     color: z.string(),
     categoryId: z.string().nullable(),
-    parentId: z.string().nullable(),
+    // Older backups link sub-skills to a parent; the library trim drops it on import.
+    parentId: z.string().nullable().optional(),
     mode: z.enum(['time', 'amount', 'session', 'timeAmount']),
     unit: z.string(),
     xpPerUnit: z.number().min(0),

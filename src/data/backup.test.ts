@@ -22,7 +22,6 @@ const draft: SkillDraft = {
   icon: 'guitar',
   color: '#9a74a6',
   categoryId: null,
-  parentId: null,
   mode: 'time',
   unit: '',
   xpPerUnit: 0,
@@ -165,10 +164,9 @@ describe('demo mode', () => {
     const w = await loadWorld('2026-03-10')
     expect(w.skills.length).toBe(16)
     expect(w.skills.find((s) => s.definitionKey === 'gym')).toBeDefined()
-    // Running stands alone; Stretching is a sub-skill of Gym, so parents are covered.
-    expect(w.skills.find((s) => s.definitionKey === 'running')!.parentId).toBeNull()
+    // Every skill stands on its own.
+    expect(w.skills.some((s) => 'parentId' in s)).toBe(false)
     expect(w.entries.length).toBeGreaterThan(150)
-    expect(w.skills.some((s) => s.parentId)).toBe(true)
     expect(w.habits).toHaveLength(3)
     expect(w.completions.length).toBeGreaterThan(5)
     expect(w.settings.profile).toMatchObject({ name: 'Robin', onboarded: true })

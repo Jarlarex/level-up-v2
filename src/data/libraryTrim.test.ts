@@ -152,11 +152,12 @@ describe('trimming the skill library', () => {
     const d = db()
     const skills = new Map((await d.skills.toArray()).map((s) => [s.id, s]))
 
-    // Strength Training folded into Gym: entries, sub-skill, habit and quest follow.
+    // Strength Training folded into Gym: entries, habit and quest follow.
     expect(await d.entries.get('s1')).toMatchObject({ skillId: 'gym', pricing: 'definition' })
     expect((await d.entries.get('s2'))!.skillId).toBe('gym')
     expect(skills.has('str')).toBe(false)
-    expect(skills.get('core')!.parentId).toBe('gym')
+    // Its old sub-skill is kept, standing on its own like every skill.
+    expect(skills.get('core')).not.toHaveProperty('parentId')
     expect((await d.habits.get('h'))!.skillId).toBe('gym')
     const q = (await d.quests.get('q'))!
     expect(q.skillIds).toEqual(['gym'])
@@ -179,8 +180,8 @@ describe('trimming the skill library', () => {
     expect((await d.entries.get('k1'))!.details).toEqual({ project: 'Level Up' })
     expect(await d.entries.get('l1')).not.toHaveProperty('details')
 
-    // Running stands on its own.
-    expect(skills.get('run')!.parentId).toBeNull()
+    // No skill is part of another any more.
+    expect([...skills.values()].some((s) => 'parentId' in s)).toBe(false)
 
     // Old definition keys are the current ones now.
     expect(skills.get('pals')!.definitionKey).toBe('time-with-friends')
@@ -318,9 +319,9 @@ describe('trimming the skill library', () => {
       expect((await d.entries.toArray()).map((e) => e.id).sort()).toEqual(['g1', 'g2'])
       expect(await d.photos.count()).toBe(0)
       expect(await d.prestiges.count()).toBe(0)
-      // Nothing points at it: the habit is unlinked, its sub-skill moved up, the quest is manual.
+      // Nothing points at it: the habit is unlinked, the quest is manual. Its old sub-skill stays.
       expect((await d.habits.get('h'))!.skillId).toBeNull()
-      expect((await d.skills.get('flow'))!.parentId).toBe('gym')
+      expect(await d.skills.get('flow')).not.toHaveProperty('parentId')
       expect(await d.quests.get('q')).toMatchObject({
         skillIds: ['gym'],
         condition: { type: 'manual' },
@@ -342,27 +343,28 @@ describe('trimming the skill library', () => {
       expect(w.achievementStats.entries).toBe(2)
     })
 
-  it('takes Running out from under Gym, keeping the notice on Today', async () => {
-    await Dexie.delete(NAME)
-    const old = new Dexie(NAME)
-    old.version(10).stores(V7)
-    await old
-      .table('skills')
-      .bulkAdd([
-        skill('gym', 'Gym', 'gym', 'session'),
-        skill('run', 'Running', 'running', 'timeAmount', { parentId: 'gym' }),
-        skill('str', 'Stretching', 'stretching', 'time', { parentId: 'gym' }),
-      ])
-    const report = { moved: [], deleted: [{ name: 'Yoga', entries: 1, xp: 60 }], renamed: [] }
-    await old.table('meta').add({ key: 'libraryTrim', value: { report, dismissed: false } })
-    old.close()
+  for (const from of [10, 11])
+    it(`makes every skill stand on its own, keeping the notice on Today (from v${from})`, async () => {
+      await Dexie.delete(NAME)
+      const old = new Dexie(NAME)
+      old.version(from).stores(V7)
+      await old
+        .table('skills')
+        .bulkAdd([
+          skill('gym', 'Gym', 'gym', 'session'),
+          skill('run', 'Running', 'running', 'timeAmount', { parentId: 'gym' }),
+          skill('str', 'Stretching', 'stretching', 'time', { parentId: 'gym' }),
+        ])
+      const report = { moved: [], deleted: [{ name: 'Yoga', entries: 1, xp: 60 }], renamed: [] }
+      await old.table('meta').add({ key: 'libraryTrim', value: { report, dismissed: false } })
+      old.close()
 
-    await switchDatabase(NAME)
-    expect((await db().skills.get('run'))!.parentId).toBeNull()
-    // A sub-skill you set up stays one.
-    expect((await db().skills.get('str'))!.parentId).toBe('gym')
-    expect(await getTrimNotice()).toEqual(report)
-  })
+      await switchDatabase(NAME)
+      const skills = await db().skills.toArray()
+      expect(skills.map((s) => s.id).sort()).toEqual(['gym', 'run', 'str'])
+      expect(skills.some((s) => 'parentId' in s)).toBe(false)
+      expect(await getTrimNotice()).toEqual(report)
+    })
 
   it('tidies an old backup on import the same way', async () => {
     await switchDatabase(NAME)
@@ -381,6 +383,8 @@ describe('trimming the skill library', () => {
     const w = await loadWorld(TODAY)
     const gym = w.skills.find((s) => s.definitionKey === 'gym')!
     expect(w.entries.map((e) => e.skillId)).toEqual([gym.id])
+    // The backup's parent links are dropped: every skill stands on its own.
+    expect(w.skills.some((s) => 'parentId' in s)).toBe(false)
     expect(w.skills.some((s) => s.name === 'Strength Training')).toBe(false)
     // An archived retired skill in the backup doesn't come back.
     expect(await db().skills.get('yoga')).toBeUndefined()

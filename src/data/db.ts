@@ -126,10 +126,12 @@ export class LevelUpDb extends Dexie {
           .toCollection()
           .modify((row) => dropRetiredSettings(row.value))
       })
-    this.version(11)
-      .stores({})
+    // v11 took Running out from under Gym; v12 does that for every skill, so it was folded in.
+    this.version(11).stores({})
+    this.version(12)
+      .stores({ skills: 'id, categoryId, updatedAt' })
       .upgrade(async (tx) => {
-        // Running stands on its own; an older demo had filed it under Gym.
+        // Every skill stands on its own: no more sub-skills, so the parent link goes.
         await standAlone({ skills: tx.table('skills') })
       })
   }

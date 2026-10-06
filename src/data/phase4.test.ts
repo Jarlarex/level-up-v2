@@ -29,7 +29,6 @@ const skillDraft: SkillDraft = {
   icon: 'guitar',
   color: '#a78bfa',
   categoryId: null,
-  parentId: null,
   mode: 'time',
   unit: '',
   xpPerUnit: 0,

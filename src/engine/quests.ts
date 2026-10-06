@@ -93,7 +93,7 @@ export function questPeriod(
 
 /**
  * Progress towards an automatic condition from entries logged after `since` within the window.
- * Only the quest's own skill counts: a sub-skill's work stays with the sub-skill.
+ * Only the quest's own skill counts: every skill stands on its own.
  */
 export function conditionProgress(
   condition: Exclude<QuestCondition, { type: 'manual' }>,

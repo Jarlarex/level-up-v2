@@ -74,7 +74,7 @@ export function HowXpWorks() {
         <p className="text-muted mt-2">
           The Quick Log shows each step before you save. Backdated entries (up to{' '}
           {c.maxBackdateDays} days) don’t get the streak or first-of-the-day bonus. Every skill
-          keeps its own XP and time, sub-skills included; only its category adds them up.
+          stands on its own with its own XP and time; only its category adds them up.
         </p>
       </Part>
 

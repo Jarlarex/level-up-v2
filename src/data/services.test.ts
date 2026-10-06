@@ -24,7 +24,6 @@ const guitar: SkillDraft = {
   icon: 'music',
   color: '#a78bfa',
   categoryId: null,
-  parentId: null,
   mode: 'time',
   unit: '',
   xpPerUnit: 0,
@@ -97,23 +96,21 @@ describe('logging', () => {
 })
 
 describe('skills', () => {
-  it('builds a tree and refuses cycles', async () => {
-    const fitness = await createSkill({ ...guitar, name: 'Fitness' })
-    const strength = await createSkill({ ...guitar, name: 'Strength', parentId: fitness.id })
-    await expect(updateSkill(fitness.id, { parentId: strength.id })).rejects.toThrow('ancestor')
-    await expect(createSkill({ ...guitar, parentId: 'ghost' })).rejects.toThrow('Parent')
+  it('creates and renames skills, each standing on its own', async () => {
+    await createSkill({ ...guitar, name: 'Fitness' })
+    const strength = await createSkill({ ...guitar, name: 'Strength' })
+    expect(strength).not.toHaveProperty('parentId')
     const renamed = await updateSkill(strength.id, { name: 'Lifting' })
     expect(renamed.name).toBe('Lifting')
     expect(strength.sortOrder).toBe(1)
   })
 
-  it('re-parents children and removes entries when a skill is deleted', async () => {
+  it('removes entries when a skill is deleted, and leaves other skills alone', async () => {
     const a = await createSkill({ ...guitar, name: 'A' }, at(10))
-    const b = await createSkill({ ...guitar, name: 'B', parentId: a.id }, at(10))
-    const c = await createSkill({ ...guitar, name: 'C', parentId: b.id }, at(10))
+    const b = await createSkill({ ...guitar, name: 'B' }, at(10))
     await logEntry({ skillId: b.id, minutes: 10 }, at(10))
     await deleteSkill(b.id, at(10))
-    expect((await skills.get(c.id))!.parentId).toBe(a.id)
+    expect((await skills.get(a.id))!.deletedAt).toBeNull()
     expect(await entries.all()).toEqual([])
     await deleteSkill('missing')
     await expect(skills.update('missing', { name: 'x' })).rejects.toThrow('not found')

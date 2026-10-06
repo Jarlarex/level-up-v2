@@ -10,12 +10,11 @@ import { loadWorld } from './world'
 const at = (day: number, hour = 12) => new Date(2026, 2, day, hour).getTime()
 const TODAY = '2026-03-10'
 
-const draft = (name: string, parentId: string | null = null): SkillDraft => ({
+const draft = (name: string): SkillDraft => ({
   name,
   icon: 'music',
   color: '#7d9b6a',
   categoryId: null,
-  parentId,
   mode: 'time',
   unit: '',
   xpPerUnit: 0,
@@ -47,19 +46,16 @@ describe('undo', () => {
     expect(row!.updatedAt).toBeGreaterThan(at(10, 13) - 1)
   })
 
-  it('brings a deleted skill back with its entries and children', async () => {
-    const parent = await createSkill(draft('Music'), at(10, 7))
-    const guitar = await createSkill(draft('Guitar', parent.id), at(10, 8))
-    const chords = await createSkill(draft('Chords', guitar.id), at(10, 8))
+  it('brings a deleted skill back with its entries', async () => {
+    await createSkill(draft('Music'), at(10, 7))
+    const guitar = await createSkill(draft('Guitar'), at(10, 8))
     await logEntry({ skillId: guitar.id, minutes: 30 }, at(10))
     const { undo } = await deleteSkill(guitar.id, at(10, 13))
     let w = await loadWorld(TODAY)
-    expect(w.skills.map((s) => s.name).sort()).toEqual(['Chords', 'Music'])
-    expect(w.skills.find((s) => s.id === chords.id)!.parentId).toBe(parent.id)
+    expect(w.skills.map((s) => s.name)).toEqual(['Music'])
     await undo()
     w = await loadWorld(TODAY)
-    expect(w.skills).toHaveLength(3)
-    expect(w.skills.find((s) => s.id === chords.id)!.parentId).toBe(guitar.id)
+    expect(w.skills).toHaveLength(2)
     expect(w.entries.filter((e) => e.skillId === guitar.id)).toHaveLength(1)
   })
 

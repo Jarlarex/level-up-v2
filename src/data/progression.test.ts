@@ -27,7 +27,6 @@ const skillDraft: SkillDraft = {
   icon: 'footprints',
   color: '#f87171',
   categoryId: null,
-  parentId: null,
   mode: 'time',
   unit: '',
   xpPerUnit: 0,

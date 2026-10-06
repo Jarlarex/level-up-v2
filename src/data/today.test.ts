@@ -13,7 +13,6 @@ const guitar: SkillDraft = {
   icon: 'music',
   color: '#7d9b6a',
   categoryId: null,
-  parentId: null,
   mode: 'time',
   unit: '',
   xpPerUnit: 0,

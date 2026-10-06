@@ -67,7 +67,6 @@ export async function exitDemo(): Promise<void> {
 
 interface Plan {
   template: string
-  parent?: string
   /** Chance of a session on a weekday and at the weekend. */
   odds: [number, number]
   minutes: [number, number]
@@ -79,7 +78,7 @@ interface Plan {
 const PLANS: Plan[] = [
   { template: 'gym', odds: [0.4, 0.15], minutes: [45, 75], hours: [17, 19] },
   { template: 'running', odds: [0.3, 0.5], minutes: [25, 60], hours: [6, 8], rate: 1 / 6 },
-  { template: 'stretching', parent: 'gym', odds: [0.3, 0.35], minutes: [10, 25], hours: [7, 9] },
+  { template: 'stretching', odds: [0.3, 0.35], minutes: [10, 25], hours: [7, 9] },
   { template: 'guitar', odds: [0.45, 0.6], minutes: [15, 60], hours: [19, 22] },
   { template: 'reading', odds: [0.6, 0.7], minutes: [10, 40], hours: [21, 23], rate: 0.9 },
   { template: 'language-learning', odds: [0.55, 0.35], minutes: [10, 25], hours: [7, 9] },
@@ -147,7 +146,6 @@ export async function generateDemo(now = Date.now(), days = 90): Promise<void> {
       ...draft,
       id: newId(),
       color: SKILL_COLORS[i % SKILL_COLORS.length]!,
-      parentId: plan.parent ? skills.get(plan.parent)!.id : null,
       categoryId: categoryId(def.category),
       milestones: [],
       notes: '',
