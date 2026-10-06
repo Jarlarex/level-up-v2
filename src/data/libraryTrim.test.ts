@@ -1,0 +1,207 @@
+import Dexie from 'dexie'
+import { afterEach, describe, expect, it } from 'vitest'
+import { exportBackup, importBackup, readBackup } from './backup'
+import { MAIN_DB, db, switchDatabase } from './db'
+import { RETIRED_SKILLS, isEmptyReport, trimLibrary } from './libraryTrim'
+import { getTrimNotice } from './repositories'
+import { loadWorld } from './world'
+
+const NAME = 'level-up-trim-test'
+const TODAY = '2026-03-10'
+
+/** The v7 schema: a database as the app left it before the library was trimmed. */
+const V7 = {
+  skills: 'id, parentId, categoryId, updatedAt',
+  entries: 'id, skillId, dayKey, createdAt, updatedAt',
+  prestiges: 'id, skillId, createdAt',
+  categories: 'id, updatedAt',
+  settings: 'key',
+  quests: 'id, kind, updatedAt',
+  questCompletions: 'id, questId, dayKey, updatedAt',
+  habits: 'id, updatedAt',
+  habitChecks: 'id, habitId, dayKey, updatedAt',
+  meta: 'key',
+  achievementUnlocks: 'id, achievementId, updatedAt',
+  rewards: 'id, updatedAt',
+  purchases: 'id, rewardId, updatedAt',
+  journal: 'id, dayKey, updatedAt',
+  photos: 'id, entryId, updatedAt',
+}
+
+const base = { createdAt: 1, updatedAt: 1, deletedAt: null }
+const skill = (id: string, name: string, definitionKey: string, mode = 'time', extra = {}) => ({
+  ...base,
+  id,
+  name,
+  definitionKey,
+  mode,
+  unit: mode === 'amount' ? 'reps' : '',
+  xpPerUnit: mode === 'amount' ? 1 : 0,
+  icon: 'sparkles',
+  color: '#7d9b6a',
+  categoryId: null,
+  parentId: null,
+  difficulty: 'normal',
+  rustEnabled: true,
+  weights: {},
+  milestones: [],
+  notes: '',
+  archived: false,
+  sortOrder: 0,
+  ...extra,
+})
+const entry = (id: string, skillId: string, day: number, extra = {}) => ({
+  ...base,
+  id,
+  skillId,
+  dayKey: `2026-03-0${day}`,
+  loggedDayKey: `2026-03-0${day}`,
+  hour: 9,
+  minutes: 30,
+  difficulty: 'normal',
+  createdAt: new Date(2026, 2, day, 9).getTime(),
+  ...extra,
+})
+
+afterEach(async () => {
+  await switchDatabase(MAIN_DB)
+  await Dexie.delete(NAME)
+})
+
+describe('trimming the skill library', () => {
+  it('moves, archives, removes and renames on upgrade, without losing anything', async () => {
+    await Dexie.delete(NAME)
+    const old = new Dexie(NAME)
+    old.version(7).stores(V7)
+    await old
+      .table('skills')
+      .bulkAdd([
+        skill('gym', 'Gym', 'gym', 'session'),
+        skill('str', 'Strength Training', 'strength'),
+        skill('core', 'Core', null as unknown as string, 'time', { parentId: 'str' }),
+        skill('wood', 'Woodworking', 'woodwork'),
+        skill('chess', 'Chess', 'chess', 'session'),
+        skill('med', 'Meditation', 'meditation'),
+        skill('push', 'Push-ups', 'pushups', 'amount', { icon: 'bike' }),
+      ])
+    await old
+      .table('entries')
+      .bulkAdd([
+        entry('g1', 'gym', 2, { details: { category: 'push' }, pricing: 'definition' }),
+        entry('s1', 'str', 3),
+        entry('s2', 'str', 4, { details: { focus: 'core' }, pricing: 'definition' }),
+        entry('w1', 'wood', 5),
+        entry('c1', 'chess', 6, { minutes: undefined }),
+        entry('p1', 'push', 7, { minutes: undefined, amount: 40 }),
+      ])
+    await old.table('habits').add({
+      ...base,
+      id: 'h',
+      title: 'Plank',
+      icon: 'bike',
+      color: '#7d9b6a',
+      kind: 'do',
+      schedule: { type: 'daily' },
+      skillId: 'str',
+      xp: 5,
+      startDay: '2026-03-01',
+      archived: false,
+      sortOrder: 0,
+    })
+    await old.table('quests').add({
+      ...base,
+      id: 'q',
+      title: 'Train twice',
+      notes: '',
+      kind: 'weekly',
+      repeat: true,
+      startDay: '2026-03-01',
+      deadline: null,
+      condition: { type: 'sessions', target: 2, skillId: 'str' },
+      steps: [],
+      skillIds: ['str'],
+      xpReward: 50,
+      goldReward: 10,
+      source: { type: 'user' },
+      archived: false,
+    })
+    old.close()
+
+    // Opening it runs the upgrade.
+    await switchDatabase(NAME)
+    const d = db()
+    const skills = new Map((await d.skills.toArray()).map((s) => [s.id, s]))
+
+    // Strength Training folded into Gym: entries, sub-skill, habit and quest follow.
+    expect(await d.entries.get('s1')).toMatchObject({ skillId: 'gym', pricing: 'definition' })
+    expect((await d.entries.get('s2'))!.skillId).toBe('gym')
+    expect(skills.get('str')!.deletedAt).not.toBeNull()
+    expect(skills.get('core')!.parentId).toBe('gym')
+    expect((await d.habits.get('h'))!.skillId).toBe('gym')
+    const q = (await d.quests.get('q'))!
+    expect(q.skillIds).toEqual(['gym'])
+    expect(q.condition).toMatchObject({ skillId: 'gym' })
+
+    // Woodworking had nowhere to go, so DIY & Repairs was created for it.
+    const diy = [...skills.values()].find((s) => s.definitionKey === 'diy')!
+    expect(diy.name).toBe('DIY & Repairs')
+    expect((await d.entries.get('w1'))!.skillId).toBe(diy.id)
+
+    // Chess is kept, archived; Meditation had nothing logged and is gone.
+    expect(skills.get('chess')).toMatchObject({ archived: true, deletedAt: null })
+    expect((await d.entries.get('c1'))!.deletedAt).toBeNull()
+    expect(skills.get('med')!.deletedAt).not.toBeNull()
+
+    // Push-ups is Calisthenics now, with its entry; retired icons are swapped.
+    expect(skills.get('push')).toMatchObject({ name: 'Calisthenics', icon: 'footprints' })
+    expect((await d.entries.get('p1'))!.skillId).toBe('push')
+    expect((await d.habits.get('h'))!.icon).toBe('footprints')
+
+    // Moved time entries keep their XP: 30 minutes is 60 base, as before.
+    const w = await loadWorld(TODAY)
+    expect(w.progress.entryXp.get('s1')!.base).toBe(60)
+    expect(w.progress.entryXp.get('w1')!.base).toBe(60)
+
+    // The notice says what happened.
+    expect(await getTrimNotice()).toEqual({
+      moved: [
+        { from: 'Strength Training', to: 'Gym', entries: 2 },
+        { from: 'Woodworking', to: 'DIY & Repairs', entries: 1 },
+      ],
+      archived: [{ name: 'Chess', entries: 1 }],
+      removed: ['Meditation'],
+      renamed: [{ from: 'Push-ups', to: 'Calisthenics' }],
+    })
+
+    // Running it again changes nothing.
+    const again = await trimLibrary({
+      skills: d.skills,
+      entries: d.entries,
+      habits: d.habits,
+      quests: d.quests,
+      prestiges: d.prestiges,
+      categories: d.categories,
+      rewards: d.rewards,
+      meta: d.meta,
+    })
+    expect(isEmptyReport(again)).toBe(true)
+  })
+
+  it('tidies an old backup on import the same way', async () => {
+    await switchDatabase(NAME)
+    const file = await exportBackup({}, 1)
+    // A backup from before definitions: no definitionKey, linked by template name.
+    file.tables.skills = [skill('str', 'Strength Training', undefined as unknown as string)]
+    delete (file.tables.skills[0] as Record<string, unknown>).definitionKey
+    file.tables.entries = [entry('s1', 'str', 3)]
+    await importBackup(readBackup(JSON.stringify(file)), 'replace')
+    const w = await loadWorld(TODAY)
+    const gym = w.skills.find((s) => s.definitionKey === 'gym')!
+    expect(w.entries.map((e) => e.skillId)).toEqual([gym.id])
+    expect(w.skills.some((s) => s.name === 'Strength Training')).toBe(false)
+  })
+
+  it('knows every retired skill by its old key', () => {
+    expect(Object.keys(RETIRED_SKILLS)).toHaveLength(23)
+  })
+})

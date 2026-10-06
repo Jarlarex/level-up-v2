@@ -195,10 +195,10 @@ describe('suggested dailies', () => {
   })
 
   it('words suggestions by how long it has been', () => {
-    const s = { name: 'Chess' } as Parameters<typeof suggestionTitle>[0]
-    expect(suggestionTitle(s, null)).toBe('First steps in Chess')
-    expect(suggestionTitle(s, 5)).toBe('It’s been 5 days: back to Chess')
-    expect(suggestionTitle(s, 1)).toBe('Keep Chess going')
+    const s = { name: 'Guitar' } as Parameters<typeof suggestionTitle>[0]
+    expect(suggestionTitle(s, null)).toBe('First steps in Guitar')
+    expect(suggestionTitle(s, 5)).toBe('It’s been 5 days: back to Guitar')
+    expect(suggestionTitle(s, 1)).toBe('Keep Guitar going')
   })
 })
 

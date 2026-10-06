@@ -2,6 +2,7 @@ import Dexie, { type Table } from 'dexie'
 import { LEGACY_SKILL_COLORS } from '../content/colors'
 import { legacyDefinitionKey } from '../skills/legacy'
 import { DEFINITION_BY_KEY } from '../skills/registry'
+import { RETIRED_SKILLS, trimLibrary } from './libraryTrim'
 import type {
   AchievementUnlock,
   Category,
@@ -108,6 +109,22 @@ export class LevelUpDb extends Dexie {
             h.kind ??= 'do'
           })
       })
+    this.version(8)
+      .stores({})
+      .upgrade(async (tx) => {
+        // The library was trimmed to the skills in use: retired skills' entries are moved or
+        // archived (never deleted), Push-ups became Calisthenics, retired icons are swapped.
+        await trimLibrary({
+          skills: tx.table('skills'),
+          entries: tx.table('entries'),
+          habits: tx.table('habits'),
+          quests: tx.table('quests'),
+          prestiges: tx.table('prestiges'),
+          categories: tx.table('categories'),
+          rewards: tx.table('rewards'),
+          meta: tx.table('meta'),
+        })
+      })
   }
 }
 
@@ -119,7 +136,8 @@ export class LevelUpDb extends Dexie {
 export function linkDefinition(s: Pick<Skill, 'name' | 'mode' | 'unit'>): string | null {
   const key = legacyDefinitionKey(s.name, s.mode)
   const def = key ? DEFINITION_BY_KEY.get(key) : undefined
-  if (!def) return null
+  // A retired skill keeps its key, so the library trim can find it and tidy it up.
+  if (!def) return key && RETIRED_SKILLS[key] ? key : null
   const usesAmount = s.mode === 'amount' || s.mode === 'timeAmount'
   if (usesAmount && (def.unit ?? '') !== s.unit) return null
   return def.key

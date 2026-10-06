@@ -32,8 +32,9 @@ import {
 } from '../engine'
 import { contextFor, definitionFor, entryValues, evaluate } from '../skills/registry'
 import { computeAchievementStats } from './achievementStats'
+import type { TrimReport } from './libraryTrim'
 import { db } from './db'
-import { getBackupState, getDailyState, getSettings } from './repositories'
+import { getBackupState, getDailyState, getSettings, getTrimNotice } from './repositories'
 import type {
   AchievementUnlock,
   BackupState,
@@ -119,6 +120,8 @@ export interface World {
   daily: DailyState
   /** This device's last backup and nudge snooze. */
   backup: BackupState
+  /** What the library trim moved or archived here, until the notice is dismissed. */
+  libraryNotice: TrimReport | null
   unlocks: AchievementUnlock[]
   rewards: Reward[]
   purchases: Purchase[]
@@ -155,6 +158,7 @@ type WorldInput = Pick<
   | 'checks'
   | 'daily'
   | 'backup'
+  | 'libraryNotice'
   | 'unlocks'
   | 'rewards'
   | 'purchases'
@@ -323,18 +327,29 @@ export async function loadWorld(day?: DayKey): Promise<World> {
     d.purchases,
   ]
   return d.transaction('r', tables, async () => {
-    const [settings, daily, backup, skills, categories, entries, prestiges, quests, completions] =
-      await Promise.all([
-        getSettings(),
-        getDailyState(today),
-        getBackupState(),
-        d.skills.toArray(),
-        d.categories.toArray(),
-        d.entries.toArray(),
-        d.prestiges.toArray(),
-        d.quests.toArray(),
-        d.questCompletions.toArray(),
-      ])
+    const [
+      settings,
+      daily,
+      backup,
+      libraryNotice,
+      skills,
+      categories,
+      entries,
+      prestiges,
+      quests,
+      completions,
+    ] = await Promise.all([
+      getSettings(),
+      getDailyState(today),
+      getBackupState(),
+      getTrimNotice(),
+      d.skills.toArray(),
+      d.categories.toArray(),
+      d.entries.toArray(),
+      d.prestiges.toArray(),
+      d.quests.toArray(),
+      d.questCompletions.toArray(),
+    ])
     const [habits, checks, unlocks, rewards, purchases] = await Promise.all([
       d.habits.toArray(),
       d.habitChecks.toArray(),
@@ -348,6 +363,7 @@ export async function loadWorld(day?: DayKey): Promise<World> {
         settings,
         daily,
         backup,
+        libraryNotice,
         skills: live(skills),
         categories: live(categories).sort(bySort),
         entries: live(entries),

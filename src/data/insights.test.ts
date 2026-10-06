@@ -31,7 +31,7 @@ beforeEach(async () => {
 describe('journal and review', () => {
   it('writes a plain summary for each active day', async () => {
     const guitar = await createSkill(draft('Guitar'), at(9, 8))
-    const piano = await createSkill(draft('Piano'), at(9, 8))
+    const bass = await createSkill(draft('Bass'), at(9, 8))
     const h = await createHabit(
       {
         title: 'Stretch',
@@ -45,16 +45,16 @@ describe('journal and review', () => {
       at(9, 8),
     )
     await logEntry({ skillId: guitar.id, minutes: 45, hour: 9 }, at(10, 9))
-    await logEntry({ skillId: piano.id, minutes: 35, hour: 18 }, at(10, 18))
+    await logEntry({ skillId: bass.id, minutes: 35, hour: 18 }, at(10, 18))
     await toggleHabit(h.id, '2026-03-10', at(10, 19))
 
     const w = await loadWorld('2026-03-10')
     expect(activities(w)).toHaveLength(2)
     const [day] = journalDays(w)
     expect(day!.dayKey).toBe('2026-03-10')
-    expect(day!.entries.map((e) => e.skill?.name)).toEqual(['Guitar', 'Piano'])
+    expect(day!.entries.map((e) => e.skill?.name)).toEqual(['Guitar', 'Bass'])
     expect(day!.summary).toBe(
-      '1 h 20 min on Guitar and Piano · 176 XP · Guitar reached level 2 · 1 habit kept',
+      '1 h 20 min on Guitar and Bass · 176 XP · Guitar reached level 2 · 1 habit kept',
     )
   })
 

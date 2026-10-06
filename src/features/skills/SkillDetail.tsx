@@ -27,7 +27,7 @@ import {
   TextInput,
 } from '../../components/ui'
 import { skills as skillRepo } from '../../data/repositories'
-import { deleteSkill, prestigeSkill, updateSkill } from '../../data/services'
+import { deleteSkill, prestigeSkill, setArchived, updateSkill } from '../../data/services'
 import type { Skill } from '../../data/types'
 import type { World } from '../../data/world'
 import { MAX_LEVEL, RANKS, addDays, dayRange, nextRank, rankForLevel } from '../../engine'
@@ -107,6 +107,20 @@ export function SkillDetail() {
           {skill.pinned ? 'Pinned to the log' : 'Pin to the log'}
         </button>
       </div>
+
+      {skill.archived && (
+        <section
+          aria-label="Archived"
+          className="bg-surface flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-group)] px-4 py-3"
+        >
+          <p className="text-muted text-sm">
+            Archived: out of the log and suggestions. Its history and XP are kept.
+          </p>
+          <Button className="h-9" onClick={() => void setArchived(skill.id, false)}>
+            Unarchive
+          </Button>
+        </section>
+      )}
 
       <header className="flex items-center gap-5">
         <LevelRing

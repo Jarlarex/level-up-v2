@@ -163,7 +163,7 @@ describe('the v7 migration', () => {
         skill('a', 'Running', 'timeAmount', 'km'),
         skill('b', 'Running', 'timeAmount', 'mi'),
         skill('c', 'Kite surfing', 'time'),
-        skill('d', 'Strength Training', 'time'),
+        skill('d', 'Guitar', 'time'),
       ])
     await old.table('entries').add({
       id: 'e',
@@ -198,7 +198,7 @@ describe('the v7 migration', () => {
     const upgraded = new LevelUpDb(name)
     await upgraded.open()
     const byId = new Map((await upgraded.skills.toArray()).map((s) => [s.id, s.definitionKey]))
-    expect(Object.fromEntries(byId)).toEqual({ a: 'running', b: null, c: null, d: 'strength' })
+    expect(Object.fromEntries(byId)).toEqual({ a: 'running', b: null, c: null, d: 'guitar' })
     expect((await upgraded.habits.get('h'))!.kind).toBe('do')
     // Entries are untouched.
     expect(await upgraded.entries.get('e')).toMatchObject({ minutes: 30, amount: 5 })

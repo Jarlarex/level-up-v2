@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { db, linkDefinition, type LevelUpDb } from './db'
+import { trimLibrary } from './libraryTrim'
 import { DEFAULT_SETTINGS } from './repositories'
 import type { Habit, Photo, Settings, Skill } from './types'
 
@@ -306,7 +307,7 @@ export async function importBackup(
   let written = 0
   await d.transaction(
     'rw',
-    [...RECORD_TABLES.map((n) => table(d, n)), d.settings, d.photos],
+    [...RECORD_TABLES.map((n) => table(d, n)), d.settings, d.photos, d.meta],
     async () => {
       if (mode === 'replace') {
         for (const name of RECORD_TABLES) await table(d, name).clear()
@@ -345,6 +346,23 @@ export async function importBackup(
           updatedAt: incomingAt,
         })
       }
+      // A backup from before the library was trimmed gets the same tidy-up as the database did,
+      // for the skills it brought in.
+      const imported = new Set(((file.tables.skills ?? []) as Row[]).map((r) => r.id))
+      await trimLibrary(
+        {
+          skills: d.skills,
+          entries: d.entries,
+          habits: d.habits,
+          quests: d.quests,
+          prestiges: d.prestiges,
+          categories: d.categories,
+          rewards: d.rewards,
+          meta: d.meta,
+        },
+        Date.now(),
+        imported,
+      )
     },
   )
   return { written }

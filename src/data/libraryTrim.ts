@@ -1,0 +1,235 @@
+import type { Table } from 'dexie'
+import { SKILL_COLORS } from '../content/colors'
+import { DEFINITION_BY_KEY } from '../skills/registry'
+import { newId } from './repository'
+import type {
+  Category,
+  Entry,
+  Habit,
+  MetaRecord,
+  PrestigeEvent,
+  Quest,
+  Reward,
+  Skill,
+} from './types'
+
+/**
+ * Built-in skills taken out of the library. Their keys stay here for good, so data from before
+ * (a database, or a backup imported later) is recognised and tidied the same way. Strength
+ * Training and Woodworking fold into the skills that replaced them; the rest are archived if
+ * anything was logged, and removed if not.
+ */
+export const RETIRED_SKILLS: Record<string, { name: string; mergeInto?: string }> = {
+  strength: { name: 'Strength Training', mergeInto: 'gym' },
+  woodwork: { name: 'Woodworking', mergeInto: 'diy' },
+  cycling: { name: 'Cycling' },
+  swimming: { name: 'Swimming' },
+  yoga: { name: 'Yoga' },
+  climbing: { name: 'Climbing' },
+  martial: { name: 'Martial Arts' },
+  studying: { name: 'Studying' },
+  chess: { name: 'Chess' },
+  math: { name: 'Mathematics' },
+  courses: { name: 'Online Course' },
+  piano: { name: 'Piano' },
+  singing: { name: 'Singing' },
+  drawing: { name: 'Drawing' },
+  painting: { name: 'Painting' },
+  writing: { name: 'Writing' },
+  photography: { name: 'Photography' },
+  gamedev: { name: 'Game Making' },
+  'public-speaking': { name: 'Public Speaking' },
+  networking: { name: 'Networking' },
+  volunteering: { name: 'Volunteering' },
+  'deep-work': { name: 'Deep Work' },
+  meditation: { name: 'Meditation' },
+}
+
+/** Icons that only those skills used, and the nearest one that's still offered. */
+export const RETIRED_ICONS: Record<string, string> = {
+  bike: 'footprints',
+  flower: 'leaf',
+  piano: 'music',
+  camera: 'sparkles',
+  brush: 'palette',
+  mic: 'music',
+}
+
+/** Push-ups was widened and renamed; its key stays "pushups" so its history stays linked. */
+const RENAMED: Record<string, { from: string; to: string }> = {
+  pushups: { from: 'Push-ups', to: 'Calisthenics' },
+}
+
+export interface TrimReport {
+  moved: { from: string; to: string; entries: number }[]
+  archived: { name: string; entries: number }[]
+  removed: string[]
+  renamed: { from: string; to: string }[]
+}
+
+export const isEmptyReport = (r: TrimReport) =>
+  !r.moved.length && !r.archived.length && !r.removed.length && !r.renamed.length
+
+/** The tables the trim touches: from a Dexie upgrade transaction, or the live database. */
+export interface TrimTables {
+  skills: Table<Skill, string>
+  entries: Table<Entry, string>
+  habits: Table<Habit, string>
+  quests: Table<Quest, string>
+  prestiges: Table<PrestigeEvent, string>
+  categories: Table<Category, string>
+  rewards: Table<Reward, string>
+  meta: Table<MetaRecord, MetaRecord['key']>
+}
+
+const live = <T extends { deletedAt: number | null }>(rows: T[]) =>
+  rows.filter((r) => r.deletedAt === null)
+
+/** Points every reference to one skill at another (quests, habits, sub-skills). */
+async function retarget(t: TrimTables, from: string, to: string | null, now: number) {
+  const swap = (id: string) => (id === from ? to : id)
+  for (const h of live(await t.habits.toArray()))
+    if (h.skillId === from) await t.habits.put({ ...h, skillId: to, updatedAt: now })
+  for (const s of live(await t.skills.toArray()))
+    if (s.parentId === from) await t.skills.put({ ...s, parentId: to, updatedAt: now })
+  if (to === null) return
+  for (const q of live(await t.quests.toArray())) {
+    const touches =
+      q.skillIds.includes(from) ||
+      ('skillId' in q.condition && q.condition.skillId === from) ||
+      q.steps.some((s) => 'skillId' in s.condition && s.condition.skillId === from) ||
+      (q.source.type === 'suggested' && q.source.skillId === from)
+    if (!touches) continue
+    await t.quests.put({
+      ...q,
+      skillIds: [...new Set(q.skillIds.map((id) => swap(id)!))],
+      condition:
+        'skillId' in q.condition
+          ? { ...q.condition, skillId: swap(q.condition.skillId)! }
+          : q.condition,
+      steps: q.steps.map((s) =>
+        'skillId' in s.condition
+          ? { ...s, condition: { ...s.condition, skillId: swap(s.condition.skillId)! } }
+          : s,
+      ),
+      source:
+        q.source.type === 'suggested'
+          ? { ...q.source, skillId: swap(q.source.skillId)! }
+          : q.source,
+      updatedAt: now,
+    })
+  }
+}
+
+/** The skill a merge goes into: an existing one from that definition, or a new one. */
+async function mergeTarget(t: TrimTables, key: string, now: number): Promise<Skill> {
+  const skills = live(await t.skills.toArray())
+  const existing =
+    skills.find((s) => s.definitionKey === key && !s.archived) ??
+    skills.find((s) => s.definitionKey === key)
+  if (existing) return existing
+  const def = DEFINITION_BY_KEY.get(key)!
+  const categories = live(await t.categories.toArray())
+  const skill: Skill = {
+    id: newId(),
+    name: def.name,
+    icon: def.icon,
+    color: SKILL_COLORS[skills.length % SKILL_COLORS.length]!,
+    categoryId: categories.find((c) => c.id === `category-${def.category}`)?.id ?? null,
+    parentId: null,
+    mode: def.legacyMode,
+    unit: def.unit ?? '',
+    xpPerUnit: def.xpPerUnit ?? 0,
+    ...(def.sessionXp !== undefined && { sessionXp: def.sessionXp }),
+    difficulty: def.difficulty ?? 'normal',
+    rustEnabled: true,
+    weights: def.weights,
+    milestones: [],
+    notes: '',
+    archived: false,
+    sortOrder: skills.length,
+    definitionKey: def.key,
+    createdAt: now,
+    updatedAt: now,
+    deletedAt: null,
+  }
+  await t.skills.add(skill)
+  return skill
+}
+
+/**
+ * Takes the retired skills out of a database without losing anything:
+ * - Strength Training's entries move to Gym, Woodworking's to DIY & Repairs (each created if
+ *   missing). Moved entries are priced by their new skill, which prices time the same way, so
+ *   they keep their XP. Quests, habits and sub-skills follow them.
+ * - Any other retired skill with entries is archived, history intact.
+ * - A retired skill with nothing logged is removed.
+ * - Push-ups becomes Calisthenics, if it still has its original name.
+ * - Records using a retired icon get the nearest icon still offered.
+ * Running it twice changes nothing.
+ */
+export async function trimLibrary(
+  t: TrimTables,
+  now = Date.now(),
+  /** Limit to these skills (a backup's), so a retired skill someone unarchived stays put. */
+  only?: Set<string>,
+): Promise<TrimReport> {
+  const report: TrimReport = { moved: [], archived: [], removed: [], renamed: [] }
+  const entries = live(await t.entries.toArray())
+  const prestiges = live(await t.prestiges.toArray())
+
+  for (const skill of live(await t.skills.toArray())) {
+    const key = skill.definitionKey ?? ''
+    const retired = RETIRED_SKILLS[key]
+    if (!retired || (only && !only.has(skill.id))) continue
+    const logged = entries.filter((e) => e.skillId === skill.id)
+
+    if (retired.mergeInto && logged.length) {
+      const target = await mergeTarget(t, retired.mergeInto, now)
+      for (const e of logged)
+        await t.entries.put({ ...e, skillId: target.id, pricing: 'definition', updatedAt: now })
+      await retarget(t, skill.id, target.id, now)
+      // Prestige stars belong to the skill that earned them, so a prestiged skill is kept.
+      if (prestiges.some((p) => p.skillId === skill.id))
+        await t.skills.put({ ...skill, archived: true, updatedAt: now })
+      else await t.skills.put({ ...skill, deletedAt: now, updatedAt: now })
+      report.moved.push({ from: skill.name, to: target.name, entries: logged.length })
+    } else if (logged.length || prestiges.some((p) => p.skillId === skill.id)) {
+      if (skill.archived) continue
+      await t.skills.put({ ...skill, archived: true, updatedAt: now })
+      report.archived.push({ name: skill.name, entries: logged.length })
+    } else {
+      // Nothing logged: remove it, the way deleting a skill does (sub-skills move up a level).
+      await retarget(t, skill.id, skill.parentId, now)
+      await t.skills.put({ ...skill, deletedAt: now, updatedAt: now })
+      report.removed.push(skill.name)
+    }
+  }
+
+  for (const skill of live(await t.skills.toArray())) {
+    const rename = RENAMED[skill.definitionKey ?? '']
+    if (rename && skill.name === rename.from && (!only || only.has(skill.id))) {
+      await t.skills.put({ ...skill, name: rename.to, updatedAt: now })
+      report.renamed.push({ from: rename.from, to: rename.to })
+    }
+  }
+
+  const reicon = async <T extends { icon: string; deletedAt: number | null; updatedAt: number }>(
+    table: Table<T, string>,
+  ) => {
+    for (const row of live(await table.toArray())) {
+      const next = RETIRED_ICONS[row.icon]
+      if (next) await table.put({ ...row, icon: next, updatedAt: now })
+    }
+  }
+  await reicon(t.skills)
+  await reicon(t.habits)
+  await reicon(t.categories)
+  await reicon(t.rewards)
+
+  if (!isEmptyReport(report)) {
+    // Kept for the one-time notice on Today.
+    await t.meta.put({ key: 'libraryTrim', value: { report, dismissed: false } })
+  }
+  return report
+}

@@ -46,21 +46,16 @@ main log form, and any optional extras are folded away under "Add detail".
 
 What the rule removed from the forms (values already logged stay stored and exported):
 
-| Skill             | Log now                                        | Removed from the form                           |
-| ----------------- | ---------------------------------------------- | ----------------------------------------------- |
-| Gym               | day, duration, effort, note; optional top sets | bodyweight, session RPE, prefilled sets         |
-| Prayer            | type, duration, note                           | setting, intentions, focus                      |
-| Scripture         | book and chapters, duration, note              | verses, mode, translation, memory verse         |
-| Running           | duration, distance, note                       | run type, elevation, heart rate, feel           |
-| Cycling           | duration, distance, note                       | ride type, elevation, heart rate                |
-| Swimming          | duration, distance, note                       | stroke, pool, feel                              |
-| Walking           | steps, duration, note                          | distance, walk type, elevation                  |
-| Strength Training | duration, focus, note                          | sets, RPE                                       |
-| Chess             | games, rating, duration, note                  | time control, where, wins/draws/losses, puzzles |
-| Language Learning | duration, language, level, note                | activity, new words                             |
-| Meditation        | duration, note                                 | practice, guided, calm before and after         |
-| Early Night       | bedtime, wake time, screens off                | sleep quality                                   |
-| Healthy Eating    | portions, water, home-cooked, no junk          | protein                                         |
+| Skill             | Log now                                        | Removed from the form                   |
+| ----------------- | ---------------------------------------------- | --------------------------------------- |
+| Gym               | day, duration, effort, note; optional top sets | bodyweight, session RPE, prefilled sets |
+| Prayer            | type, duration, note                           | setting, intentions, focus              |
+| Scripture         | book and chapters, duration, note              | verses, mode, translation, memory verse |
+| Running           | duration, distance, note                       | run type, elevation, heart rate, feel   |
+| Walking           | steps, duration, note                          | distance, walk type, elevation          |
+| Language Learning | duration, language, level, note                | activity, new words                     |
+| Early Night       | bedtime, wake time, screens off                | sleep quality                           |
+| Healthy Eating    | portions, water, home-cooked, no junk          | protein                                 |
 
 Stats, charts and milestones that only read a removed field went with it. XP rules didn't
 change, so entries that noted puzzles, new words or sets keep the XP they earned.
@@ -69,6 +64,21 @@ Abbreviations below: **B** marks a basic field (the rest are optional details), 
 that prefills from the last entry, and **E** marks a menu you can edit.
 
 ---
+
+## Retired skills
+
+Twenty-three built-in skills were taken out to keep the library to what's actually used: Strength
+Training, Cycling, Swimming, Yoga, Climbing, Martial Arts, Studying, Chess, Mathematics, Online
+Course, Piano, Singing, Drawing, Painting, Writing, Photography, Woodworking, Game Making, Public
+Speaking, Networking, Volunteering, Deep Work and Meditation.
+
+- Strength Training's entries move into Gym, and Woodworking's into DIY & Repairs (either is
+  created if missing). Moved time-based entries keep their XP.
+- Any other retired skill with history is archived with it, and can be unarchived from Skills.
+- Retired skills with nothing logged are removed.
+- The same applies to backups imported later. Today shows a one-time note of what happened.
+- Study time is logged under the skill being studied: Programming, Language Learning, Guitar and
+  Professional Skills mark a session as practice or study.
 
 ## Fitness
 
@@ -83,36 +93,6 @@ that prefills from the last entry, and **E** marks a menu you can edit.
 - **Charts:** km per week · pace per run (lower is better).
 - **Milestones:** first 5 km run · first 10 km · half marathon (21.1 km) · marathon (42.2 km) ·
   100 km in total · 1,000 km in total.
-
-### Cycling (today: time + km, 2 XP/min + 5 XP/km)
-
-- **Fields:** Duration (B, P) · Distance, km (B, P) · Ride type: Commute, Road, Gravel, Mountain
-  bike, Indoor trainer, Spin class (P) · Elevation gain, m · Average heart rate.
-- **XP:** 2/min + the skill's XP per km (5).
-- **Stats:** total distance · rides · longest ride · fastest average speed · total climbing.
-- **Charts:** km per week · average speed per ride.
-- **Milestones:** 50 km ride · 100 km ride · 1,000 km in total · 10,000 m climbed.
-
-### Swimming (today: time only)
-
-- **Fields:** Duration (B, P) · Distance, m, presets 1,000 / 1,500 / 2,000 (B, P) · Main stroke:
-  Freestyle, Breaststroke, Backstroke, Butterfly, Mixed / IM, Drills (P) · Pool: 25 m, 50 m, Open
-  water (P) · How it felt.
-- **XP:** 2/min + 4 XP per 100 m.
-- **Stats:** total distance · swims · longest swim · best pace per 100 m.
-- **Charts:** metres per week · pace per 100 m per swim.
-- **Milestones:** 1 km swim · 2 km swim · open-water swim · 50 km in total.
-
-### Strength Training (today: time only, hard)
-
-General strength work outside a full gym log: home, bodyweight, kettlebells.
-
-- **Fields:** Duration (B, P) · Focus: Full body, Upper body, Lower body, Core, Bodyweight
-  circuit, Kettlebell, Bands (P) · Sets, count · Effort (RPE 1–10).
-- **XP:** 2/min.
-- **Stats:** sessions · total time · most common focus · average effort.
-- **Charts:** minutes per week · sessions by focus.
-- **Milestones:** 10 · 50 · 100 sessions.
 
 ### Gym (new, scoreboard)
 
@@ -148,26 +128,6 @@ happened, which day of the split it was, and how hard it felt.
 - **Milestones:** 10 · 50 · 100 · 250 sessions · 100 hours · first PR noted.
 - **Removed from the form:** bodyweight and session RPE. Values already logged stay stored.
 
-### Yoga (today: time only)
-
-- **Fields:** Duration (B, P) · Style: Hatha, Vinyasa, Yin, Ashtanga, Restorative, Power, Mobility
-  flow (P) · Setting: Class, Home, Online video (P) · Focus: Hips, Back, Shoulders, Hamstrings,
-  Balance, Core, Full body · Calm afterwards, 1–5.
-- **XP:** 2/min.
-- **Stats:** sessions · total time · longest session · favourite style.
-- **Charts:** minutes per week · sessions by style.
-- **Milestones:** 10 hours · 50 sessions · 100 sessions.
-
-### Climbing (today: time only, hard)
-
-- **Fields:** Duration (B, P) · Discipline: Bouldering, Top rope, Lead, Trad (P) · Venue: Indoor,
-  Outdoor (P) · Hardest boulder: V0–V12 · Hardest route: French grades 4 to 8c · Problems or routes
-  sent, count.
-- **XP:** 2/min + 5 per send.
-- **Stats:** sessions · hardest boulder · hardest route · total sends.
-- **Charts:** hardest boulder per session · sends per week.
-- **Milestones:** first V3 · first V5 · first 6a route · first 7a route · 100 sends.
-
 ### Walking (today: steps, 0.01 XP/step)
 
 - **Fields:** Steps (B, P) · Duration · Distance, km · Type: Walk, Hike, Commute, Dog walk (P) ·
@@ -176,16 +136,6 @@ happened, which day of the split it was, and how hard it felt.
 - **Stats:** total steps · best day · average per logged day · total distance · hikes.
 - **Charts:** steps per week · steps per entry.
 - **Milestones:** 10,000-step day · 20,000-step day · first hike · 1,000,000 steps in total.
-
-### Martial Arts (today: time only, hard)
-
-- **Fields:** Duration (B, P) · Art: Boxing, Kickboxing, Brazilian jiu-jitsu, Judo, Karate,
-  Taekwondo, Muay Thai, MMA, Wrestling (E, P) · Session: Technique, Drilling, Sparring / rolling,
-  Conditioning, Competition, Grading (P) · Rounds, count · Effort (RPE).
-- **XP:** 2/min.
-- **Stats:** sessions · mat time · sparring rounds · competitions.
-- **Charts:** minutes per week · sessions by type.
-- **Milestones:** 50 hours of mat time · 100 sessions · first competition · first grading.
 
 ### Push-ups (today: reps, 1 XP/rep)
 
@@ -245,45 +195,6 @@ happened, which day of the split it was, and how hard it felt.
 - **Charts:** minutes per week · time by activity.
 - **Milestones:** 100 hours · 500 hours · first open-source contribution.
 
-### Studying (today: time only)
-
-- **Fields:** Duration (B, P) · Subject, text (P) · Method: Notes, Practice questions, Flashcards,
-  Past papers, Lectures, Group study, Revision (P) · Pomodoros, count · Focus, 1–5.
-- **XP:** 2/min.
-- **Stats:** hours · hours by subject · average focus · pomodoros.
-- **Charts:** minutes per week · time by subject.
-- **Milestones:** 50 hours · 100 pomodoros.
-
-### Chess (today: a 40 XP session)
-
-- **Fields:** Games (B, P, default 1) · Time control: Bullet, Blitz, Rapid, Classical,
-  Correspondence (P) · Where: Online, Over the board (P) · Wins, Draws, Losses · Rating afterwards ·
-  Puzzles solved · Duration.
-- **XP:** the skill's session XP (40) for the first game, +15 for each extra game and +2 per
-  puzzle. With a duration logged, 2/min instead.
-- **Stats:** games · win rate · current rating · peak rating · puzzles solved.
-- **Charts:** rating over time · games per week.
-- **Milestones:** 100 games · rating 1,200 · 1,500 · 1,800 · 500 puzzles.
-
-### Mathematics (today: time only, hard)
-
-- **Fields:** Duration (B, P) · Topic, text (P) · Activity: Problem sets, Theory, Proofs,
-  Competition practice, Course (P) · Problems solved, count.
-- **XP:** 2/min + 2 per problem.
-- **Stats:** hours · problems solved · most-studied topic.
-- **Charts:** minutes per week · problems per week.
-- **Milestones:** 100 problems · 50 hours.
-
-### Online Course (today: a 50 XP session)
-
-- **Fields:** Lessons completed (B, P, default 1) · Course, text (P) · Duration · Platform, text
-  (P) · Finished the course, toggle · Certificate earned, toggle.
-- **XP:** the skill's session XP (50) for the first lesson, +20 per extra lesson; 2/min when a
-  duration is logged.
-- **Stats:** lessons · courses finished · certificates · hours.
-- **Charts:** lessons per week.
-- **Milestones:** first course finished · first certificate · 100 lessons.
-
 ## Creative
 
 ### Guitar (today: time only)
@@ -295,78 +206,6 @@ happened, which day of the split it was, and how hard it felt.
 - **Stats:** hours · sessions · songs practised · fastest metronome · time by focus.
 - **Charts:** minutes per week · time by focus.
 - **Milestones:** 10 hours · 100 hours · 500 hours · 10 different songs · 120 bpm.
-
-### Piano (today: time only)
-
-- **Fields:** Duration (B, P) · Practice focus: Scales and arpeggios, Technique, Sight-reading,
-  Pieces, Theory, Improvisation, Exam preparation (P) · Piece, text (P) · Metronome, bpm · Grade
-  you're working on: Initial, Grade 1–8, Diploma (P).
-- **XP:** 2/min.
-- **Stats:** hours · pieces · current grade · time by focus.
-- **Charts:** minutes per week · time by focus.
-- **Milestones:** 10 hours · 100 hours · 10 pieces.
-
-### Singing (today: time only)
-
-- **Fields:** Duration (B, P) · Focus: Warm-ups, Breathing, Range, Technique, Songs, Performance
-  practice (P) · Song, text (P) · Setting: Solo practice, Lesson, Choir, Performance (P).
-- **XP:** 2/min.
-- **Stats:** hours · songs · performances · lessons.
-- **Charts:** minutes per week · time by setting.
-- **Milestones:** first performance · 25 hours · 10 songs.
-
-### Drawing (today: time only)
-
-- **Fields:** Duration (B, P) · Medium: Pencil, Ink, Charcoal, Pastel, Digital, Mixed (P) ·
-  Subject: Figure, Portrait, Still life, Landscape, Animals, Architecture, Imagination, Studies (P) ·
-  Reference: From life, From a photo, From imagination (P) · Pieces finished, count.
-- **XP:** 2/min. **Stats:** hours · pieces finished · favourite subject.
-- **Charts:** minutes per week · time by subject.
-- **Milestones:** first finished piece · 10 pieces · 100 pieces · 100 hours.
-
-### Painting (today: time only)
-
-- **Fields:** Duration (B, P) · Medium: Oil, Acrylic, Watercolour, Gouache, Digital (P) · Subject
-  (P) · Pieces finished.
-- **XP:** 2/min. **Stats:** hours · pieces finished · time by medium. **Charts:** minutes per week.
-- **Milestones:** first finished painting · 10 paintings · 50 hours.
-
-### Writing (today: words, 0.1 XP/word)
-
-- **Fields:** Words (B, P) · Duration · Project, text (P) · Type: Fiction, Non-fiction, Poetry,
-  Blog, Screenplay, Academic, Copywriting (P) · Stage: Planning, Drafting, Editing (P).
-- **XP:** the skill's XP per word (0.1). Planning and editing sessions earn 2/min instead, so they
-  aren't worth nothing.
-- **Stats:** total words · best day · words this month · projects.
-- **Charts:** words per week · words by project.
-- **Milestones:** 1,000-word day · 10,000 words · 50,000 words (a novel's worth) · 100,000 words.
-
-### Photography (today: a 50 XP session)
-
-- **Fields:** Activity: Shooting, Editing, Studying (B, P) · Genre: Street, Landscape, Portrait,
-  Wildlife, Macro, Events, Product, Night sky (P) · Camera: Phone, Mirrorless / DSLR, Film (P) ·
-  Shots taken · Keepers · Duration.
-- **XP:** the skill's session XP (50); 2/min when a duration is logged.
-- **Stats:** sessions · keepers · keeper rate · favourite genre.
-- **Charts:** keepers per week · sessions by genre.
-- **Milestones:** 50 sessions · 100 keepers · 1,000 shots.
-
-### Woodworking (today: time only)
-
-- **Fields:** Duration (B, P) · Project, text (P) · Work: Design, Cutting, Joinery, Turning,
-  Carving, Finishing, Repairs (P) · Tools: Hand tools, Power tools, Both (P) · Project finished,
-  toggle.
-- **XP:** 2/min. **Stats:** hours · projects finished · time by type of work.
-- **Charts:** minutes per week. **Milestones:** first finished project · 50 hours.
-
-### Game Making (today: time only)
-
-- **Fields:** Duration (B, P) · Project, text (P) · Focus: Programming, Art, Design, Audio, Level
-  design, Writing, Testing (P) · Engine: Godot, Unity, Unreal, GameMaker, Custom (P) · Game jam,
-  toggle · Shipped a build, toggle.
-- **XP:** 2/min. **Stats:** hours · jams · builds shipped.
-- **Charts:** minutes per week · time by focus. **Milestones:** first game jam · first shipped build
-  · 100 hours.
 
 ## Social
 
@@ -385,30 +224,6 @@ happened, which day of the split it was, and how hard it felt.
   Visit (P) · How it was.
 - **XP:** 2/min. **Stats:** hours · visits · most common activity. **Charts:** minutes per week.
 - **Milestones:** 10 hours · 50 visits.
-
-### Public Speaking (today: an 80 XP session, hard)
-
-- **Fields:** Type: Talk, Presentation, Toastmasters, Meeting, Reading at church, Speech, Podcast,
-  Teaching (B, P) · Duration · Audience, people · How it went, 1–5.
-- **XP:** the skill's session XP (80); 3/min when a duration is logged (speaking is intense).
-- **Stats:** talks · biggest audience · longest talk · total audience.
-- **Charts:** talks per month · talks by type.
-- **Milestones:** first talk · 10 talks · an audience of 100 or more.
-
-### Networking (today: a 50 XP session)
-
-- **Fields:** Event: Meetup, Conference, Coffee chat, Online, Outreach (B, P) · New contacts ·
-  Followed up, toggle · Duration.
-- **XP:** the skill's session XP (50) + 5 per new contact.
-- **Stats:** events · new contacts · follow-up rate. **Charts:** contacts per month.
-- **Milestones:** 10 events · 50 contacts.
-
-### Volunteering (today: time only)
-
-- **Fields:** Duration (B, P) · Organisation, text (P) · Cause: Community, Church, Environment,
-  Coaching, Charity shop, Food bank, Older people, Young people, Animals (P) · Role, text (P).
-- **XP:** 2/min. **Stats:** hours · hours by cause · organisations.
-- **Charts:** minutes per week · hours by cause. **Milestones:** 10 hours · 50 hours · 100 hours.
 
 ## Life
 
@@ -456,14 +271,6 @@ happened, which day of the split it was, and how hard it felt.
 
 ## Career
 
-### Deep Work (today: time only)
-
-- **Fields:** Duration (B, P) · Project or task, text (P) · Focus, 1–5 · Interruptions, count ·
-  Pomodoros, count.
-- **XP:** 2/min. **Stats:** hours · longest block · average focus · best day.
-- **Charts:** minutes per week · focus per session.
-- **Milestones:** a 4-hour day · 100 hours · 500 hours.
-
 ### Side Project (today: time only)
 
 - **Fields:** Duration (B, P) · Project, text (P) · Work: Building, Marketing, Planning, Research,
@@ -479,16 +286,6 @@ happened, which day of the split it was, and how hard it felt.
 - **Charts:** minutes per week. **Milestones:** first certification · 50 hours.
 
 ## Wellbeing
-
-### Meditation (today: time only)
-
-- **Fields:** Duration (B, P) · Practice: Breath, Body scan, Loving-kindness, Mindfulness,
-  Visualisation, Mantra, Walking, Christian meditation (P) · Guided, toggle (P) · Calm before, 1–5
-  · Calm after, 1–5.
-- **XP:** 2/min.
-- **Stats:** sessions · total time · longest sit · average change in calm.
-- **Charts:** minutes per week · calm after each session.
-- **Milestones:** a 20-minute sit · a 45-minute sit · 100 sessions · 50 hours.
 
 ### Journaling (today: a 30 XP session)
 

@@ -24,12 +24,7 @@ const KEYWORDS: [definitionKey: string, pattern: RegExp][] = [
   ['prayer', /\b(pray(?:er|ed|ing)?|rosary|hallow|mass|examen|novena)\b/i],
   ['gym', /\b(liftoff|gym|workout|lifting|push day|pull day|leg day|bench|squat|deadlift)\b/i],
   ['running', /\b(run|running|ran|jog|jogging|parkrun|marathon|5k|10k)\b/i],
-  ['cycling', /\b(ride|riding|rode|cycling|cycle|bike|biking)\b/i],
-  ['swimming', /\b(swim|swimming|swam|pool)\b/i],
   ['walking', /\b(walk|walking|hike|hiking|steps)\b/i],
-  ['yoga', /\byoga\b/i],
-  ['meditation', /\b(meditat\w*|mindful\w*|headspace|calm app)\b/i],
-  ['chess', /\b(chess|lichess|checkmate)\b/i],
   ['language', /\b(duolingo|language|spanish|french|german|italian|irish|japanese)\b/i],
   ['reading', /\b(read|reading|pages?|chapter|kindle|goodreads)\b/i],
 ]

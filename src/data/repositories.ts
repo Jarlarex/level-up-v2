@@ -18,6 +18,7 @@ import type {
   Settings,
   Skill,
 } from './types'
+import type { TrimReport } from './libraryTrim'
 
 export const skills = new Repository<Skill>(() => db().skills)
 export const entries = new Repository<Entry>(() => db().entries)
@@ -86,4 +87,16 @@ export async function setBackupState(patch: Partial<BackupState>): Promise<Backu
   const next = { ...(await getBackupState()), ...patch }
   await db().meta.put({ key: 'backup', value: next })
   return next
+}
+
+/** What the library trim did on this device, until the notice on Today is dismissed. */
+export async function getTrimNotice(): Promise<TrimReport | null> {
+  const row = await db().meta.get('libraryTrim')
+  return row?.key === 'libraryTrim' && !row.value.dismissed ? row.value.report : null
+}
+
+export async function dismissTrimNotice(): Promise<void> {
+  const row = await db().meta.get('libraryTrim')
+  if (row?.key === 'libraryTrim')
+    await db().meta.put({ key: 'libraryTrim', value: { ...row.value, dismissed: true } })
 }

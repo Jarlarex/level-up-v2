@@ -12,7 +12,7 @@ This is version 2, a clean rebuild of `../life-app` that uses the original's not
 
 ## What's in it
 
-- **Skills.** 47 built-in skills, each with its own log fields, stats, charts, records and
+- **Skills.** 28 built-in skills, each with its own log fields, stats, charts, records and
   milestones. Level Up is the scoreboard, not the tracker: where a dedicated app keeps the detail
   (a lifting app, Strava, Hallow, a chess site), the log records only that the session happened.
   Gym is the day of your split, a duration and how hard it was, with optional top sets and PRs.

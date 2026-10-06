@@ -7,43 +7,17 @@ import {
   f,
   fmt,
   line,
-  minutesOf,
   num,
   opts,
   optionLabel,
   sessionXp,
   str,
   sum,
-  timeOnly,
   withinDays,
 } from '../helpers'
 import type { LoggedEntry, SkillDefinition, Values } from '../types'
 
-const minutesLine = (v: Values) => num(v, 'minutes') && fmt.hours(num(v, 'minutes')!)
-
 // ── Wellbeing ───────────────────────────────────────────────────────────────────────────────
-
-export const meditation: SkillDefinition = {
-  key: 'meditation',
-  name: 'Meditation',
-  icon: 'sun',
-  category: 'wellbeing',
-  description: 'Time sat. Your meditation app keeps the rest.',
-  weights: { discipline: 1 },
-  legacyMode: 'time',
-  scoreboard: true,
-  fields: [f.duration({ basic: true, required: true, presets: [5, 10, 15, 20, 30] })],
-  xp: timeOnly,
-  summary: (v) => line(minutesLine(v)),
-  stats: [common.sessions(), common.time(), common.longest('Longest sit')],
-  charts: [common.minutesPerWeek()],
-  milestones: [
-    common.best('sit20', 'A 20-minute sit', 20, minutesOf),
-    common.best('sit45', 'A 45-minute sit', 45, minutesOf),
-    common.sessionsMilestone(100),
-    common.hoursMilestone(50),
-  ],
-}
 
 const journalType = f.select(
   'type',

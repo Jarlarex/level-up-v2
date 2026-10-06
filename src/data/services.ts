@@ -360,3 +360,8 @@ export async function prestigeSkill(skillId: string, now = Date.now()): Promise<
     })
   ).diff
 }
+
+/** Archived skills leave the log, picker and suggestions; their history and XP stay. */
+export async function setArchived(id: string, archived: boolean, now = Date.now()) {
+  return skills.update(id, { archived }, now)
+}

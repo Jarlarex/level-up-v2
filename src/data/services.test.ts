@@ -102,8 +102,8 @@ describe('skills', () => {
     const strength = await createSkill({ ...guitar, name: 'Strength', parentId: fitness.id })
     await expect(updateSkill(fitness.id, { parentId: strength.id })).rejects.toThrow('ancestor')
     await expect(createSkill({ ...guitar, parentId: 'ghost' })).rejects.toThrow('Parent')
-    const renamed = await updateSkill(strength.id, { name: 'Strength Training' })
-    expect(renamed.name).toBe('Strength Training')
+    const renamed = await updateSkill(strength.id, { name: 'Lifting' })
+    expect(renamed.name).toBe('Lifting')
     expect(strength.sortOrder).toBe(1)
   })
 

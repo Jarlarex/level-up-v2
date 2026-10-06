@@ -1,4 +1,5 @@
 import type { SkillConfig } from '../skills/types'
+import type { TrimReport } from './libraryTrim'
 import type {
   AttributeWeights,
   DayKey,
@@ -204,7 +205,10 @@ export interface BackupState {
 }
 
 /** Per-device state: never exported, never synced. */
-export type MetaRecord = { key: 'daily'; value: DailyState } | { key: 'backup'; value: BackupState }
+export type MetaRecord =
+  | { key: 'daily'; value: DailyState }
+  | { key: 'backup'; value: BackupState }
+  | { key: 'libraryTrim'; value: { report: TrimReport; dismissed: boolean } }
 
 /** Unlocks are sticky: once earned, deleting history never revokes them. */
 export interface AchievementUnlock extends BaseRecord {

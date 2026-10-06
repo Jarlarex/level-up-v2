@@ -142,7 +142,7 @@ describe('every definition', () => {
   it('includes Gym, Prayer and Scripture, and every old template', () => {
     for (const key of ['gym', 'prayer', 'scripture'])
       expect(DEFINITIONS.map((d) => d.key)).toContain(key)
-    expect(DEFINITIONS.length).toBeGreaterThanOrEqual(47)
+    expect(DEFINITIONS.length).toBe(24)
   })
 
   it('prices sample and empty values as finite, non-negative XP', () => {
@@ -167,7 +167,7 @@ describe('every definition', () => {
   it('keeps scoreboard skills to at most one choice on a first log', () => {
     const scoreboard = DEFINITIONS.filter((d) => d.scoreboard)
     expect(scoreboard.map((d) => d.key)).toEqual(
-      expect.arrayContaining(['gym', 'prayer', 'scripture', 'running', 'chess', 'meditation']),
+      expect.arrayContaining(['gym', 'prayer', 'scripture', 'running', 'walking', 'language']),
     )
     for (const def of scoreboard) {
       const ctx = ctxOf(def)

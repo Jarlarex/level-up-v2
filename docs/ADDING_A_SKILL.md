@@ -20,30 +20,35 @@ Pick the file for its category (`fitness.ts`, `mind.ts`, `faith.ts`…), or add 
 fits. This is a complete, real example:
 
 ```ts
-const practice = f.select('practice', 'Practice', opts('Breath', 'Body scan', 'Mantra'))
+const stretchFocus = f.select(
+  'focus',
+  'Focus',
+  opts('Full body', 'Hips', 'Hamstrings', 'Shoulders', 'Back', 'After a run'),
+)
 
-export const meditation: SkillDefinition = {
-  key: 'meditation', // permanent: stored on skills, never rename it
-  name: 'Meditation',
-  icon: 'sun', // a key from src/content/icons.ts
-  category: 'wellbeing', // a key from src/content/categories.ts
-  description: 'Sits by practice, with how calm you felt before and after.',
-  weights: { discipline: 1 }, // attributes it trains, 0–1
+export const stretching: SkillDefinition = {
+  key: 'stretching', // permanent: stored on skills, never rename it
+  name: 'Stretching',
+  icon: 'wind', // a key from src/content/icons.ts
+  category: 'fitness', // a key from src/content/categories.ts
+  description: 'Time by focus area and type of stretching.',
+  difficulty: 'easy',
+  weights: { endurance: 0.4, discipline: 0.4 }, // attributes it trains, 0–1
   legacyMode: 'time', // closest plain tracking mode, see below
   fields: [
-    f.duration({ basic: true, required: true, presets: [5, 10, 20] }),
-    practice,
-    f.rating('calmAfter', 'Calm after'),
+    f.duration({ basic: true, required: true, presets: [5, 10, 15, 20, 30] }),
+    stretchFocus,
+    f.select('type', 'Type', opts('Static', 'Dynamic', 'Foam rolling', 'Mobility drills')),
   ],
-  xp: timeOnly,
+  xp: (v, ctx) => ({ base: timeXp(v, ctx), effort: effortOf(v, 0) }),
   summary: (v) =>
     line(
       num(v, 'minutes') && fmt.hours(num(v, 'minutes')!),
-      optionLabel(practice, str(v, 'practice')),
+      optionLabel(stretchFocus, str(v, 'focus')),
     ),
-  stats: [common.sessions(), common.time(), common.longest('Longest sit')],
-  charts: [common.minutesPerWeek()],
-  milestones: [common.best('sit20', 'A 20-minute sit', 20, minutesOf), common.hoursMilestone(50)],
+  stats: [common.sessions(), common.time(), common.favourite(stretchFocus, 'Most common focus')],
+  charts: [common.minutesPerWeek(), common.timeBy(stretchFocus, 'Time by focus')],
+  milestones: [common.hoursMilestone(10), common.sessionsMilestone(50)],
 }
 ```
 
@@ -73,7 +78,7 @@ Add a focused test as well if the skill has its own maths, as Gym's PRs and Scri
 ## Scoreboard or tracker?
 
 Level Up is the scoreboard, not the tracker. If a dedicated app obviously keeps the detail for
-this activity (a lifting app, Strava, a chess site, a meditation or prayer app), log only what's
+this activity (a lifting app, Strava, Duolingo, a prayer app), log only what's
 needed to award XP, keep a streak and show progress: usually a duration, plus one headline
 number or choice. Don't add fields people would be copying out of the other app.
 
@@ -178,6 +183,15 @@ values. For anything smarter, add `prefill(history, ctx)`. Two examples:
 `defaultConfig` holds the starting option lists or library. The skill editor's "Lists and
 options" section edits a copy saved on the skill, so the definition's defaults never change.
 Removing an option only hides it from the form: old entries keep their value and their label.
+
+## Removing a skill
+
+Take its definition out of `ALL_DEFINITIONS` and add its key to `RETIRED_SKILLS` in
+`src/data/libraryTrim.ts`, with `mergeInto` if its history belongs in another skill. Then add a
+database version in `src/data/db.ts` that runs `trimLibrary`. Existing skills with entries are
+moved or archived (never deleted), empty ones are removed, backups imported later get the same
+treatment, and Today shows a one-time note of what happened. Keep the key in `RETIRED_SKILLS`
+for good.
 
 ## Legacy mode and old data
 
