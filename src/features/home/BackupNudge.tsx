@@ -18,7 +18,8 @@ import type { World } from '../../data/world'
 export function BackupNudge({ world }: { world: World }) {
   const toast = useUi((s) => s.toast)
   const [busy, setBusy] = useState(false)
-  const now = Date.now()
+  // Day-level precision, so the time the card first rendered is plenty.
+  const [now] = useState(() => Date.now())
   if (isDemo() || !shouldNudgeBackup(world.backup, world.entries, now)) return null
   const days = daysSinceBackup(world.backup, world.entries, now)!
 

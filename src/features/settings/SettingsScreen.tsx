@@ -278,6 +278,7 @@ function DataSection() {
   const navigate = useNavigate()
   const file = useRef<HTMLInputElement>(null)
   const [withPhotos, setWithPhotos] = useState(false)
+  const [openedAt] = useState(() => Date.now())
   const [preview, setPreview] = useState<BackupPreview | null>(null)
   const [wiping, setWiping] = useState(false)
   const [persisted, setPersisted] = useState<PersistState | null>(null)
@@ -294,7 +295,7 @@ function DataSection() {
     await exportAndRecord({ photos: withPhotos })
     toast('Backup saved')
   }
-  const days = world ? daysSinceBackup(world.backup, [], Date.now()) : null
+  const days = world ? daysSinceBackup(world.backup, [], openedAt) : null
   const lastBackup =
     !world || world.backup.lastExportAt === null
       ? 'No backup from this device yet.'
