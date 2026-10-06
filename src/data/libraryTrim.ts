@@ -75,6 +75,18 @@ export const RENAMED_KEYS: Record<string, string> = {
 /** A definition key as it is now. */
 export const currentKey = (key: string) => RENAMED_KEYS[key] ?? key
 
+/**
+ * Fields a definition no longer has, by definition key. Their values come off old entries; none
+ * of them ever counted towards XP.
+ */
+export const DROPPED_FIELDS: Record<string, string[]> = {
+  // "Practice or study": any session counts the same.
+  'language-learning': ['study'],
+  programming: ['study'],
+  guitar: ['study'],
+  'professional-skills': ['study'],
+}
+
 /** Push-ups was widened into Calisthenics. */
 const RENAMED: Record<string, { from: string; to: string; icon?: [from: string, to: string] }> = {
   calisthenics: { from: 'Push-ups', to: 'Calisthenics', icon: ['dumbbell', 'bodyweight'] },
@@ -180,6 +192,7 @@ async function mergeTarget(t: TrimTables, key: string, now: number): Promise<Ski
 /**
  * Brings a database (or what a backup brought in) up to the current skill library:
  * - Skills linked by an old definition key get the current one.
+ * - Entries lose the values of fields their definition dropped.
  * - Strength Training's entries move to Gym, Woodworking's to DIY & Repairs (each created if
  *   missing). Moved entries are priced by their new skill, which prices time the same way, so
  *   they keep their XP. Quests, habits and sub-skills follow them.
@@ -200,8 +213,25 @@ export async function trimLibrary(
 
   for (const skill of live(await t.skills.toArray())) {
     const key = skill.definitionKey
-    if (key && RENAMED_KEYS[key] && mine(skill))
+    if (key && RENAMED_KEYS[key])
       await t.skills.put({ ...skill, definitionKey: RENAMED_KEYS[key], updatedAt: now })
+  }
+
+  const keyOf = new Map(live(await t.skills.toArray()).map((s) => [s.id, s.definitionKey ?? '']))
+  for (const e of live(await t.entries.toArray())) {
+    const drop = DROPPED_FIELDS[keyOf.get(e.skillId) ?? '']?.filter(
+      (k) => e.details && k in e.details,
+    )
+    if (!drop?.length) continue
+    const details = Object.fromEntries(
+      Object.entries(e.details!).filter(([k]) => !drop.includes(k)),
+    )
+    const { details: _, ...rest } = e
+    await t.entries.put({
+      ...rest,
+      ...(Object.keys(details).length > 0 && { details }),
+      updatedAt: now,
+    })
   }
 
   const entries = live(await t.entries.toArray())

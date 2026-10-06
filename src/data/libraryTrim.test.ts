@@ -84,17 +84,22 @@ describe('trimming the skill library', () => {
         skill('med', 'Meditation', 'meditation'),
         skill('push', 'Push-ups', 'pushups', 'amount', { icon: 'bike' }),
         skill('pals', 'Time with Friends', 'friends', 'session'),
+        skill('code', 'Programming', 'programming'),
+        skill('es', 'Spanish', 'language'),
       ])
-    await old
-      .table('entries')
-      .bulkAdd([
-        entry('g1', 'gym', 2, { details: { category: 'push' }, pricing: 'definition' }),
-        entry('s1', 'str', 3),
-        entry('s2', 'str', 4, { details: { focus: 'core' }, pricing: 'definition' }),
-        entry('w1', 'wood', 5),
-        entry('c1', 'chess', 6, { minutes: undefined }),
-        entry('p1', 'push', 7, { minutes: undefined, amount: 40 }),
-      ])
+    await old.table('entries').bulkAdd([
+      entry('g1', 'gym', 2, { details: { category: 'push' }, pricing: 'definition' }),
+      entry('s1', 'str', 3),
+      entry('s2', 'str', 4, { details: { focus: 'core' }, pricing: 'definition' }),
+      entry('w1', 'wood', 5),
+      entry('c1', 'chess', 6, { minutes: undefined }),
+      entry('p1', 'push', 7, { minutes: undefined, amount: 40 }),
+      entry('k1', 'code', 8, {
+        details: { project: 'Level Up', study: 'study' },
+        pricing: 'definition',
+      }),
+      entry('l1', 'es', 9, { details: { study: 'practice' }, pricing: 'definition' }),
+    ])
     await old.table('habits').add({
       ...base,
       id: 'h',
@@ -161,6 +166,10 @@ describe('trimming the skill library', () => {
     // The parent share setting is gone; other tuning stays.
     expect((await d.settings.get('settings'))!.value.xpOverrides).toEqual({ streakBonusCap: 0.4 })
 
+    // "Practice or study" is gone from every entry; the rest of each entry stays, XP unchanged.
+    expect((await d.entries.get('k1'))!.details).toEqual({ project: 'Level Up' })
+    expect(await d.entries.get('l1')).not.toHaveProperty('details')
+
     // Old definition keys are the current ones now.
     expect(skills.get('pals')!.definitionKey).toBe('time-with-friends')
 
@@ -177,6 +186,8 @@ describe('trimming the skill library', () => {
     const w = await loadWorld(TODAY)
     expect(w.progress.entryXp.get('s1')!.base).toBe(60)
     expect(w.progress.entryXp.get('w1')!.base).toBe(60)
+    expect(w.progress.entryXp.get('k1')!.base).toBe(60)
+    expect(w.progress.entryXp.get('l1')!.base).toBe(60)
 
     // The notice says what happened.
     expect(await getTrimNotice()).toEqual({

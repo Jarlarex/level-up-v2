@@ -122,13 +122,6 @@ Options common to all fields:
   with one car in the list needs no tap.
 - `hint` puts a short line under a select's chips, for example where to edit its list.
 
-## Study or practice
-
-There is no Studying skill. Study time belongs to the skill being studied. For a skill people
-also study (a language, programming, an instrument, work skills), add `STUDY_FIELD` from
-`src/skills/helpers.ts` to its fields and `common.studyTime()` to its stats. The log then has a
-"Practice or study" choice under "More details", and the skill page shows study time separately.
-
 Two values have fixed keys: `minutes` and `amount`. They're stored on the entry itself, because
 the XP engine, quests and insights read them. Every other key is stored in `entry.details`.
 
@@ -194,6 +187,13 @@ values. For anything smarter, add `prefill(history, ctx)`. Two examples:
 `defaultConfig` holds the starting option lists or library. The skill editor's "Lists and
 options" section edits a copy saved on the skill, so the definition's defaults never change.
 Removing an option only hides it from the form: old entries keep their value and their label.
+
+## Removing a field
+
+Take it out of the definition, then list its key under the definition's key in `DROPPED_FIELDS`
+in `src/data/libraryTrim.ts` and add a database version that runs `trimLibrary`. Old entries
+(and backups imported later) lose that value and keep everything else. Only do this for a field
+that never counted towards XP; if it did, keep reading it in `xp()` so old entries keep their XP.
 
 ## Removing a skill
 

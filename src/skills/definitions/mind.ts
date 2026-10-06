@@ -15,8 +15,6 @@ import {
   timeOnly,
   timeXp,
   topText,
-  STUDY_FIELD,
-  isStudy,
   distinctText,
   minutesOf,
 } from '../helpers'
@@ -156,20 +154,13 @@ export const languageLearning: SkillDefinition = {
     f.duration({ basic: true, required: true, presets: [10, 15, 30, 45, 60] }),
     f.text('language', 'Language', { placeholder: 'e.g. Spanish' }),
     f.select('level', 'Level now', CEFR),
-    STUDY_FIELD,
   ],
   // Words left the form; sessions that noted them keep the XP they earned.
   xp: (v, ctx) => ({ base: timeXp(v, ctx) + (num(v, 'words') ?? 0), effort: effortOf(v, 0) }),
-  summary: (v) =>
-    line(
-      num(v, 'minutes') && fmt.hours(num(v, 'minutes')!),
-      str(v, 'language'),
-      isStudy(v) && 'study',
-    ),
+  summary: (v) => line(num(v, 'minutes') && fmt.hours(num(v, 'minutes')!), str(v, 'language')),
   stats: [
     common.time(),
     common.sessions(),
-    common.studyTime(),
     {
       key: 'level',
       label: 'Current level',
@@ -215,7 +206,6 @@ export const programming: SkillDefinition = {
     f.text('project', 'Project'),
     f.text('stack', 'Language or stack', { placeholder: 'e.g. TypeScript' }),
     codeActivity,
-    STUDY_FIELD,
     f.number('commits', 'Commits', { prefill: false }),
   ],
   xp: timeOnly,
@@ -224,13 +214,11 @@ export const programming: SkillDefinition = {
       num(v, 'minutes') && fmt.hours(num(v, 'minutes')!),
       str(v, 'project'),
       optionLabel(codeActivity, str(v, 'activity')),
-      isStudy(v) && 'study',
       num(v, 'commits') && `${num(v, 'commits')} commits`,
     ),
   stats: [
     common.time('Hours'),
     common.sessions(),
-    common.studyTime(),
     {
       key: 'commits',
       label: 'Commits',

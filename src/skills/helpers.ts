@@ -30,22 +30,6 @@ export const opts = (...labels: string[]): Option[] =>
     label,
   }))
 
-/**
- * There's no Studying skill: study time is logged under the skill being studied. Skills where
- * that happens (Programming, Language Learning, Guitar, Professional Skills) mark a session as
- * practice or study with this field.
- */
-export const STUDY_FIELD: FieldDef = {
-  key: 'study',
-  label: 'Practice or study',
-  type: 'select',
-  options: [
-    { value: 'practice', label: 'Practice' },
-    { value: 'study', label: 'Study' },
-  ],
-}
-export const isStudy = (v: Values) => v.study === 'study'
-
 export const f = {
   duration: (extra: Extra<'duration'> = {}): FieldDef => ({
     key: 'minutes',
@@ -274,18 +258,6 @@ export const line = (...parts: unknown[]) =>
 // ── Common stats, charts and milestones ─────────────────────────────────────────────────────
 
 export const common = {
-  /** Time logged as study (see STUDY_FIELD); hidden until there is some. */
-  studyTime: (): StatDef => ({
-    key: 'study',
-    label: 'Study time',
-    compute: (es) => {
-      const m = sum(
-        es.filter((e) => isStudy(e.values)),
-        minutesOf,
-      )
-      return m ? fmt.hours(m) : null
-    },
-  }),
   sessions: (label = 'Sessions'): StatDef => ({
     key: 'sessions',
     label,

@@ -10,8 +10,6 @@ import {
   optionLabel,
   str,
   timeOnly,
-  STUDY_FIELD,
-  isStudy,
   sum,
   bool,
 } from '../helpers'
@@ -50,7 +48,6 @@ export const guitar: SkillDefinition = {
   fields: [
     f.duration({ basic: true, required: true, presets: [15, 20, 30, 45, 60] }),
     guitarFocus,
-    STUDY_FIELD,
     f.text('piece', 'Song or piece', { basic: true }),
     f.number('bpm', 'Metronome', { unit: 'bpm', step: 2, min: 30, max: 300 }),
     f.select('instrument', 'Instrument', opts('Acoustic', 'Electric', 'Classical', 'Bass')),
@@ -62,13 +59,11 @@ export const guitar: SkillDefinition = {
       minutesLine(v),
       optionLabel(guitarFocus, str(v, 'focus')),
       str(v, 'piece'),
-      isStudy(v) && 'study',
       num(v, 'bpm') && `${num(v, 'bpm')} bpm`,
     ),
   stats: [
     common.time('Hours'),
     common.sessions(),
-    common.studyTime(),
     {
       key: 'pieces',
       label: 'Songs practised',

@@ -77,8 +77,7 @@ Speaking, Networking, Volunteering, Deep Work and Meditation.
 - Any other retired skill with history is archived with it, and can be unarchived from Skills.
 - Retired skills with nothing logged are removed.
 - The same applies to backups imported later. Today shows a one-time note of what happened.
-- Study time is logged under the skill being studied: Programming, Language Learning, Guitar and
-  Professional Skills mark a session as practice or study.
+- Study time is logged under the skill being studied, and counts like any other session of it.
 
 ## Fitness
 

@@ -496,28 +496,18 @@ describe('calisthenics', () => {
 })
 
 describe('study time', () => {
-  it('is marked on the skill being studied, not a separate Studying skill', () => {
+  it('counts as a session of the skill studied, with nothing to mark', () => {
     expect(DEFINITIONS.some((d) => d.key === 'studying')).toBe(false)
-    for (const key of ['programming', 'language-learning', 'guitar', 'professional-skills']) {
-      const def = DEFINITIONS.find((d) => d.key === key)!
+    for (const def of DEFINITIONS) {
       expect(
         def.fields.some((f) => f.key === 'study'),
-        key,
-      ).toBe(true)
+        def.key,
+      ).toBe(false)
       expect(
         def.stats.some((s) => s.key === 'study'),
-        key,
-      ).toBe(true)
+        def.key,
+      ).toBe(false)
     }
-    const prog = DEFINITIONS.find((d) => d.key === 'programming')!
-    const ctx = ctxOf(prog)
-    const es = [
-      logged({ minutes: 90, study: 'study' }),
-      logged({ minutes: 60, study: 'practice' }),
-      logged({ minutes: 30 }),
-    ]
-    expect(prog.stats.find((s) => s.key === 'study')!.compute(es, ctx)).toBe('1 h 30 min')
-    expect(prog.summary({ minutes: 90, study: 'study' }, ctx)).toBe('1 h 30 min · study')
   })
 })
 
