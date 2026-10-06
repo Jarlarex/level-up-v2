@@ -233,108 +233,110 @@ describe('trimming the skill library', () => {
     expect(isEmptyReport(again)).toBe(true)
   })
 
-  it('deletes skills an earlier trim archived, and everything that pointed at them', async () => {
-    await Dexie.delete(NAME)
-    const old = new Dexie(NAME)
-    old.version(8).stores(V7)
-    await old
-      .table('skills')
-      .bulkAdd([
-        skill('gym', 'Gym', 'gym', 'session'),
-        skill('yoga', 'Yoga', 'yoga', 'time', { archived: true, parentId: 'gym' }),
-        skill('flow', 'Flow', null as unknown as string, 'time', { parentId: 'yoga' }),
-        skill('chess', 'Chess', 'chess', 'session', { deletedAt: 5 }),
+  // v9 may have run only partly (it was being written while a tab hot-reloaded); v10 finishes.
+  for (const from of [8, 9])
+    it(`deletes skills an earlier trim archived, and everything that pointed at them (from v${from})`, async () => {
+      await Dexie.delete(NAME)
+      const old = new Dexie(NAME)
+      old.version(from).stores(V7)
+      await old
+        .table('skills')
+        .bulkAdd([
+          skill('gym', 'Gym', 'gym', 'session'),
+          skill('yoga', 'Yoga', 'yoga', 'time', { archived: true, parentId: 'gym' }),
+          skill('flow', 'Flow', null as unknown as string, 'time', { parentId: 'yoga' }),
+          skill('chess', 'Chess', 'chess', 'session', { deletedAt: 5 }),
+        ])
+      // Ten entries in all, eight of them Yoga's.
+      await old
+        .table('entries')
+        .bulkAdd([
+          entry('g1', 'gym', 1),
+          entry('g2', 'gym', 2),
+          ...[1, 2, 3, 4, 5, 6, 7, 8].map((day) =>
+            entry(`y${day}`, 'yoga', day, { photoId: day === 1 ? 'ph' : undefined }),
+          ),
+          entry('c1', 'chess', 3, { deletedAt: 5 }),
+        ])
+      await old.table('photos').add({ ...base, id: 'ph', entryId: 'y1', mime: 'image/jpeg' })
+      await old.table('prestiges').add({ ...base, id: 'star', skillId: 'yoga' })
+      await old.table('habits').add({
+        ...base,
+        id: 'h',
+        title: 'Stretch',
+        icon: 'wind',
+        color: '#7d9b6a',
+        kind: 'do',
+        schedule: { type: 'daily' },
+        skillId: 'yoga',
+        xp: 5,
+        startDay: '2026-03-01',
+        archived: false,
+        sortOrder: 0,
+      })
+      await old.table('quests').add({
+        ...base,
+        id: 'q',
+        title: 'Yoga twice',
+        notes: '',
+        kind: 'weekly',
+        repeat: true,
+        startDay: '2026-03-01',
+        deadline: null,
+        condition: { type: 'sessions', target: 2, skillId: 'yoga' },
+        steps: [],
+        skillIds: ['yoga', 'gym'],
+        xpReward: 50,
+        goldReward: 10,
+        source: { type: 'user' },
+        archived: false,
+      })
+      await old.table('achievementUnlocks').bulkAdd([
+        { ...base, id: 'u1', achievementId: 'first-log' },
+        { ...base, id: 'u2', achievementId: 'log-10' },
       ])
-    // Ten entries in all, eight of them Yoga's.
-    await old
-      .table('entries')
-      .bulkAdd([
-        entry('g1', 'gym', 1),
-        entry('g2', 'gym', 2),
-        ...[1, 2, 3, 4, 5, 6, 7, 8].map((day) =>
-          entry(`y${day}`, 'yoga', day, { photoId: day === 1 ? 'ph' : undefined }),
-        ),
-        entry('c1', 'chess', 3, { deletedAt: 5 }),
+      await old.table('settings').add({
+        key: 'settings',
+        value: { profile: { name: 'Robin', avatar: 'ranger', onboarded: true, titleId: 'log-10' } },
+        updatedAt: 1,
+      })
+      await old.table('meta').add({
+        key: 'libraryTrim',
+        value: { report: { moved: [], archived: [{ name: 'Yoga', entries: 8 }] }, dismissed: true },
+      })
+      old.close()
+
+      await switchDatabase(NAME)
+      const d = db()
+
+      // Yoga and its entries, photo and prestige star are gone for good, tombstoned Chess too.
+      expect((await d.skills.toArray()).map((s) => s.id).sort()).toEqual(['flow', 'gym'])
+      expect((await d.entries.toArray()).map((e) => e.id).sort()).toEqual(['g1', 'g2'])
+      expect(await d.photos.count()).toBe(0)
+      expect(await d.prestiges.count()).toBe(0)
+      // Nothing points at it: the habit is unlinked, its sub-skill moved up, the quest is manual.
+      expect((await d.habits.get('h'))!.skillId).toBeNull()
+      expect((await d.skills.get('flow'))!.parentId).toBe('gym')
+      expect(await d.quests.get('q')).toMatchObject({
+        skillIds: ['gym'],
+        condition: { type: 'manual' },
+      })
+      const notice = (await getTrimNotice())!
+      expect(notice.deleted).toEqual([{ name: 'Yoga', entries: 8, xp: expect.any(Number) }])
+      expect(notice.deleted[0]!.xp).toBeGreaterThan(8 * 60)
+
+      // Achievements are checked again: ten entries are down to two, so "10 activities" goes, and
+      // with it the title it was standing in for here. "First Steps" stays.
+      expect((await recheckAchievements()).map((a) => a.id)).toEqual(['log-10'])
+      expect((await d.achievementUnlocks.toArray()).map((u) => u.achievementId)).toEqual([
+        'first-log',
       ])
-    await old.table('photos').add({ ...base, id: 'ph', entryId: 'y1', mime: 'image/jpeg' })
-    await old.table('prestiges').add({ ...base, id: 'star', skillId: 'yoga' })
-    await old.table('habits').add({
-      ...base,
-      id: 'h',
-      title: 'Stretch',
-      icon: 'wind',
-      color: '#7d9b6a',
-      kind: 'do',
-      schedule: { type: 'daily' },
-      skillId: 'yoga',
-      xp: 5,
-      startDay: '2026-03-01',
-      archived: false,
-      sortOrder: 0,
+      expect((await d.settings.get('settings'))!.value.profile.titleId).toBeNull()
+      // Only once.
+      expect(await recheckAchievements()).toEqual([])
+      const w = await loadWorld(TODAY)
+      expect(w.achievementStats.entries).toBe(2)
     })
-    await old.table('quests').add({
-      ...base,
-      id: 'q',
-      title: 'Yoga twice',
-      notes: '',
-      kind: 'weekly',
-      repeat: true,
-      startDay: '2026-03-01',
-      deadline: null,
-      condition: { type: 'sessions', target: 2, skillId: 'yoga' },
-      steps: [],
-      skillIds: ['yoga', 'gym'],
-      xpReward: 50,
-      goldReward: 10,
-      source: { type: 'user' },
-      archived: false,
-    })
-    await old.table('achievementUnlocks').bulkAdd([
-      { ...base, id: 'u1', achievementId: 'first-log' },
-      { ...base, id: 'u2', achievementId: 'log-10' },
-    ])
-    await old.table('settings').add({
-      key: 'settings',
-      value: { profile: { name: 'Robin', avatar: 'ranger', onboarded: true, titleId: 'log-10' } },
-      updatedAt: 1,
-    })
-    await old.table('meta').add({
-      key: 'libraryTrim',
-      value: { report: { moved: [], archived: [{ name: 'Yoga', entries: 8 }] }, dismissed: true },
-    })
-    old.close()
-
-    await switchDatabase(NAME)
-    const d = db()
-
-    // Yoga and its entries, photo and prestige star are gone for good, tombstoned Chess too.
-    expect((await d.skills.toArray()).map((s) => s.id).sort()).toEqual(['flow', 'gym'])
-    expect((await d.entries.toArray()).map((e) => e.id).sort()).toEqual(['g1', 'g2'])
-    expect(await d.photos.count()).toBe(0)
-    expect(await d.prestiges.count()).toBe(0)
-    // Nothing points at it: the habit is unlinked, its sub-skill moved up, the quest is manual.
-    expect((await d.habits.get('h'))!.skillId).toBeNull()
-    expect((await d.skills.get('flow'))!.parentId).toBe('gym')
-    expect(await d.quests.get('q')).toMatchObject({
-      skillIds: ['gym'],
-      condition: { type: 'manual' },
-    })
-    const notice = (await getTrimNotice())!
-    expect(notice.deleted).toEqual([{ name: 'Yoga', entries: 8, xp: expect.any(Number) }])
-    expect(notice.deleted[0]!.xp).toBeGreaterThan(8 * 60)
-
-    // Achievements are checked again: ten entries are down to two, so "10 activities" goes, and
-    // with it the title it was standing in for here. "First Steps" stays.
-    expect((await recheckAchievements()).map((a) => a.id)).toEqual(['log-10'])
-    expect((await d.achievementUnlocks.toArray()).map((u) => u.achievementId)).toEqual([
-      'first-log',
-    ])
-    expect((await d.settings.get('settings'))!.value.profile.titleId).toBeNull()
-    // Only once.
-    expect(await recheckAchievements()).toEqual([])
-    const w = await loadWorld(TODAY)
-    expect(w.achievementStats.entries).toBe(2)
-  })
 
   it('tidies an old backup on import the same way', async () => {
     await switchDatabase(NAME)

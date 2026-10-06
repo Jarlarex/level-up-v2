@@ -109,10 +109,13 @@ export class LevelUpDb extends Dexie {
             h.kind ??= 'do'
           })
       })
-    // v8 trimmed the skill library. Before release, its step was folded into v9's, which does
-    // all of it and more, so a database that skipped v8 ends up the same.
+    // v8 trimmed the skill library, and v9 began the follow-up while it was being written (a
+    // database opened by a hot-reloading tab may have run part of it). Before release, both were
+    // folded into v10, which does all of it; the trim is safe to run again, so every database
+    // ends up the same whichever of them it saw.
     this.version(8).stores({})
-    this.version(9)
+    this.version(9).stores({})
+    this.version(10)
       .stores({})
       .upgrade(async (tx) => {
         // The library as it is now: current definition keys, retired skills tidied away.
