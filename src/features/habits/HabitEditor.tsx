@@ -2,7 +2,15 @@ import { useState } from 'react'
 import { useUi } from '../../app/store'
 import { useAction } from '../../app/useAction'
 import { useUndoToast } from '../../app/useUndoToast'
-import { Button, Field, Segmented, Sheet, TextInput, inputClass } from '../../components/ui'
+import {
+  Button,
+  Field,
+  Segmented,
+  Sheet,
+  SheetForm,
+  TextInput,
+  inputClass,
+} from '../../components/ui'
 import { SKILL_COLORS } from '../../content/icons'
 import { ICON_SET } from '../../skills/icons'
 import {
@@ -41,13 +49,13 @@ export function HabitEditor({
   onClose: () => void
 }) {
   return (
-    <Sheet open={open} onClose={onClose} title={habit ? habitLabel(habit) : 'New habit'}>
-      {open && (
-        <div className="flex flex-col gap-6">
-          {habit && <HabitHistory world={world} habit={habit} />}
-          <HabitForm world={world} habit={habit} onClose={onClose} />
-        </div>
-      )}
+    <Sheet
+      open={open}
+      onClose={onClose}
+      title={habit ? habitLabel(habit) : 'New habit'}
+      layout="fill"
+    >
+      {open && <HabitForm world={world} habit={habit} onClose={onClose} />}
     </Sheet>
   )
 }
@@ -116,13 +124,35 @@ function HabitForm({
   }
 
   return (
-    <form
+    <SheetForm
       className="flex flex-col gap-5"
       onSubmit={(e) => {
         e.preventDefault()
         void save()
       }}
+      footer={
+        <>
+          {error && (
+            <p role="alert" className="text-danger basis-full text-sm">
+              {error}
+            </p>
+          )}
+          {habit && (
+            <Button variant="danger" onClick={() => void remove()}>
+              Delete
+            </Button>
+          )}
+          <Button type="submit" variant="primary" className="flex-1">
+            {habit ? 'Save' : 'Add habit'}
+          </Button>
+        </>
+      }
     >
+      {habit && (
+        <div className="mb-1">
+          <HabitHistory world={world} habit={habit} />
+        </div>
+      )}
       <div className="flex flex-col gap-2">
         <span className="text-sm font-medium">Kind</span>
         <Segmented
@@ -328,23 +358,7 @@ function HabitForm({
           </Field>
         </div>
       </details>
-
-      {error && (
-        <p role="alert" className="text-danger text-sm">
-          {error}
-        </p>
-      )}
-      <div className="flex gap-2">
-        {habit && (
-          <Button variant="danger" onClick={() => void remove()}>
-            Delete
-          </Button>
-        )}
-        <Button type="submit" variant="primary" className="flex-1">
-          {habit ? 'Save' : 'Add habit'}
-        </Button>
-      </div>
-    </form>
+    </SheetForm>
   )
 }
 

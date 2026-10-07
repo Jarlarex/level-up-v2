@@ -13,7 +13,7 @@ import {
 } from '@phosphor-icons/react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect } from 'react'
-import { Navigate, NavLink, Outlet, useLocation } from 'react-router'
+import { Navigate, NavLink, Outlet, ScrollRestoration, useLocation } from 'react-router'
 import { exitDemo, isDemo } from '../data/demo'
 import { getSettings } from '../data/repositories'
 import { AchievementWatcher, MomentCard, Toasts } from '../features/celebrate/Celebrations'
@@ -79,6 +79,8 @@ export function Shell() {
 
   return (
     <div className="min-h-dvh md:grid md:grid-cols-[13.5rem_minmax(0,1fr)]">
+      {/* A new screen opens at the top; going back returns to where you were. */}
+      <ScrollRestoration />
       <aside className="sticky top-0 hidden h-dvh flex-col px-3 py-6 md:flex">
         <p className="font-num mb-8 px-3 text-2xl tracking-tight uppercase">
           Level<span className="text-faint">/</span>Up

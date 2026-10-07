@@ -130,3 +130,42 @@ test('something shared to the app opens a pre-filled log', async ({ page }) => {
   // The address is tidied, so a reload doesn't log it twice.
   expect(new URL(page.url()).search).toBe('')
 })
+
+test('Settings is a tap away from the You tab', async ({ page }) => {
+  await onboard(page, [])
+  // The sidebar that lists Settings is desktop-only; a phone gets there through You.
+  await page.getByRole('link', { name: 'You' }).click()
+  await expect(page.getByRole('heading', { name: 'Sam' })).toBeVisible()
+  const main = page.getByRole('main')
+  await main.getByRole('link', { name: 'Settings', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Settings' })).toBeVisible()
+  await page.goBack()
+  await main.getByRole('link', { name: /^Settings Theme/ }).click()
+  await expect(page.getByRole('heading', { name: 'Settings' })).toBeVisible()
+})
+
+test('switching tabs opens the new screen at the top', async ({ page }) => {
+  await page.goto('./')
+  await page.getByRole('button', { name: 'Just looking? Explore with demo data' }).click()
+  await expect(page.getByRole('heading', { name: 'Robin' })).toBeVisible()
+  await page.evaluate(() => window.scrollTo(0, 600))
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(300)
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Skills' }).click()
+  await expect(page.getByRole('heading', { name: 'Skills' })).toBeVisible()
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0)
+})
+
+test('the Log button stays in reach while a long form scrolls', async ({ page }) => {
+  await onboard(page, ['Reading'])
+  await page
+    .getByRole('button', { name: /Log activity/ })
+    .first()
+    .click()
+  const dialog = page.getByRole('dialog', { name: 'Log activity' })
+  // Reading's label already says what it counts, so no "(pages)" after it.
+  await expect(dialog.getByLabel('Pages', { exact: true })).toBeVisible()
+  const button = dialog.getByRole('button', { name: /^Log / })
+  await expect(button).toBeInViewport()
+  await dialog.getByText('More details').click()
+  await expect(button).toBeInViewport()
+})

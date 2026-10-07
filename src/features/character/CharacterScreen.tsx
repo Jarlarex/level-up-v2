@@ -1,6 +1,7 @@
 import {
   CaretRightIcon,
   ChartBarIcon,
+  GearIcon,
   PencilSimpleIcon,
   StorefrontIcon,
   TrophyIcon,
@@ -87,6 +88,14 @@ export function CharacterScreen() {
           <p className="font-num text-6xl leading-none">{character.level}</p>
           <p className="text-faint mt-1 text-xs">character level</p>
         </div>
+        {/* On a phone this is the way into Settings: the sidebar that lists it is desktop-only. */}
+        <Link
+          to="/settings"
+          aria-label="Settings"
+          className="text-muted hover:bg-raised hover:text-ink -mt-2 -mr-2 rounded-full p-2 transition-colors"
+        >
+          <GearIcon aria-hidden className="size-5" />
+        </Link>
       </header>
 
       <section
@@ -170,6 +179,17 @@ export function CharacterScreen() {
             <span className="font-num text-gold text-base">
               {gold.balance.toLocaleString(LOCALE)}
             </span>
+            <CaretRightIcon aria-hidden className="text-faint size-4" />
+          </Link>
+        </li>
+        <li>
+          <Link
+            to="/settings"
+            className="hover:bg-raised/60 flex items-center gap-3 px-4 py-3.5 transition-colors"
+          >
+            <GearIcon aria-hidden weight="duotone" className="text-muted size-5" />
+            <span className="flex-1 font-semibold">Settings</span>
+            <span className="text-muted text-sm">Theme, backup, reminders</span>
             <CaretRightIcon aria-hidden className="text-faint size-4" />
           </Link>
         </li>

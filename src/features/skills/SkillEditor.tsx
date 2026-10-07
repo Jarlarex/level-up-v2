@@ -6,6 +6,8 @@ import {
   Field,
   Segmented,
   Sheet,
+  SheetBody,
+  SheetForm,
   SkillIcon,
   TextInput,
   inputClass,
@@ -57,7 +59,12 @@ export function SkillEditor({
   onSaved?: (s: Skill) => void
 }) {
   return (
-    <Sheet open={open} onClose={onClose} title={skill ? `Edit ${skill.name}` : 'New skill'}>
+    <Sheet
+      open={open}
+      onClose={onClose}
+      title={skill ? `Edit ${skill.name}` : 'New skill'}
+      layout="fill"
+    >
       {open && <EditorBody world={world} skill={skill} onClose={onClose} onSaved={onSaved} />}
     </Sheet>
   )
@@ -77,10 +84,12 @@ function EditorBody({
   const [draft, setDraft] = useState<SkillDraft | null>(skill ?? null)
   if (!draft) {
     return (
-      <TemplatePicker
-        world={world}
-        onPick={(def) => setDraft(def ? draftFromDefinition(def, world.skills.length) : BLANK)}
-      />
+      <SheetBody>
+        <TemplatePicker
+          world={world}
+          onPick={(def) => setDraft(def ? draftFromDefinition(def, world.skills.length) : BLANK)}
+        />
+      </SheetBody>
     )
   }
   return (
@@ -196,12 +205,24 @@ function SkillForm({
   }
 
   return (
-    <form
+    <SheetForm
       className="flex flex-col gap-5"
       onSubmit={(e) => {
         e.preventDefault()
         void save()
       }}
+      footer={
+        <>
+          {error && (
+            <p role="alert" className="text-danger basis-full text-sm">
+              {error}
+            </p>
+          )}
+          <Button type="submit" variant="primary" className="flex-1">
+            {skill ? 'Save' : 'Create skill'}
+          </Button>
+        </>
+      }
     >
       <div className="flex items-end gap-3">
         <SkillIcon icon={d.icon} color={d.color} size="lg" />
@@ -411,14 +432,6 @@ function SkillForm({
           Changing how this skill earns XP re-prices its whole history. Levels may go up or down.
         </p>
       )}
-      {error && (
-        <p role="alert" className="text-danger text-sm">
-          {error}
-        </p>
-      )}
-      <Button type="submit" variant="primary">
-        {skill ? 'Save' : 'Create skill'}
-      </Button>
-    </form>
+    </SheetForm>
   )
 }

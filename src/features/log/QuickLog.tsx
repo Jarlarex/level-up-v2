@@ -6,7 +6,15 @@ import {
   SparkleIcon,
 } from '@phosphor-icons/react'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Button, Segmented, Sheet, SkillIcon, TextInput, inputClass } from '../../components/ui'
+import {
+  Button,
+  Segmented,
+  Sheet,
+  SheetForm,
+  SkillIcon,
+  TextInput,
+  inputClass,
+} from '../../components/ui'
 import { BONUS_LABELS, previewEntry } from '../../data/preview'
 import {
   EntryValidationError,
@@ -56,6 +64,7 @@ export function QuickLogHost() {
       open={prefill !== null && world !== undefined}
       onClose={close}
       title={editing ? 'Edit entry' : 'Log activity'}
+      layout="fill"
     >
       {prefill && world && (
         // Keyed so every open starts from a fresh form.
@@ -159,7 +168,11 @@ function QuickLogForm({
   const [busy, setBusy] = useState(false)
 
   if (!skill) {
-    return <p className="text-muted text-sm">Create a skill first, then come back to log it.</p>
+    return (
+      <p className="text-muted px-5 pt-2 pb-6 text-sm">
+        Create a skill first, then come back to log it.
+      </p>
+    )
   }
 
   const { def, ctx } = viewFor(world, skill)
@@ -255,12 +268,36 @@ function QuickLogForm({
   const earliest = addDays(editing?.loggedDayKey ?? world.today, -world.config.maxBackdateDays)
 
   return (
-    <form
+    <SheetForm
       className="flex flex-col gap-5"
       onSubmit={(e) => {
         e.preventDefault()
         void save()
       }}
+      footer={
+        <>
+          {errors.length > 0 && (
+            <ul role="alert" className="text-danger flex basis-full flex-col gap-1 text-sm">
+              {errors.map((e) => (
+                <li key={e}>{e}</li>
+              ))}
+            </ul>
+          )}
+          {preview && preview.levelsGained > 0 && (
+            <p className="text-accent flex items-center gap-1.5 text-sm font-semibold">
+              <SparkleIcon aria-hidden className="size-4" /> Reaches level {preview.levelAfter}
+            </p>
+          )}
+          {editing && (
+            <Button variant="danger" onClick={() => void remove()}>
+              Delete
+            </Button>
+          )}
+          <Button type="submit" variant="primary" className="flex-1" disabled={busy}>
+            {editing ? 'Save changes' : preview ? `Log +${preview.breakdown.total} XP` : 'Log it'}
+          </Button>
+        </>
+      }
     >
       {!editing && (
         <fieldset className="flex min-w-0 flex-col gap-2">
@@ -494,32 +531,8 @@ function QuickLogForm({
               <dd className="text-xp tabular-nums">+{preview.breakdown.total} XP</dd>
             </div>
           </dl>
-          {preview.levelsGained > 0 && (
-            <p className="text-accent mt-2 flex items-center gap-1.5 font-semibold">
-              <SparkleIcon aria-hidden className="size-4" /> Reaches level {preview.levelAfter}
-            </p>
-          )}
         </section>
       )}
-
-      {errors.length > 0 && (
-        <ul role="alert" className="text-danger flex flex-col gap-1 text-sm">
-          {errors.map((e) => (
-            <li key={e}>{e}</li>
-          ))}
-        </ul>
-      )}
-
-      <div className="flex gap-2">
-        {editing && (
-          <Button variant="danger" onClick={() => void remove()}>
-            Delete
-          </Button>
-        )}
-        <Button type="submit" variant="primary" className="flex-1" disabled={busy}>
-          {editing ? 'Save changes' : preview ? `Log +${preview.breakdown.total} XP` : 'Log it'}
-        </Button>
-      </div>
-    </form>
+    </SheetForm>
   )
 }

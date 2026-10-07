@@ -8,6 +8,7 @@ import {
   Field,
   Segmented,
   Sheet,
+  SheetForm,
   SkillIcon,
   TextInput,
   inputClass,
@@ -40,7 +41,7 @@ export function QuestEditor({
   onClose: () => void
 }) {
   return (
-    <Sheet open={open} onClose={onClose} title={quest ? 'Edit quest' : 'New quest'}>
+    <Sheet open={open} onClose={onClose} title={quest ? 'Edit quest' : 'New quest'} layout="fill">
       {open && (
         <QuestForm world={world} quest={quest} initialKind={initialKind} onClose={onClose} />
       )}
@@ -122,12 +123,29 @@ function QuestForm({
   }
 
   return (
-    <form
+    <SheetForm
       className="flex flex-col gap-5"
       onSubmit={(e) => {
         e.preventDefault()
         void save()
       }}
+      footer={
+        <>
+          {error && (
+            <p role="alert" className="text-danger basis-full text-sm">
+              {error}
+            </p>
+          )}
+          {quest && (
+            <Button variant="danger" onClick={() => void remove()}>
+              Delete
+            </Button>
+          )}
+          <Button type="submit" variant="primary" className="flex-1">
+            {quest ? 'Save' : 'Add quest'}
+          </Button>
+        </>
+      }
     >
       <Field label="Quest">
         {(p) => (
@@ -257,23 +275,7 @@ function QuestForm({
           )}
         </Field>
       </div>
-
-      {error && (
-        <p role="alert" className="text-danger text-sm">
-          {error}
-        </p>
-      )}
-      <div className="flex gap-2">
-        {quest && (
-          <Button variant="danger" onClick={() => void remove()}>
-            Delete
-          </Button>
-        )}
-        <Button type="submit" variant="primary" className="flex-1">
-          {quest ? 'Save' : 'Add quest'}
-        </Button>
-      </div>
-    </form>
+    </SheetForm>
   )
 }
 

@@ -36,9 +36,19 @@ export function Button({
   )
 }
 
+/** The scrolling middle of a sheet. */
+const sheetBodyClass = 'min-h-0 flex-1 overflow-y-auto px-5 pt-2 pb-6'
+/** A sheet's footer stays put while the body scrolls, so the main action is always in reach. */
+const sheetFooterClass =
+  'border-line flex shrink-0 flex-wrap items-center gap-2 border-t px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]'
+
 /**
  * Modal built on <dialog>: focus trapping, Escape and the top layer come from the browser.
  * A bottom sheet with a grab handle on phones, a centred panel from `sm` up.
+ *
+ * By default the children scroll under the header and the optional `footer` stays put. A
+ * `layout` of "fill" hands the whole space below the header to the children instead, for a
+ * SheetForm that brings its own body and footer.
  */
 export function Sheet({
   open,
@@ -46,12 +56,14 @@ export function Sheet({
   title,
   children,
   footer,
+  layout = 'scroll',
 }: {
   open: boolean
   onClose: () => void
   title: string
   children: ReactNode
   footer?: ReactNode
+  layout?: 'scroll' | 'fill'
 }) {
   const ref = useRef<HTMLDialogElement>(null)
   const titleId = useId()
@@ -91,15 +103,41 @@ export function Sheet({
               <XIcon aria-hidden className="size-5" />
             </button>
           </header>
-          <div className="overflow-y-auto px-5 pt-2 pb-6">{children}</div>
-          {footer && (
-            <footer className="flex gap-2 px-5 pt-2 pb-[max(1rem,env(safe-area-inset-bottom))]">
-              {footer}
-            </footer>
-          )}
+          {layout === 'fill' ? children : <SheetBody>{children}</SheetBody>}
+          {footer && <footer className={sheetFooterClass}>{footer}</footer>}
         </div>
       )}
     </dialog>
+  )
+}
+
+/** The scrolling part of a `layout="fill"` Sheet that isn't a form (a picker, say). */
+export function SheetBody({
+  children,
+  className = '',
+}: {
+  children: ReactNode
+  className?: string
+}) {
+  return <div className={`${sheetBodyClass} ${className}`}>{children}</div>
+}
+
+/**
+ * A form that fills a `layout="fill"` Sheet: the fields scroll, the footer with the submit
+ * button stays in view. Anything that should sit beside the buttons (an error, a total) goes
+ * in `footer` too; a `basis-full` child takes its own line.
+ */
+export function SheetForm({
+  footer,
+  children,
+  className = '',
+  ...props
+}: ComponentPropsWithRef<'form'> & { footer: ReactNode }) {
+  return (
+    <form {...props} className="flex min-h-0 flex-1 flex-col">
+      <SheetBody className={className}>{children}</SheetBody>
+      <footer className={sheetFooterClass}>{footer}</footer>
+    </form>
   )
 }
 

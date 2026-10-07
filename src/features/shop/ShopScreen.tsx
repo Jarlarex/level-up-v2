@@ -9,7 +9,16 @@ import { useUi } from '../../app/store'
 import { useAction } from '../../app/useAction'
 import { useUndoToast } from '../../app/useUndoToast'
 import { useWorld } from '../../app/useWorld'
-import { Button, EmptyState, Field, Group, Sheet, SkillIcon, TextInput } from '../../components/ui'
+import {
+  Button,
+  EmptyState,
+  Field,
+  Group,
+  Sheet,
+  SheetForm,
+  SkillIcon,
+  TextInput,
+} from '../../components/ui'
 import { ICON_SET } from '../../skills/icons'
 import { REWARD_IDEAS } from '../../content/rewards'
 import {
@@ -171,7 +180,12 @@ function RewardEditor({
   onDelete: (r: Reward) => void
 }) {
   return (
-    <Sheet open={open} onClose={onClose} title={reward ? 'Edit reward' : 'New reward'}>
+    <Sheet
+      open={open}
+      onClose={onClose}
+      title={reward ? 'Edit reward' : 'New reward'}
+      layout="fill"
+    >
       {open && <RewardForm reward={reward} onClose={onClose} onDelete={onDelete} />}
     </Sheet>
   )
@@ -202,12 +216,36 @@ function RewardForm({
   }
 
   return (
-    <form
+    <SheetForm
       className="flex flex-col gap-5"
       onSubmit={(e) => {
         e.preventDefault()
         void save()
       }}
+      footer={
+        <>
+          {error && (
+            <p role="alert" className="text-danger basis-full text-sm">
+              {error}
+            </p>
+          )}
+          {reward && (
+            <Button
+              variant="danger"
+              onClick={() => {
+                // Past purchases keep their snapshot, and Undo brings the reward back.
+                onDelete(reward)
+                onClose()
+              }}
+            >
+              Delete
+            </Button>
+          )}
+          <Button type="submit" variant="primary" className="flex-1">
+            {reward ? 'Save' : 'Add reward'}
+          </Button>
+        </>
+      }
     >
       <Field label="Reward">
         {(p) => (
@@ -250,28 +288,6 @@ function RewardForm({
           ))}
         </div>
       </fieldset>
-      {error && (
-        <p role="alert" className="text-danger text-sm">
-          {error}
-        </p>
-      )}
-      <div className="flex gap-2">
-        {reward && (
-          <Button
-            variant="danger"
-            onClick={() => {
-              // Past purchases keep their snapshot, and Undo brings the reward back.
-              onDelete(reward)
-              onClose()
-            }}
-          >
-            Delete
-          </Button>
-        )}
-        <Button type="submit" variant="primary" className="flex-1">
-          {reward ? 'Save' : 'Add reward'}
-        </Button>
-      </div>
-    </form>
+    </SheetForm>
   )
 }
