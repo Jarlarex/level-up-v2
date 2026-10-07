@@ -29,8 +29,9 @@ This is version 2, a clean rebuild of `../life-app` that uses the original's not
 - **Focus timer.** Stopwatch or Pomodoro. It stores timestamps, so it keeps time when your phone
   is locked, and stopping it fills in the log.
 - **Quests.** Dailies and weeklies (repeating or one-off), one-off goals with deadlines, and epic
-  chains. They can complete themselves when you log enough. Three suggested dailies each morning
-  favour skills you've been neglecting.
+  chains. They can complete themselves when you log enough, and on Today a tap on one opens
+  Quick Log with what's still needed filled in. Three suggested dailies each morning favour
+  skills you've been neglecting.
 - **Habits.** A daily yes or no, separate from skills. "Do" habits and "avoid" habits (tick the
   days you held), every day or chosen weekdays, an optional before/after time and an optional
   discreet display name. Today's checklist comes first, with streaks, best streak, completion
@@ -41,11 +42,13 @@ This is version 2, a clean rebuild of `../life-app` that uses the original's not
   99, six attributes on a radar and 23 classes, plus a reward shop with refunds.
 - **Insights.** A year heatmap, where your XP came from, top skills, best weekdays, time of day,
   streak history, level-ups, a journal written from your log, a weekly review and a skill tree.
-- **Settings.** Theme (dark by default), motion, sounds, vibration, week start,
-  reminders, category names, XP tuning, backup and restore, demo mode, and a guarded delete.
+- **Settings** (from the You screen, or the sidebar on a desktop). Theme (dark by default),
+  motion, sounds, vibration, week start, reminders, category names, XP tuning, backup and
+  restore, demo mode, and a guarded delete.
 - **Undo, not "are you sure?".** Deleting, buying, refunding or discarding a timer happens at
   once, with 5 seconds to undo.
-- **Install shortcuts.** Long-press the installed icon for Log and Habits.
+- **Install shortcuts.** Long-press the installed icon for Log and Habits. Where the platform
+  shows badges, the icon counts the habits still to tick today.
 - **Share to Level Up (Android).** Share a run, workout or prayer from another app and Quick Log
   opens with the skill, duration, distance and note filled in to confirm.
 - **Late nights count for the right day.** The day ends at 04:00 by default (Settings > Calendar).
@@ -148,7 +151,8 @@ Phosphor icons, Zod, vite-plugin-pwa (Workbox), Vitest, Playwright and axe-core.
 
 ## Quality
 
-- 129 unit and integration tests; the engine is at 100% statements and about 97% branches.
-- 14 Playwright tests on phone and desktop sizes: onboarding, logging and levelling up, a quest
-  completing itself, demo mode, a backup round trip, offline use, and an axe scan of 13 screens
-  in dark and light themes with no serious or critical issues.
+- 222 unit and integration tests; the engine is at 100% statements and about 97% branches.
+- 19 Playwright tests on phone and desktop sizes: onboarding, logging and levelling up, a quest
+  completing itself, demo mode, a backup round trip, offline use, reaching Settings by tapping,
+  a sheet's button staying in reach, and an axe scan of 13 screens in dark and light themes with
+  no serious or critical issues.

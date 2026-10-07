@@ -137,6 +137,26 @@ No code carried over.
 - [x] Android share target with a tested parser for skill, duration, distance and note
 - [x] Dark-mode radar fix (undefined CSS variables), 7-day strips on skill rows, light theme pass
 
+## Phone pass: Settings, sticky footers, Today, stats, charts, badge
+
+- [x] Settings reachable on a phone (gear and row on You; e2e gets there by tapping); tabs open
+      at the top (ScrollRestoration); the demo banner is one line
+- [x] Sheet "fill" layout and SheetForm: the footer with the main action stays in view while the
+      fields scroll, in Quick Log and the quest, habit, skill and reward editors
+- [x] A number field's unit is left off a label that already names it ("Pages", not "Pages (pages)")
+- [x] Quests on Today that count logs open Quick Log on their skill with what's left filled in
+- [x] Today: notices stack tightly, week-in-review is one row, the check-in card is lighter and
+      its habit isn't listed twice
+- [x] Skill stats: StatDef.field hides a stat until its optional field has been logged; the
+      Time and plain Sessions stats went, the header already shows them
+- [x] Insights shows the latest 8 level-ups with "Show all"
+- [x] The unlayered `text-wrap` rule beat `truncate`; moved into `@layer base`, so skill rows
+      are one height and lifetime values stay on one line
+- [x] Habit rows say "Start today" instead of a grey "0" streak
+- [x] Weekly skill charts keep this week in ink and label the peak; the 30-day XP chart is dated
+- [x] Icon badge with the habits left today (Badging API, skipped where missing); lucide-react
+      removed
+
 ### Known follow-ups
 
 - Phosphor icons ship all six weights per icon and are the biggest remaining chunk of initial JS
