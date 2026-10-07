@@ -107,14 +107,19 @@ export function HabitRow({
         </div>
       )}
 
-      <p
-        className={`flex w-12 shrink-0 items-center justify-end gap-1 text-sm font-semibold tabular-nums ${stats.current ? 'text-flame' : 'text-faint'}`}
-        title={`Streak: ${stats.current} ${stats.unit}${stats.current === 1 ? '' : 's'}`}
-      >
-        <FlameIcon aria-hidden className="size-4" />
-        {stats.current}
-        <span className="sr-only">{stats.unit === 'week' ? 'week' : 'day'} streak</span>
-      </p>
+      {stats.current > 0 ? (
+        <p
+          className="text-flame flex w-12 shrink-0 items-center justify-end gap-1 text-sm font-semibold tabular-nums"
+          title={`Streak: ${stats.current} ${stats.unit}${stats.current === 1 ? '' : 's'}`}
+        >
+          <FlameIcon aria-hidden className="size-4" />
+          {stats.current}
+          <span className="sr-only">{stats.unit === 'week' ? 'week' : 'day'} streak</span>
+        </p>
+      ) : (
+        // No streak isn't a zero to be ashamed of; it's an invitation.
+        <p className="text-faint shrink-0 text-xs">Start today</p>
+      )}
     </div>
   )
 }

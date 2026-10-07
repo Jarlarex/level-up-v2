@@ -523,11 +523,14 @@ function Streaks({ world }: { world: World }) {
   )
 }
 
+const RECENT_LEVEL_UPS = 8
+
 function LevelTimeline({ world }: { world: World }) {
+  const [all, setAll] = useState(false)
   const skills = new Map(world.skills.map((s) => [s.id, s]))
   // Latest level per skill per day, newest first.
   const seen = new Set<string>()
-  const items = [...world.progress.levelUps]
+  const every = [...world.progress.levelUps]
     .sort((a, b) => b.at - a.at)
     .filter((l) => {
       const k = `${l.skillId}|${l.dayKey}`
@@ -535,8 +538,8 @@ function LevelTimeline({ world }: { world: World }) {
       seen.add(k)
       return true
     })
-    .slice(0, 30)
-  if (!items.length) return null
+  if (!every.length) return null
+  const items = all ? every : every.slice(0, RECENT_LEVEL_UPS)
   const byMonth = new Map<string, typeof items>()
   for (const l of items) {
     const m = l.dayKey.slice(0, 7)
@@ -546,7 +549,22 @@ function LevelTimeline({ world }: { world: World }) {
 
   return (
     <section aria-labelledby="timeline-heading">
-      <SectionHeading id="timeline-heading">Level-ups</SectionHeading>
+      <SectionHeading
+        id="timeline-heading"
+        action={
+          every.length > RECENT_LEVEL_UPS && (
+            <button
+              type="button"
+              onClick={() => setAll((v) => !v)}
+              className="text-muted hover:text-ink text-xs font-medium transition-colors"
+            >
+              {all ? 'Show recent' : `Show all ${every.length}`}
+            </button>
+          )
+        }
+      >
+        Level-ups
+      </SectionHeading>
       <div className="flex flex-col gap-4">
         {[...byMonth].map(([m, list]) => (
           <div key={m}>

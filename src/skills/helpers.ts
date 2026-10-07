@@ -282,6 +282,7 @@ export const common = {
   favourite: (field: FieldDef, label: string): StatDef => ({
     key: `fav-${field.key}`,
     label,
+    field: field.key,
     compute: (es, ctx) => mostCommon(es, field, ctx),
   }),
   minutesPerWeek: () => ({
@@ -415,5 +416,6 @@ export const timeOnly = (v: Values, ctx: SkillContext) => ({
 export const avgRating = (key: string, label: string): StatDef => ({
   key: `avg-${key}`,
   label,
+  field: key,
   compute: (es) => (avg(es, key) !== undefined ? `${fmt.n(avg(es, key)!, 1)} / 5` : null),
 })

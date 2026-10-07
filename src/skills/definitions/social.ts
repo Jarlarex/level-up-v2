@@ -55,10 +55,16 @@ export const timeWithFriends: SkillDefinition = {
     ),
   stats: [
     common.sessions('Catch-ups'),
-    { key: 'people', label: 'Different people', compute: (es) => fmt.n(distinctPeople(es)) },
+    {
+      key: 'people',
+      label: 'Different people',
+      field: 'who',
+      compute: (es) => fmt.n(distinctPeople(es)),
+    },
     {
       key: 'hours',
       label: 'Time together',
+      field: 'minutes',
       compute: (es) =>
         sum(es, (e) => num(e.values, 'minutes'))
           ? fmt.hours(sum(es, (e) => num(e.values, 'minutes')))
@@ -111,11 +117,7 @@ export const familyTime: SkillDefinition = {
       optionLabel(familyActivity, str(v, 'activity')),
       str(v, 'who') && `with ${str(v, 'who')}`,
     ),
-  stats: [
-    common.time('Hours'),
-    common.sessions('Visits'),
-    common.favourite(familyActivity, 'Most common'),
-  ],
+  stats: [common.sessions('Visits'), common.favourite(familyActivity, 'Most common')],
   charts: [common.minutesPerWeek(), common.timeBy(familyActivity, 'Time by activity')],
   milestones: [common.hoursMilestone(10), common.sessionsMilestone(50, 'visits')],
 }

@@ -154,6 +154,11 @@ describe('every definition', () => {
         def.key,
       ).toBe(true)
       for (const k of def.requireAny ?? []) expect(fieldKeys, def.key).toContain(k)
+      // A stat that waits for a field names one the definition actually has.
+      for (const s of def.stats) {
+        for (const k of s.field ? [s.field].flat() : [])
+          expect(fieldKeys, `${def.key} stat ${s.key}`).toContain(k)
+      }
       for (const f of def.fields) {
         if (f.type === 'exercises') expect(fieldKeys).toContain(f.groupField)
         if ((f.type === 'select' || f.type === 'multiselect') && f.options.length) {
@@ -391,7 +396,8 @@ describe('gym', () => {
       logged({ category: 'pull', minutes: 45 }),
     ]
     const shown = gym.stats.map((s) => [s.key, s.compute(es, ctx)])
-    expect(Object.fromEntries(shown)).toMatchObject({ sessions: '2', prs: null, volume: null })
+    // Sessions and time live in the page header, so the stats are the gym-specific ones.
+    expect(Object.fromEntries(shown)).toMatchObject({ 'fav-day': 'Push', prs: null, volume: null })
     expect(gym.records!(es, ctx)).toEqual([])
     const grouped = gym.charts.filter((c) => c.type === 'grouped')
     for (const c of grouped) if (c.type === 'grouped') expect(c.groups(es, ctx)).toEqual([])
@@ -495,15 +501,16 @@ describe('calisthenics', () => {
     expect(evaluate(calisthenics, { minutes: 30, focus: 'muscle-up-work' }, ctx).base).toBe(60)
   })
 
-  it('shows sessions and time by focus', () => {
+  it('shows this week and the main focus, and leaves sessions and time to the header', () => {
     const es = [
       logged({ minutes: 40, focus: 'pull-ups' }),
       logged({ minutes: 30, focus: 'pull-ups' }),
       logged({ minutes: 50, focus: 'dips' }),
     ]
-    const stat = (key: string) => calisthenics.stats.find((s) => s.key === key)!.compute(es, ctx)
-    expect(stat('sessions')).toBe('3')
-    expect(stat('time')).toBe('2 h')
+    const stat = (key: string) => calisthenics.stats.find((s) => s.key === key)?.compute(es, ctx)
+    expect(stat('sessions')).toBeUndefined()
+    expect(stat('time')).toBeUndefined()
+    expect(stat('week')).toBe('3')
     expect(stat('fav-focus')).toBe('Pull-ups')
   })
 })

@@ -66,7 +66,6 @@ export const prayer: SkillDefinition = {
       num(v, 'minutes') && fmt.hours(num(v, 'minutes')!),
     ),
   stats: [
-    common.time(),
     common.sessions('Times prayed'),
     {
       key: 'month',

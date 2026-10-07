@@ -124,8 +124,8 @@ export function Shell() {
 
       <main className="mx-auto w-full max-w-2xl px-4 pt-6 pb-32 md:px-8 md:pt-10 md:pb-12">
         {isDemo() && (
-          <p className="bg-surface text-muted mb-6 flex items-center justify-between gap-3 rounded-[var(--radius-group)] px-4 py-2.5 text-sm">
-            <span>You’re exploring demo data. Nothing here is saved to your real profile.</span>
+          <p className="bg-surface text-muted mb-5 flex items-center justify-between gap-3 rounded-[var(--radius-group)] px-4 py-2.5 text-sm">
+            <span>You’re exploring demo data. Nothing is saved to your profile.</span>
             <button
               type="button"
               onClick={() =>

@@ -63,8 +63,7 @@ export function genericDefinition(mode: TrackingMode, unit: string): SkillDefini
         hasAmount && num(v, 'amount') !== undefined && `${fmt.n(num(v, 'amount')!, 2)} ${u}`,
       ) || 'Session',
     stats: [
-      common.sessions(),
-      ...(hasTime ? [common.time(), common.longest()] : []),
+      ...(hasTime ? [common.longest()] : []),
       ...(hasAmount
         ? [
             {

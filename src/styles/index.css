@@ -108,14 +108,18 @@ body::before {
   opacity: var(--grain-opacity);
 }
 
-h1,
-h2,
-h3 {
-  text-wrap: balance;
-}
+/* In the base layer, so utilities still win: an unlayered `text-wrap` resets the wrap mode and
+   would undo `truncate` on every paragraph. */
+@layer base {
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
 
-p {
-  text-wrap: pretty;
+  p {
+    text-wrap: pretty;
+  }
 }
 
 ::selection {

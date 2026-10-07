@@ -88,13 +88,14 @@ const hasValue = (v: FieldValue) =>
 function startingValues(
   world: World,
   skill: Skill,
-  given: Pick<QuickLogPrefill, 'minutes' | 'distanceKm'> = {},
+  given: Pick<QuickLogPrefill, 'minutes' | 'amount' | 'distanceKm'> = {},
 ): Values {
   const { def, ctx } = viewFor(world, skill)
   const values = prefillValues(def, historyFor(world, skill.id), ctx)
   const has = (key: string) => def.fields.some((f) => f.key === key)
-  // A timer's minutes, or a duration and distance read from something shared.
+  // A timer's minutes, what a quest still needs, or a duration and distance from something shared.
   if (given.minutes !== undefined && has('minutes')) values.minutes = given.minutes
+  if (given.amount !== undefined && has('amount')) values.amount = given.amount
   if (given.distanceKm !== undefined) {
     const amount = def.fields.find((f) => f.key === 'amount')
     if (amount?.type === 'number' && amount.unit === 'km') values.amount = given.distanceKm

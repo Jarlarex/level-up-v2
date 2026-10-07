@@ -62,11 +62,13 @@ export const cooking: SkillDefinition = {
     {
       key: 'new',
       label: 'New recipes',
+      field: 'newRecipe',
       compute: (es) => fmt.n(es.filter((e) => bool(e.values, 'newRecipe')).length),
     },
     {
       key: 'batch',
       label: 'Batch-cooked servings',
+      field: 'servings',
       compute: (es) =>
         fmt.n(
           sum(
@@ -75,7 +77,7 @@ export const cooking: SkillDefinition = {
           ),
         ),
     },
-    { key: 'dish', label: 'Favourite dish', compute: (es) => topText(es, 'dish') },
+    { key: 'dish', label: 'Favourite dish', field: 'dish', compute: (es) => topText(es, 'dish') },
     avgRating('rating', 'Average result'),
   ],
   charts: [common.entriesPerWeek('Meals per week'), common.countBy(meal, 'Meals by type')],
@@ -132,7 +134,6 @@ export const cleaning: SkillDefinition = {
       v.type === 'deep-clean' && 'deep clean',
     ),
   stats: [
-    common.time('Hours'),
     { key: 'deep', label: 'Deep cleans', compute: (es) => fmt.n(es.filter(isDeep).length) },
     common.favourite(area, 'Area most cleaned'),
   ],
@@ -189,11 +190,16 @@ export const gardening: SkillDefinition = {
       num(v, 'harvest') && `${fmt.kg(num(v, 'harvest')!)} harvested`,
     ),
   stats: [
-    common.time('Hours'),
-    { key: 'planted', label: 'Plants planted', compute: (es) => fmt.n(sum(es, planted)) },
+    {
+      key: 'planted',
+      label: 'Plants planted',
+      field: 'planted',
+      compute: (es) => fmt.n(sum(es, planted)),
+    },
     {
       key: 'harvest',
       label: 'Total harvest',
+      field: 'harvest',
       compute: (es) => (sum(es, harvest) ? fmt.kg(sum(es, harvest)) : null),
     },
   ],
@@ -245,7 +251,6 @@ export const personalFinance: SkillDefinition = {
       num(v, 'saved') && `€${fmt.n(num(v, 'saved')!)} saved`,
     ),
   stats: [
-    common.sessions(),
     {
       key: 'reviews',
       label: 'Budget reviews',
@@ -254,6 +259,7 @@ export const personalFinance: SkillDefinition = {
     {
       key: 'saved',
       label: 'Saved (as logged)',
+      field: 'saved',
       compute: (es) => (sum(es, saved) ? `€${fmt.n(sum(es, saved))}` : null),
     },
   ],
@@ -314,6 +320,7 @@ export const diyAndRepairs: SkillDefinition = {
     {
       key: 'done',
       label: 'Finished',
+      field: 'finished',
       compute: (es) => fmt.n(es.filter((e) => bool(e.values, 'finished')).length),
     },
     common.favourite(job, 'Most common job'),
@@ -396,16 +403,16 @@ export const carMechanics: SkillDefinition = {
       num(v, 'parts') && fmt.eur(num(v, 'parts')!),
     ),
   stats: [
-    common.time('Hours'),
-    common.sessions('Sessions'),
     {
       key: 'done',
       label: 'Jobs done',
+      field: 'finished',
       compute: (es) => fmt.n(es.filter((e) => bool(e.values, 'finished')).length),
     },
     {
       key: 'parts',
       label: 'Spent on parts',
+      field: 'parts',
       compute: (es) => (sum(es, parts) ? fmt.eur(sum(es, parts)) : null),
     },
     common.favourite(carJob, 'Most common job'),

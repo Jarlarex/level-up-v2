@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useUi } from '../../app/store'
 import { Button, SkillIcon } from '../../components/ui'
 import { habitLabel } from '../../data/habits'
 import {
@@ -31,6 +32,13 @@ export function HabitPromptCard({ world }: { world: World }) {
   const [dismissed, setDismissed] = useState(() => readDismissed(world.today))
   const prompt = currentHabitPrompts(world, now).find((p) => !dismissed.has(promptKey(p)))
   const habit = prompt && world.habits.find((h) => h.id === prompt.habitId)
+  // Tell Today which habit is being asked about, so it isn't listed underneath as well.
+  const setPrompted = useUi((s) => s.setPromptedHabit)
+  const habitId = habit?.id ?? null
+  useEffect(() => {
+    setPrompted(habitId)
+    return () => setPrompted(null)
+  }, [habitId, setPrompted])
   if (!prompt || !habit) return null
 
   const dismiss = () => {
@@ -70,18 +78,19 @@ function Prompt({
   return (
     <section
       aria-label="Habit check-in"
-      className="bg-surface mb-6 flex flex-wrap items-center gap-3 rounded-[var(--radius-group)] px-4 py-3"
+      // One line where it fits; on a phone the buttons drop under the question, right-aligned.
+      className="bg-surface mb-5 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-[var(--radius-group)] px-4 py-2.5"
     >
       <SkillIcon icon={habit.icon} color={habit.color} size="sm" />
-      <p className="min-w-0 flex-1 text-sm">
-        <span className="block font-semibold">{habitLabel(habit)}</span>
-        <span className="text-muted">{q.text}</span>
+      <p className="min-w-48 flex-1 text-sm">
+        <span className="block truncate font-semibold">{habitLabel(habit)}</span>
+        <span className="text-muted block truncate">{q.text}</span>
       </p>
-      <div className="flex gap-2">
-        <Button className="h-9" onClick={onNo}>
+      <div className="ml-auto flex shrink-0 gap-1.5">
+        <Button className="h-8 px-3" onClick={onNo}>
           {q.no}
         </Button>
-        <Button variant="primary" className="h-9" onClick={() => void toggle(prompt.dayKey)}>
+        <Button variant="primary" className="h-8 px-3" onClick={() => void toggle(prompt.dayKey)}>
           {q.yes}
         </Button>
       </div>

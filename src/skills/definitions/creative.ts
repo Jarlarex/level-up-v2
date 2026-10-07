@@ -63,16 +63,16 @@ export const guitar: SkillDefinition = {
       num(v, 'bpm') && `${num(v, 'bpm')} bpm`,
     ),
   stats: [
-    common.time('Hours'),
-    common.sessions(),
     {
       key: 'pieces',
       label: 'Songs practised',
+      field: 'piece',
       compute: (es) => fmt.n(distinctText(es, 'piece')),
     },
     {
       key: 'bpm',
       label: 'Fastest metronome',
+      field: 'bpm',
       compute: (es) => (max(es, bpm) ? `${max(es, bpm)} bpm` : null),
     },
     common.favourite(guitarFocus, 'Main focus'),
@@ -157,17 +157,17 @@ export const dancing: SkillDefinition = {
       num(v, 'newMoves') && `${num(v, 'newMoves')} new moves`,
     ),
   stats: [
-    common.time('Hours'),
-    common.sessions(),
     common.favourite(danceStyle, 'Main style'),
     {
       key: 'stage',
       label: 'Performances',
+      field: 'setting',
       compute: (es) => (es.some(onStage) ? fmt.n(es.filter(onStage).length) : null),
     },
     {
       key: 'moves',
       label: 'Moves learnt',
+      field: 'newMoves',
       compute: (es) => (sum(es, newMoves) ? fmt.n(sum(es, newMoves)) : null),
     },
   ],
@@ -245,15 +245,16 @@ export const legoBuilding: SkillDefinition = {
       num(v, 'pieces') && `${fmt.n(num(v, 'pieces')!)} pieces`,
     ),
   stats: [
-    common.time('Hours'),
     {
       key: 'finished',
       label: 'Builds finished',
+      field: 'finished',
       compute: (es) => fmt.n(es.filter(finishedBuild).length),
     },
     {
       key: 'pieces',
       label: 'Pieces built',
+      field: 'pieces',
       compute: (es) => (sum(es, pieces) ? fmt.n(sum(es, pieces)) : null),
     },
     common.favourite(legoTheme, 'Main theme'),

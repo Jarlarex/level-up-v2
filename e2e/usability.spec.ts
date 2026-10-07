@@ -169,3 +169,23 @@ test('the Log button stays in reach while a long form scrolls', async ({ page })
   await dialog.getByText('More details').click()
   await expect(button).toBeInViewport()
 })
+
+test('a quest that counts minutes opens Quick Log with what is left', async ({ page }) => {
+  await onboard(page, ['Guitar'])
+  await page.goto('./#/quests')
+  await page.getByRole('button', { name: 'New quest' }).click()
+  const sheet = page.getByRole('dialog', { name: 'New quest' })
+  await sheet.getByLabel('Quest', { exact: true }).fill('Practise for 20 minutes')
+  await sheet.getByRole('radio', { name: 'Minutes' }).click()
+  await sheet.getByLabel('Target').fill('20')
+  await sheet.getByRole('button', { name: 'Add quest' }).click()
+
+  await page.goto('./#/')
+  await page.getByRole('button', { name: /Practise for 20 minutes/ }).click()
+  const dialog = page.getByRole('dialog', { name: 'Log activity' })
+  await expect(dialog.getByRole('radio', { name: 'Guitar' })).toHaveAttribute(
+    'aria-checked',
+    'true',
+  )
+  await expect(dialog.getByLabel('Duration (min)')).toHaveValue('20')
+})

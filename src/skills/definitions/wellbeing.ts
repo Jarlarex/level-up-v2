@@ -51,13 +51,18 @@ export const journaling: SkillDefinition = {
       num(v, 'gratitude') && `${num(v, 'gratitude')} gratitudes`,
     ),
   stats: [
-    common.sessions('Entries'),
     {
       key: 'words',
       label: 'Words',
+      field: 'words',
       compute: (es) => fmt.n(sum(es, (e) => num(e.values, 'words'))),
     },
-    { key: 'grat', label: 'Gratitude items', compute: (es) => fmt.n(sum(es, gratitude)) },
+    {
+      key: 'grat',
+      label: 'Gratitude items',
+      field: 'gratitude',
+      compute: (es) => fmt.n(sum(es, gratitude)),
+    },
     avgRating('mood', 'Average mood'),
   ],
   charts: [
@@ -133,6 +138,7 @@ export const earlyNight: SkillDefinition = {
     {
       key: 'seven',
       label: 'Nights of 7 hours or more',
+      field: ['bedtime', 'wake'],
       compute: (es) => fmt.n(es.filter((e) => (sleepHours(e.values) ?? 0) >= 7).length),
     },
     common.sessions('Nights logged'),
@@ -200,6 +206,7 @@ export const healthyEating: SkillDefinition = {
     {
       key: 'five',
       label: 'Days at five a day',
+      field: 'portions',
       compute: (es) => fmt.n(es.filter((e) => (portions(e) ?? 0) >= 5).length),
     },
     {

@@ -53,14 +53,15 @@ export function CharacterScreen() {
         (world.progress.skills.get(a.id)?.totalXp ?? 0),
     )
     .slice(0, 3)
+  // Short labels: each cell is half a phone wide, and the value must stay on one line.
   const lifetime: [string, string][] = [
     ['Total XP', Math.round(totalXp).toLocaleString(LOCALE)],
     ['Time practised', formatHours(st.minutes)],
-    ['Entries logged', st.entries.toLocaleString(LOCALE)],
+    ['Entries', st.entries.toLocaleString(LOCALE)],
     ['Active days', st.activeDays.toLocaleString(LOCALE)],
-    ['Longest streak', `${streak.longest} ${streak.longest === 1 ? 'day' : 'days'}`],
-    ['Quests completed', st.questsCompleted.toLocaleString(LOCALE)],
-    ['Habit check-offs', st.habitChecks.toLocaleString(LOCALE)],
+    ['Best streak', `${streak.longest} ${streak.longest === 1 ? 'day' : 'days'}`],
+    ['Quests done', st.questsCompleted.toLocaleString(LOCALE)],
+    ['Habit ticks', st.habitChecks.toLocaleString(LOCALE)],
     [
       'Gold earned',
       (gold.fromLevels + gold.fromQuests + gold.fromAchievements).toLocaleString(LOCALE),
@@ -204,7 +205,7 @@ export function CharacterScreen() {
               className={`flex items-baseline justify-between gap-2 py-2.5 ${i % 2 === 0 ? 'pr-4' : 'border-line border-l pl-4'} ${i >= 2 ? 'border-line border-t' : ''}`}
             >
               <dt className="text-muted text-sm">{label}</dt>
-              <dd className="font-num text-base">{value}</dd>
+              <dd className="font-num text-base whitespace-nowrap">{value}</dd>
             </div>
           ))}
         </dl>

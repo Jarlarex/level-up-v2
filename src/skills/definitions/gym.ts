@@ -165,13 +165,11 @@ export const gym: SkillDefinition = {
     )
   },
   stats: [
-    common.sessions(),
     {
       key: 'week',
       label: 'This week',
       compute: (es, ctx) => fmt.n(thisWeek(es, ctx.today).length),
     },
-    common.time(),
     {
       key: 'fav-day',
       label: 'Most trained',

@@ -55,11 +55,17 @@ export const running: SkillDefinition = {
     return line(d && fmt.km(d), m && fmt.hours(m), d && m && fmt.pace(m / d))
   },
   stats: [
-    { key: 'distance', label: 'Total distance', compute: (es) => fmt.km(sum(es, km)) },
+    {
+      key: 'distance',
+      label: 'Total distance',
+      field: 'amount',
+      compute: (es) => fmt.km(sum(es, km)),
+    },
     common.sessions('Runs'),
     {
       key: 'longest',
       label: 'Longest run',
+      field: 'amount',
       compute: (es) => (max(es, km) ? fmt.km(max(es, km)!) : null),
     },
     {
@@ -73,6 +79,7 @@ export const running: SkillDefinition = {
     {
       key: 'week',
       label: 'This week',
+      field: 'amount',
       compute: (es, ctx) => fmt.km(sum(thisWeek(es, ctx.today), km)),
     },
     {
@@ -141,15 +148,17 @@ export const walking: SkillDefinition = {
       num(v, 'minutes') && fmt.hours(num(v, 'minutes')!),
     ),
   stats: [
-    { key: 'steps', label: 'Total steps', compute: (es) => fmt.n(sum(es, steps)) },
+    { key: 'steps', label: 'Total steps', field: 'amount', compute: (es) => fmt.n(sum(es, steps)) },
     {
       key: 'best',
       label: 'Best day',
+      field: 'amount',
       compute: (es) => (max(es, steps) ? `${fmt.n(max(es, steps)!)} steps` : null),
     },
     {
       key: 'avg',
       label: 'Average per walk',
+      field: 'amount',
       compute: (es) => (es.length ? fmt.n(sum(es, steps) / es.length) : null),
     },
   ],
@@ -217,13 +226,11 @@ export const calisthenics: SkillDefinition = {
       optionLabel(caliFocus, str(v, 'focus'), ctx),
     ),
   stats: [
-    common.sessions(),
     {
       key: 'week',
       label: 'This week',
       compute: (es, ctx) => fmt.n(thisWeek(es, ctx.today).length),
     },
-    common.time(),
     common.favourite(caliFocus, 'Main focus'),
   ],
   charts: [
@@ -268,7 +275,7 @@ export const stretching: SkillDefinition = {
       num(v, 'minutes') && fmt.hours(num(v, 'minutes')!),
       optionLabel(stretchFocus, str(v, 'focus')),
     ),
-  stats: [common.sessions(), common.time(), common.favourite(stretchFocus, 'Most common focus')],
+  stats: [common.favourite(stretchFocus, 'Most common focus')],
   charts: [common.minutesPerWeek(), common.timeBy(stretchFocus, 'Time by focus')],
   milestones: [common.hoursMilestone(10), common.sessionsMilestone(50)],
 }
@@ -320,7 +327,6 @@ export const teamSport: SkillDefinition = {
       optionLabel(result, str(v, 'result')),
     ),
   stats: [
-    common.sessions(),
     { key: 'matches', label: 'Matches', compute: (es) => fmt.n(matches(es).length) },
     {
       key: 'record',
@@ -335,6 +341,7 @@ export const teamSport: SkillDefinition = {
     {
       key: 'scores',
       label: 'Scores',
+      field: 'scores',
       compute: (es) =>
         sum(es, (e) => num(e.values, 'scores'))
           ? fmt.n(sum(es, (e) => num(e.values, 'scores')))

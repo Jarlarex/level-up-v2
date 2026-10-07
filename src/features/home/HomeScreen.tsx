@@ -46,9 +46,12 @@ export function HomeScreen() {
         </>
       ) : (
         <>
-          <LibraryNotice world={world} />
-          <BackupNudge world={world} />
-          <ReviewPrompt world={world} />
+          {/* Notices sit close together so today's list stays near the top of the screen. */}
+          <div className="flex flex-col gap-3 empty:hidden">
+            <LibraryNotice world={world} />
+            <BackupNudge world={world} />
+            <ReviewPrompt world={world} />
+          </div>
           {world.settings.showSuggestions && <SuggestedDailies world={world} />}
           <Today world={world} />
           <CloseToLevelling world={world} />
@@ -221,6 +224,8 @@ function FirstSession({ world }: { world: World }) {
 }
 
 function Today({ world, fresh = false }: { world: World; fresh?: boolean }) {
+  // A habit the check-in card above is asking about isn't listed here as well.
+  const prompted = useUi((s) => s.promptedHabit)
   const quests = world.quests.filter((q) => {
     const s = world.questStates.get(q.id)!
     if (q.archived) return false
@@ -230,7 +235,9 @@ function Today({ world, fresh = false }: { world: World; fresh?: boolean }) {
     const left = daysLeft(q.deadline, world.today)
     return s.status === 'active' && left !== null && left <= 3
   })
-  const habits = world.habits.filter((h) => !h.archived && world.habitStats.get(h.id)!.dueToday)
+  const habits = world.habits.filter(
+    (h) => !h.archived && h.id !== prompted && world.habitStats.get(h.id)!.dueToday,
+  )
   const doneCount =
     quests.filter((q) => world.questStates.get(q.id)!.status === 'done').length +
     habits.filter((h) => world.habitStats.get(h.id)!.doneToday).length
@@ -363,15 +370,11 @@ function ReviewPrompt({ world }: { world: World }) {
   return (
     <Link
       to={`/review/${last}`}
-      className="bg-surface hover:bg-raised/60 flex items-center gap-3 rounded-[var(--radius-group)] px-4 py-3.5 transition-colors"
+      className="bg-surface hover:bg-raised/60 flex items-center gap-3 rounded-[var(--radius-group)] px-4 py-3 text-sm transition-colors"
     >
       <CalendarCheckIcon aria-hidden weight="duotone" className="text-muted size-5" />
-      <span className="flex-1">
-        <span className="block font-semibold">Your week in review</span>
-        <span className="text-muted text-sm">
-          See how last week went and what’s waiting for you.
-        </span>
-      </span>
+      <span className="flex-1 font-semibold">Your week in review</span>
+      <span className="text-muted">Last week</span>
       <CaretRightIcon aria-hidden className="text-faint size-4" />
     </Link>
   )

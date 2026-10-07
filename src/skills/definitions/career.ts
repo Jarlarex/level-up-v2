@@ -48,15 +48,16 @@ export const sideProject: SkillDefinition = {
       bool(v, 'shipped') && 'shipped',
     ),
   stats: [
-    common.time('Hours'),
     {
       key: 'project',
       label: 'Main project',
+      field: 'project',
       compute: (es) => topText(es, 'project', (e) => minutesOf(e) ?? 0),
     },
     {
       key: 'ships',
       label: 'Things shipped',
+      field: 'shipped',
       compute: (es) => fmt.n(es.filter((e) => bool(e.values, 'shipped')).length),
     },
   ],
@@ -100,15 +101,16 @@ export const professionalSkills: SkillDefinition = {
       bool(v, 'certification') && 'certified',
     ),
   stats: [
-    common.time('Hours'),
     {
       key: 'area',
       label: 'Main area',
+      field: 'area',
       compute: (es) => topText(es, 'area', (e) => minutesOf(e) ?? 0),
     },
     {
       key: 'certs',
       label: 'Certifications',
+      field: 'certification',
       compute: (es) => fmt.n(es.filter((e) => bool(e.values, 'certification')).length),
     },
   ],

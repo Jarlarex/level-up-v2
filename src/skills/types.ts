@@ -117,6 +117,11 @@ export interface LoggedEntry {
 export interface StatDef {
   key: string
   label: string
+  /**
+   * The optional field(s) this stat reads. It stays hidden until one of them has been logged, so
+   * a page never opens with a row of zeros for things never filled in.
+   */
+  field?: string | string[]
   /** Formatted value, or null to hide the stat when there's nothing to show yet. */
   compute: (entries: LoggedEntry[], ctx: SkillContext) => string | null
 }

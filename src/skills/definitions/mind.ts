@@ -75,20 +75,23 @@ export const reading: SkillDefinition = {
       bool(v, 'finished') && 'finished',
     ),
   stats: [
-    { key: 'pages', label: 'Total pages', compute: (es) => fmt.n(sum(es, pages)) },
+    { key: 'pages', label: 'Total pages', field: 'amount', compute: (es) => fmt.n(sum(es, pages)) },
     {
       key: 'finished',
       label: 'Books finished',
+      field: 'finished',
       compute: (es) => fmt.n(es.filter((e) => bool(e.values, 'finished')).length),
     },
     {
       key: 'month',
       label: 'Pages this month',
+      field: 'amount',
       compute: (es, ctx) => fmt.n(sum(thisMonth(es, ctx.today), pages)),
     },
     {
       key: 'avg',
       label: 'Average per sitting',
+      field: 'amount',
       compute: (es) => (es.length ? `${fmt.n(sum(es, pages) / es.length)} pages` : null),
     },
     {
@@ -159,8 +162,6 @@ export const languageLearning: SkillDefinition = {
   xp: (v, ctx) => ({ base: timeXp(v, ctx) + (num(v, 'words') ?? 0), effort: effortOf(v, 0) }),
   summary: (v) => line(num(v, 'minutes') && fmt.hours(num(v, 'minutes')!), str(v, 'language')),
   stats: [
-    common.time(),
-    common.sessions(),
     {
       key: 'level',
       label: 'Current level',
@@ -217,16 +218,16 @@ export const programming: SkillDefinition = {
       num(v, 'commits') && `${num(v, 'commits')} commits`,
     ),
   stats: [
-    common.time('Hours'),
-    common.sessions(),
     {
       key: 'commits',
       label: 'Commits',
+      field: 'commits',
       compute: (es) => fmt.n(sum(es, (e) => num(e.values, 'commits'))),
     },
     {
       key: 'project',
       label: 'Most-worked project',
+      field: 'project',
       compute: (es) => topText(es, 'project', (e) => num(e.values, 'minutes') ?? 0),
     },
   ],
@@ -289,21 +290,22 @@ export const gaming: SkillDefinition = {
       str(v, 'rank'),
     ),
   stats: [
-    common.time('Hours'),
-    common.sessions(),
     {
       key: 'top',
       label: 'Most played',
+      field: 'game',
       compute: (es) => topText(es, 'game', (e) => minutesOf(e) ?? 0),
     },
     {
       key: 'games',
       label: 'Games played',
+      field: 'game',
       compute: (es) => (distinctText(es, 'game') ? fmt.n(distinctText(es, 'game')) : null),
     },
     {
       key: 'winRate',
       label: 'Win rate',
+      field: 'result',
       compute: (es) => {
         const results = es.filter((e) => str(e.values, 'result'))
         return results.length ? fmt.pct(results.filter(won).length / results.length) : null
@@ -312,6 +314,7 @@ export const gaming: SkillDefinition = {
     {
       key: 'rank',
       label: 'Latest rank',
+      field: 'rank',
       compute: (es) => str(es.find((e) => str(e.values, 'rank'))?.values ?? {}, 'rank') ?? null,
     },
   ],

@@ -1,4 +1,12 @@
-import { CheckIcon, ClockIcon, CoinsIcon, RepeatIcon, SparkleIcon } from '@phosphor-icons/react'
+import {
+  CheckIcon,
+  ClockIcon,
+  CoinsIcon,
+  PlusIcon,
+  RepeatIcon,
+  SparkleIcon,
+} from '@phosphor-icons/react'
+import { useUi } from '../../app/store'
 import { useAction } from '../../app/useAction'
 import { XpBar } from '../../components/ui'
 import { completeQuest, daysLeft, uncompleteQuest } from '../../data/quests'
@@ -30,10 +38,12 @@ export function QuestCard({
   onOpen?: (q: Quest) => void
 }) {
   const run = useAction()
+  const openQuickLog = useUi((s) => s.openQuickLog)
   const state = world.questStates.get(quest.id)!
   const done = state.status === 'done'
   const step = quest.kind === 'epic' ? quest.steps[state.stepIndex] : undefined
-  const manual = (step ? step.condition : quest.condition).type === 'manual'
+  const condition = step ? step.condition : quest.condition
+  const manual = condition.type === 'manual'
   const canToggle = state.status === 'active' && manual && !(done && quest.kind === 'epic')
   const canUndo = done && quest.kind !== 'epic' && quest.condition.type === 'manual'
   const due =
@@ -41,16 +51,28 @@ export function QuestCard({
       ? deadlineText(daysLeft(quest.deadline, world.today))
       : null
   const unit = (() => {
-    const c = step ? step.condition : quest.condition
+    const c = condition
     if (c.type === 'minutes') return 'min'
     if (c.type === 'sessions') return c.target === 1 ? 'session' : 'sessions'
     if (c.type === 'amount') return world.skills.find((s) => s.id === c.skillId)?.unit ?? ''
     return ''
   })()
+  // Where there's no editor to open, a quest that counts logs is a shortcut to logging: it opens
+  // Quick Log on its skill with what's still needed filled in.
+  const loggable = !onOpen && !manual && !done && state.status === 'active'
 
   const toggle = () => {
     if (done && canUndo) void run(() => uncompleteQuest(quest.id))
     else if (canToggle) void run(() => completeQuest(quest.id))
+  }
+  const log = () => {
+    if (condition.type === 'manual') return
+    const left = Math.max(0, condition.target - (state.progress?.current ?? 0))
+    openQuickLog({
+      skillId: condition.skillId,
+      ...(condition.type === 'minutes' && left > 0 && { minutes: Math.ceil(left) }),
+      ...(condition.type === 'amount' && left > 0 && { amount: Math.round(left * 100) / 100 }),
+    })
   }
 
   return (
@@ -80,8 +102,8 @@ export function QuestCard({
 
       <button
         type="button"
-        onClick={() => onOpen?.(quest)}
-        disabled={!onOpen}
+        onClick={() => (onOpen ? onOpen(quest) : loggable ? log() : undefined)}
+        disabled={!onOpen && !loggable}
         className="min-w-0 flex-1 text-left disabled:cursor-default"
       >
         <p className={`font-medium ${done ? 'line-through decoration-2' : ''}`}>{quest.title}</p>
@@ -108,6 +130,11 @@ export function QuestCard({
           {quest.goldReward > 0 && (
             <span className="text-gold flex items-center gap-1">
               <CoinsIcon aria-hidden className="size-3" /> {quest.goldReward}
+            </span>
+          )}
+          {loggable && (
+            <span className="text-accent flex items-center gap-0.5 font-semibold">
+              <PlusIcon aria-hidden weight="bold" className="size-3" /> Log
             </span>
           )}
         </p>
