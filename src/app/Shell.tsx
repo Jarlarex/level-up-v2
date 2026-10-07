@@ -21,6 +21,7 @@ import { HabitPromptCard } from '../features/habits/HabitPromptCard'
 import { QuickLogHost } from '../features/log/QuickLog'
 import { TimerPill } from '../features/timer/Timer'
 import { useUi } from './store'
+import { useAppBadge } from './useAppBadge'
 import { useReminders } from './useReminders'
 import { useShareTarget } from './useShareTarget'
 import { useWorld } from './useWorld'
@@ -73,6 +74,7 @@ export function Shell() {
   const world = useWorld()
   useLogShortcut()
   useReminders(world)
+  useAppBadge(world)
   useShareTarget(world, !!settings?.profile.onboarded)
   const { pathname } = useLocation()
   if (settings && !settings.profile.onboarded) return <Navigate to="/welcome" replace />
