@@ -216,12 +216,15 @@ function SkillChart({
         }}
       >
         <GroupPicker groups={groups} value={group} onChange={setGroup} />
+        {/* The current week is the one you can still change, so it's the one in ink. */}
         <Columns
           values={values}
-          labels={weeks.map(shortDate)}
+          labels={weeks.map((w, i) => (i === WEEKS - 1 ? 'This week' : shortDate(w)))}
           tickEvery={3}
           describe={describe}
           onActive={setActive}
+          emphasis={WEEKS - 1}
+          format={chart.format}
         />
       </ChartCard>
     )

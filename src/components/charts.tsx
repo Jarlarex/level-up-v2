@@ -74,8 +74,9 @@ export function ChartCard({
 }
 
 /**
- * Vertical columns from one baseline, one hue. The largest column is drawn in ink (emphasis);
- * the rest sit back. Each column is focusable and reports to the readout.
+ * Vertical columns from one baseline, one hue. One column is drawn in ink (emphasis): the
+ * largest by default, or the one `emphasis` names (the current week, say), in which case the
+ * peak is labelled with its value instead. Each column is focusable and reports to the readout.
  */
 export function Columns({
   values,
@@ -84,6 +85,8 @@ export function Columns({
   describe,
   onActive,
   height = 120,
+  emphasis,
+  format,
 }: {
   values: number[]
   labels: string[]
@@ -92,12 +95,26 @@ export function Columns({
   describe: (i: number) => string
   onActive: (i: number | null) => void
   height?: number
+  /** The column to draw in ink instead of the peak; its label always shows under the axis. */
+  emphasis?: number
+  /** With `emphasis`, writes the peak's value above its column. */
+  format?: (v: number) => string
 }) {
   const max = Math.max(...values, 0)
   const peak = max > 0 ? values.indexOf(max) : -1
+  const ink = emphasis ?? peak
+  const labelPeak = emphasis !== undefined && format && peak >= 0 && peak !== emphasis
+  // The emphasised column keeps its label; a regular tick too close to it makes way.
+  const showLabel = (i: number) =>
+    emphasis === undefined
+      ? i % tickEvery === 0
+      : i === emphasis || (i % tickEvery === 0 && Math.abs(i - emphasis) >= tickEvery)
   return (
     <div>
-      <div className="border-line flex items-end gap-[2px] border-b" style={{ height }}>
+      <div
+        className={`border-line flex items-end gap-[2px] border-b ${labelPeak ? 'pt-4' : ''}`}
+        style={{ height }}
+      >
         {values.map((v, i) => (
           <button
             key={labels[i]}
@@ -107,10 +124,18 @@ export function Columns({
             onMouseLeave={() => onActive(null)}
             onFocus={() => onActive(i)}
             onBlur={() => onActive(null)}
-            className="group flex h-full flex-1 items-end justify-center focus-visible:outline-offset-0"
+            className="group relative flex h-full flex-1 items-end justify-center focus-visible:outline-offset-0"
           >
+            {labelPeak && i === peak && (
+              <span
+                aria-hidden
+                className="font-num text-muted absolute -top-4 left-1/2 -translate-x-1/2 text-[11px] whitespace-nowrap"
+              >
+                {format(v)}
+              </span>
+            )}
             <span
-              className={`block w-full max-w-6 rounded-t-[4px] transition-[background-color,height] duration-300 ${i === peak ? 'bg-ink' : 'bg-ink/30 group-hover:bg-ink/55'}`}
+              className={`block w-full max-w-6 rounded-t-[4px] transition-[background-color,height] duration-300 ${i === ink ? 'bg-ink' : 'bg-ink/30 group-hover:bg-ink/55'}`}
               style={{ height: v > 0 ? `${Math.max(3, (v / max) * 100)}%` : 0 }}
             />
           </button>
@@ -118,8 +143,11 @@ export function Columns({
       </div>
       <div aria-hidden className="text-faint mt-1.5 flex gap-[2px] text-[11px]">
         {labels.map((l, i) => (
-          <span key={l} className="flex-1 text-center whitespace-nowrap">
-            {i % tickEvery === 0 ? l : ''}
+          <span
+            key={l}
+            className={`flex-1 text-center whitespace-nowrap ${i === emphasis ? 'text-ink font-medium' : ''}`}
+          >
+            {showLabel(i) ? l : ''}
           </span>
         ))}
       </div>

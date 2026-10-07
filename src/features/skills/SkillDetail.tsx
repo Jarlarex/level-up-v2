@@ -352,9 +352,27 @@ function XpChart({ world, skill }: { world: World; skill: Skill }) {
           />
         ))}
       </div>
+      {/* A date every week and "Today" at the end, so the bars sit in time. */}
+      <div aria-hidden className="text-faint mt-1.5 flex gap-[3px] text-[11px]">
+        {days.map((d, i) => {
+          const last = i === days.length - 1
+          const tick = i % 7 === 1 || last
+          return (
+            <span
+              key={d}
+              className={`flex flex-1 whitespace-nowrap ${i === 0 ? 'justify-start' : last ? 'justify-end' : 'justify-center'} ${last ? 'text-muted font-medium' : ''}`}
+            >
+              {tick ? (last ? 'Today' : shortDate(d)) : ''}
+            </span>
+          )
+        })}
+      </div>
     </section>
   )
 }
+
+const shortDate = (d: string) =>
+  new Date(`${d}T12:00:00`).toLocaleDateString(LOCALE, { day: 'numeric', month: 'short' })
 
 function Roadmap({ skill, level }: { skill: Skill; level: number }) {
   const [adding, setAdding] = useState(false)
