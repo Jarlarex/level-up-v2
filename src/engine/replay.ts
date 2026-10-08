@@ -15,7 +15,7 @@ export interface LevelUpEvent {
   sourceId: string
 }
 
-export interface SkillProgress {
+interface SkillProgress {
   skillId: string
   /**
    * XP this skill earned: its own entries plus quest and habit XP paid into it. Nothing flows

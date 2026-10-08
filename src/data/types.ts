@@ -27,7 +27,7 @@ export interface Category extends BaseRecord {
   sortOrder: number
 }
 
-export interface Milestone {
+interface Milestone {
   level: number
   note: string
 }
@@ -95,7 +95,7 @@ export interface PrestigeEvent extends BaseRecord {
 
 export type ThemePreference = 'system' | 'dark' | 'light'
 
-export interface Profile {
+interface Profile {
   name: string
   avatar: string
   onboarded: boolean
@@ -123,7 +123,7 @@ export interface Settings {
   reminders: Reminders
 }
 
-export interface Reminders {
+interface Reminders {
   /** A daily nudge at a set time if nothing has been logged yet. */
   daily: boolean
   /** "HH:MM", local time. */
@@ -165,10 +165,10 @@ export interface QuestCompletion extends BaseRecord {
 }
 
 /** "Do" habits are things to do; "avoid" habits are things to hold off from, ticked when you held. */
-export type HabitKind = 'do' | 'avoid'
+type HabitKind = 'do' | 'avoid'
 
 /** An optional time attached to a habit, such as "no phone before 07:00" or "pray before 08:00". */
-export interface TimeCondition {
+interface TimeCondition {
   type: 'before' | 'after'
   /** "HH:MM", 24-hour. */
   time: string

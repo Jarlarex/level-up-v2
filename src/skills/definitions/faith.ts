@@ -99,7 +99,7 @@ const bookOptions: Option[] = BOOKS.map((b) => ({ value: b.id, label: b.name, gr
 const book = f.select('book', 'Book', bookOptions, { basic: true, required: true })
 
 /** Minutes of effort a chapter represents when no duration is logged. */
-export const MINUTES_PER_CHAPTER = 5
+const MINUTES_PER_CHAPTER = 5
 
 /** Chapter range of a reading, clamped to the book. */
 export function chapterRange(v: Values): number[] {

@@ -81,7 +81,7 @@ export const journaling: SkillDefinition = {
 }
 
 /** Hours of sleep from a bedtime and a wake time, across midnight. */
-export function sleepHours(v: Values): number | undefined {
+function sleepHours(v: Values): number | undefined {
   const bed = clock(str(v, 'bedtime'))
   const wake = clock(str(v, 'wake'))
   if (bed === undefined || wake === undefined) return undefined

@@ -78,6 +78,7 @@ npm run dev
 | `npm run e2e`           | Playwright: journeys, offline and an axe scan, on phone and desktop |
 | `npm run check`         | Type-check, lint and unit tests                                     |
 | `npm run icons`         | Re-render the app icons from `public/favicon.svg`                   |
+| `npm run grain`         | Re-render the page grain tile into `src/assets/grain.png`           |
 
 The end-to-end tests use the Chromium build that Playwright 1.57 expects
 (`npx playwright install chromium` if it isn't there yet).

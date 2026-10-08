@@ -1,5 +1,5 @@
 /** Longest edge kept for entry photos: plenty for a phone screen, small enough for IndexedDB. */
-export const MAX_PHOTO_EDGE = 1600
+const MAX_PHOTO_EDGE = 1600
 
 /** Re-encodes an image file as a JPEG no larger than MAX_PHOTO_EDGE on its longest side. */
 export async function shrinkImage(

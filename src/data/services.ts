@@ -46,7 +46,7 @@ export interface ChangeDiff {
  * Stores completions that automatic quest conditions have earned. They're stamped just after the
  * change that earned them, so the next epic step only counts entries logged after this one.
  */
-export async function syncQuests(now = Date.now(), world?: World): Promise<QuestCompletion[]> {
+async function syncQuests(now = Date.now(), world?: World): Promise<QuestCompletion[]> {
   const today = await currentDay(now)
   const w = world ?? (await loadWorld(today))
   const due = dueCompletions(
@@ -236,7 +236,7 @@ export interface LogResult extends ChangeResult<Entry> {
   ring: { before: SkillRing; after: SkillRing }
 }
 
-export interface SkillRing {
+interface SkillRing {
   level: number
   progress: number
 }

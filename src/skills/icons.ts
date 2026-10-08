@@ -15,7 +15,7 @@ let loading: Promise<void> | null = null
 const listeners = new Set<() => void>()
 
 /** Fetches the icon chunk once and merges in any icon a skill definition brings itself. */
-export function loadIconSet(): Promise<void> {
+function loadIconSet(): Promise<void> {
   loading ??= import('../content/icons').then(({ ICONS }) => {
     set = {
       ...ICONS,

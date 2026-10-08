@@ -21,7 +21,6 @@ export interface XpConfig {
 }
 
 export type Difficulty = 'easy' | 'normal' | 'hard' | 'brutal'
-export const DIFFICULTIES: readonly Difficulty[] = ['easy', 'normal', 'hard', 'brutal']
 
 export const DEFAULT_CONFIG: XpConfig = {
   timeRate: 2,

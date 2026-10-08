@@ -48,7 +48,7 @@ export interface QuestEntry {
   amount?: number
 }
 
-export type QuestStatus = 'active' | 'done' | 'expired'
+type QuestStatus = 'active' | 'done' | 'expired'
 
 export interface QuestState {
   status: QuestStatus

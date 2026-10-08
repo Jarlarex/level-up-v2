@@ -22,7 +22,7 @@ export interface RingState {
 }
 
 /** What a log earned, shown at the top of the moment card. */
-export interface LoggedMoment {
+interface LoggedMoment {
   skillId: string
   xp: number
   before: RingState
@@ -49,12 +49,12 @@ export const isBigMoment = (m: Moment) =>
   m.quests.length > 0 ||
   m.achievements.length > 0
 
-export interface ToastAction {
+interface ToastAction {
   label: string
   run: () => void
 }
 
-export interface Toast {
+interface Toast {
   id: number
   text: string
   tone?: 'xp' | 'info' | 'warn' | 'gold'
@@ -166,10 +166,7 @@ interface TimerState {
   restore: (s: TimerSnapshot) => void
 }
 
-export type TimerSnapshot = Pick<
-  TimerState,
-  'skillId' | 'mode' | 'startedAt' | 'pausedAt' | 'pausedMs'
->
+type TimerSnapshot = Pick<TimerState, 'skillId' | 'mode' | 'startedAt' | 'pausedAt' | 'pausedMs'>
 
 export const useTimer = create<TimerState>()(
   persist(

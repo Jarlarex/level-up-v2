@@ -1,7 +1,7 @@
 import { addDays, type DayKey } from './dates'
 
-export const FREEZE_EVERY_DAYS = 7
-export const MAX_FREEZES = 3
+const FREEZE_EVERY_DAYS = 7
+const MAX_FREEZES = 3
 
 export interface StreakState {
   current: number

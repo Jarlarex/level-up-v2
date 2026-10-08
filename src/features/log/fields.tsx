@@ -124,7 +124,7 @@ function NumberField({
 
 // ── Choices ─────────────────────────────────────────────────────────────────────────────────
 
-export function Chip({
+function Chip({
   active,
   onClick,
   children,

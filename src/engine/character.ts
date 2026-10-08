@@ -11,7 +11,7 @@ export interface SkillLevelSnapshot {
  * (with fractional progress, and a full 98 per prestige). New characters start at 1 and
  * prestiging never lowers it.
  */
-export function characterPoints(skills: readonly SkillLevelSnapshot[]): number {
+function characterPoints(skills: readonly SkillLevelSnapshot[]): number {
   let points = 0
   for (const s of skills) {
     const progress = s.level >= MAX_LEVEL ? 0 : s.progress

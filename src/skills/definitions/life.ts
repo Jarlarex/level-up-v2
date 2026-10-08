@@ -28,7 +28,7 @@ const meal = f.select(
   opts('Breakfast', 'Lunch', 'Dinner', 'Baking', 'Batch cooking', 'Dessert'),
   { basic: true },
 )
-export const NEW_RECIPE_BONUS = 15
+const NEW_RECIPE_BONUS = 15
 
 export const cooking: SkillDefinition = {
   key: 'cooking',

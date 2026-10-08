@@ -73,12 +73,12 @@ production build, so it is also the bundle and CSP gate).
 
 ### Phase 3: Dead code (C1)
 
-- [ ] Task 7: Unused exports go file-local, unused types lose `export`, `grain` becomes a script
+- [x] Task 7: Unused exports go file-local, unused types lose `export`, `grain` becomes a script
 
 ### Checkpoint: Dead code
 
-- [ ] `npx knip --no-progress` reports nothing, or the remainder is listed in `docs/TASKS.md`
-- [ ] Commit 7
+- [x] `npx knip --no-progress` reports nothing, or the remainder is listed in `docs/TASKS.md`
+- [x] Commit 7
 
 ### Phase 4: Tests and CSP (T1, S1)
 

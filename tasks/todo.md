@@ -199,15 +199,15 @@ generator is wired as `npm run grain` rather than deleted, since it is the only 
 README documents it.
 
 **Acceptance criteria:**
-- [ ] Before each removal, `grep -rn <name> scripts docs e2e` is empty; anything found stays and
+- [x] Before each removal, `grep -rn <name> scripts docs e2e` is empty; anything found stays and
       is listed in `docs/TASKS.md`
-- [ ] `package.json` gains `"grain": "node scripts/grain.cjs"`; README's `scripts/` line and
+- [x] `package.json` gains `"grain": "node scripts/grain.cjs"`; README's `scripts/` line and
       Commands table mention it
-- [ ] `npx knip --no-progress --reporter compact` reports nothing (or only the listed keepers)
+- [x] `npx knip --no-progress --reporter compact` reports nothing (or only the listed keepers)
 
 **Verification:**
-- [ ] knip as above
-- [ ] `npm run check`
+- [x] knip as above
+- [x] `npm run check`
 
 **Dependencies:** Tasks 3–4 (they remove `iconFor`/`ICON_SET` exports)
 
@@ -218,8 +218,8 @@ README documents it.
 
 ## Checkpoint: After Task 7
 
-- [ ] knip clean; `npm run check` green
-- [ ] Commit 7 in
+- [x] knip clean; `npm run check` green
+- [x] Commit 7 in
 
 ## Phase 4: Tests and CSP (T1, S1)
 

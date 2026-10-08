@@ -8,7 +8,7 @@ import { loadWorld, type World } from '../data/world'
  * Today's day key as the app counts days (it turns over at the "day ends at" time, not
  * midnight), refreshed every minute while the app is open.
  */
-export function useToday(): string {
+function useToday(): string {
   const settings = useLiveQuery(getSettings)
   const [now, setNow] = useState(Date.now)
   useEffect(() => {

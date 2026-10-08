@@ -119,7 +119,7 @@ export function habitDueCount(
   return dayRange(begin, to).filter((d) => isDueOn(schedule, d)).length
 }
 
-export interface ReviewSkill {
+interface ReviewSkill {
   id: string
   lastActiveDay: DayKey | null
   createdDay: DayKey
@@ -150,7 +150,7 @@ export interface WeeklyReview {
   bestDay: { dayKey: DayKey; xp: number } | null
 }
 
-export const NEGLECT_DAYS = 14
+const NEGLECT_DAYS = 14
 
 export function weeklyReview(input: WeeklyReviewInput): WeeklyReview {
   const { weekStart } = input

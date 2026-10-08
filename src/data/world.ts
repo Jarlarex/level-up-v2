@@ -51,7 +51,7 @@ import type {
 } from './types'
 import { currentDay } from './today'
 
-export interface HabitXp {
+interface HabitXp {
   total: number
   level: LevelInfo
   /** Check-off id → XP it earned. */
@@ -66,11 +66,7 @@ export interface HabitXp {
  */
 export const HABIT_CHARACTER_WEIGHT = 0.5
 
-export function computeHabitXp(
-  habits: Habit[],
-  checks: HabitCheck[],
-  weekStartsOn: 0 | 1,
-): HabitXp {
+function computeHabitXp(habits: Habit[], checks: HabitCheck[], weekStartsOn: 0 | 1): HabitXp {
   const byHabitChecks = new Map<string, HabitCheck[]>()
   for (const c of checks) {
     const list = byHabitChecks.get(c.habitId) ?? []
@@ -163,7 +159,7 @@ type WorldInput = Pick<
 const live = <T extends { deletedAt: number | null }>(rows: T[]) =>
   rows.filter((r) => r.deletedAt === null)
 
-export function deriveWorld(input: WorldInput, today: DayKey): World {
+function deriveWorld(input: WorldInput, today: DayKey): World {
   const config = resolveConfig(input.settings.xpOverrides)
   const wso = input.settings.weekStartsOn
   const rewards = questRewards(input.allQuests, input.completions)

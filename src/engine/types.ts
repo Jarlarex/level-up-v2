@@ -51,7 +51,7 @@ export interface PrestigeFacts {
   createdAt: number
 }
 
-export type BonusKind =
+type BonusKind =
   'difficulty' | 'streak' | 'firstOfDay' | 'personalBest' | 'rust' | 'prestige' | 'diminishing'
 
 export interface XpStep {

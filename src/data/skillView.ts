@@ -11,7 +11,7 @@ export function historyFor(world: World, skillId: string): LoggedEntry[] {
     .map((e) => toLogged(world, e))
 }
 
-export function toLogged(world: World, e: Entry): LoggedEntry {
+function toLogged(world: World, e: Entry): LoggedEntry {
   return {
     id: e.id,
     dayKey: e.dayKey,

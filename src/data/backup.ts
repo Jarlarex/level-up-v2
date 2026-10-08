@@ -230,7 +230,7 @@ type Row = { id: string; updatedAt: number }
  * database migration does: link template-made skills to their definition, and mark old habits
  * as "do" habits.
  */
-export function upgradeRow(name: RecordTable, row: Row): Row {
+function upgradeRow(name: RecordTable, row: Row): Row {
   if (name === 'skills') {
     const s = row as Row & Skill
     if (s.definitionKey === undefined) return { ...s, definitionKey: linkDefinition(s) } as Row

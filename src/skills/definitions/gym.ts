@@ -59,7 +59,7 @@ export const e1rm = (s: ExerciseSet) => (s.reps <= 1 ? s.kg : s.kg * (1 + s.reps
 export const sessionVolume = (logs: ExerciseLog[]) =>
   logs.reduce((t, ex) => t + working(ex.sets).reduce((a, s) => a + s.reps * s.kg, 0), 0)
 
-export const workingSetCount = (logs: ExerciseLog[]) =>
+const workingSetCount = (logs: ExerciseLog[]) =>
   logs.reduce((t, ex) => t + working(ex.sets).length, 0)
 
 const bestE1rm = (ex: ExerciseLog) => Math.max(0, ...working(ex.sets).map(e1rm))

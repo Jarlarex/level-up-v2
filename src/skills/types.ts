@@ -80,8 +80,6 @@ export type FieldDef = FieldBase &
     | { type: 'exercises'; groupField: string }
   )
 
-export type FieldType = FieldDef['type']
-
 /** What a definition needs to know about the skill it's pricing or describing. */
 export interface SkillContext {
   /** The skill's own XP per unit and per session (users can tune these). */
@@ -126,7 +124,7 @@ export interface StatDef {
   compute: (entries: LoggedEntry[], ctx: SkillContext) => string | null
 }
 
-export interface RecordRow {
+interface RecordRow {
   label: string
   value: string
   detail?: string

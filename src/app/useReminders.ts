@@ -5,7 +5,7 @@ import type { World } from '../data/world'
 import { useUi } from './store'
 
 /** Evening hour after which an unbroken-but-at-risk streak gets a nudge. */
-export const STREAK_NUDGE_HOUR = 21
+const STREAK_NUDGE_HOUR = 21
 
 function sentToday(kind: string, day: string): boolean {
   try {

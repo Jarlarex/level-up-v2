@@ -1,4 +1,4 @@
-import { addDays, daysBetween, startOfWeek, type DayKey } from '../engine'
+import { addDays, startOfWeek, type DayKey } from '../engine'
 import type {
   ExerciseLog,
   FieldDef,
@@ -118,8 +118,6 @@ export const str = (v: Values, key: string): string | undefined => {
   return typeof x === 'string' && x.trim() ? x.trim() : undefined
 }
 export const bool = (v: Values, key: string): boolean => v[key] === true
-export const list = (v: Values, key: string): string[] =>
-  Array.isArray(v[key]) ? (v[key] as string[]).filter((x) => typeof x === 'string') : []
 export const exercises = (v: Values, key = 'exercises'): ExerciseLog[] =>
   Array.isArray(v[key]) ? (v[key] as ExerciseLog[]).filter((e) => e && Array.isArray(e.sets)) : []
 
@@ -210,8 +208,6 @@ export const withinDays = (entries: LoggedEntry[], today: DayKey, days: number) 
 }
 export const thisMonth = (entries: LoggedEntry[], today: DayKey) =>
   entries.filter((e) => e.dayKey.slice(0, 7) === today.slice(0, 7))
-
-export const daysSince = (day: DayKey, today: DayKey) => daysBetween(day, today)
 
 // ── Formatting (metric, Irish English) ──────────────────────────────────────────────────────
 

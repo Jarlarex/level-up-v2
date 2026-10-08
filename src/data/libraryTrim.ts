@@ -55,7 +55,7 @@ export const RETIRED_SKILLS: Record<string, { name: string; mergeInto?: string }
  * Definition keys renamed to match their skill's name, before the app was released. Old
  * databases and backups still carry the old keys, so they're mapped here for good.
  */
-export const RENAMED_KEYS: Record<string, string> = {
+const RENAMED_KEYS: Record<string, string> = {
   pushups: 'calisthenics',
   'job-skills': 'professional-skills',
   lego: 'lego-building',
@@ -75,7 +75,7 @@ export const currentKey = (key: string) => RENAMED_KEYS[key] ?? key
  * Fields a definition no longer has, by definition key. Their values come off old entries; none
  * of them ever counted towards XP.
  */
-export const DROPPED_FIELDS: Record<string, string[]> = {
+const DROPPED_FIELDS: Record<string, string[]> = {
   // "Practice or study": any session counts the same.
   'language-learning': ['study'],
   programming: ['study'],

@@ -22,12 +22,12 @@ export type PairKey =
 export type ClassKey = 'adventurer' | 'polymath' | Attribute | PairKey
 
 /** Below this, nothing has really been trained yet. */
-export const CLASS_MIN_SCORE = 5
+const CLASS_MIN_SCORE = 5
 /** An attribute is dominant when its gain over the baseline is this many times the runner-up's. */
-export const DOMINANT_RATIO = 1.5
+const DOMINANT_RATIO = 1.5
 /** An even spread: the weakest attribute is at least this share of the strongest. */
-export const POLYMATH_SPREAD = 0.75
-export const POLYMATH_MIN_SCORE = 15
+const POLYMATH_SPREAD = 0.75
+const POLYMATH_MIN_SCORE = 15
 
 export function pairKey(a: Attribute, b: Attribute): PairKey {
   const [x, y] = [a, b].sort((p, q) => ATTRIBUTES.indexOf(p) - ATTRIBUTES.indexOf(q))
