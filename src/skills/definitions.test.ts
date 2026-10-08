@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { DEFAULT_CATEGORIES } from '../content/categories'
 import { ICONS } from '../content/icons'
-import { ICON_SET, iconFor } from './icons'
+import { iconSet } from './icons'
+
+// The set loads as its own chunk in the app; here we simply wait for it once.
+const ICON_SET = await iconSet()
 import { DEFAULT_CONFIG, baseXp, type TrackingMode } from '../engine'
 import { BOOKS } from './definitions/bible'
 import { calisthenics } from './definitions/fitness'
@@ -123,7 +126,7 @@ describe('icons', () => {
     // Definitions bring their own; the pickers and every skill (built-in or not) can use them.
     const brought = DEFINITIONS.filter((d) => d.iconComponent)
     expect(brought.map((d) => d.icon).sort()).toEqual(['bodyweight', 'car', 'dance', 'lego'])
-    for (const d of brought) expect(iconFor(d.icon)).toBe(d.iconComponent)
+    for (const d of brought) expect(ICON_SET[d.icon]).toBe(d.iconComponent)
     expect(Object.keys(ICON_SET)).toHaveLength(Object.keys(ICONS).length + brought.length)
   })
 })

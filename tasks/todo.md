@@ -67,22 +67,22 @@ to, and give `SkillIcon` a size-reserving blank until it lands. Two editors reac
 the icon module remains.
 
 **Acceptance criteria:**
-- [ ] `src/skills/icons.ts` exports `loadIconSet(): Promise<void>`, `useIcon(key): Icon | null`
+- [x] `src/skills/icons.ts` exports `loadIconSet(): Promise<void>`, `useIcon(key): Icon | null`
       and `useIconSet(): Readonly<Record<string, Icon>> | null`, built on one module-level
       promise and `useSyncExternalStore`; the definitions' own icons are merged in as today
-- [ ] `content/icons.ts` no longer re-exports colours; `HabitEditor` and `SkillEditor` import
+- [x] `content/icons.ts` no longer re-exports colours; `HabitEditor` and `SkillEditor` import
       `SKILL_COLORS` from `content/colors`
-- [ ] `grep -rn "content/icons'" src` matches only the dynamic `import()` in `skills/icons.ts`
-- [ ] `SkillIcon` renders a `span` of the icon's size while `useIcon` returns null, then the icon
-- [ ] A production build emits a separate icons chunk; the main chunk's Phosphor path count
+- [x] `grep -rn "content/icons'" src` matches only the dynamic `import()` in `skills/icons.ts`
+- [x] `SkillIcon` renders a `span` of the icon's size while `useIcon` returns null, then the icon
+- [x] A production build emits a separate icons chunk; the main chunk's Phosphor path count
       drops from ~718 to the Shell's own nav icons
-- [ ] Browser, 375×812, cold load of demo Today: no sparkle glyphs appear before the icons
+- [x] Browser, 375×812, cold load of demo Today: no sparkle glyphs appear before the icons
 
 **Verification:**
-- [ ] `npm run build` and `for f in dist/assets/*.js; do grep -o 'M[0-9]\{1,3\},[0-9]\{1,3\}[A-Za-z]' "$f" | wc -l; done`
-- [ ] `npx playwright test e2e/smoke.spec.ts`
-- [ ] Browser look as above
-- [ ] `npm run check`
+- [x] `npm run build` and `for f in dist/assets/*.js; do grep -o 'M[0-9]\{1,3\},[0-9]\{1,3\}[A-Za-z]' "$f" | wc -l; done`
+- [x] `npx playwright test e2e/smoke.spec.ts`
+- [x] Browser look as above
+- [x] `npm run check`
 
 **Dependencies:** None (Task 4 depends on this)
 
@@ -102,17 +102,17 @@ skill and reward editors render `Object.entries(ICON_SET)` grids. Move them to t
 sync `iconFor`/`ICON_SET` exports can go.
 
 **Acceptance criteria:**
-- [ ] `AchievementsScreen` and `TreeScreen` use `useIcon(key)` (a small `IconGlyph` in `ui.tsx`
+- [x] `AchievementsScreen` and `TreeScreen` use `useIcon(key)` (a small `IconGlyph` in `ui.tsx`
       if that reads better than three inline hooks)
-- [ ] The three pickers call `useIconSet()` and render the grid once it is non-null; before that,
+- [x] The three pickers call `useIconSet()` and render the grid once it is non-null; before that,
       a reserved-height block
-- [ ] `iconFor` and `ICON_SET` are no longer exported (knip would otherwise list them)
-- [ ] The definitions e2e (gym session, avoid habit) and the shop flow still pass
+- [x] `iconFor` and `ICON_SET` are no longer exported (knip would otherwise list them)
+- [x] The definitions e2e (gym session, avoid habit) and the shop flow still pass
 
 **Verification:**
-- [ ] `npx playwright test e2e/definitions.spec.ts`
-- [ ] Browser: a habit editor's icon grid at 375×812
-- [ ] `npm run check`
+- [x] `npx playwright test e2e/definitions.spec.ts`
+- [x] Browser: a habit editor's icon grid at 375×812
+- [x] `npm run check`
 
 **Dependencies:** Task 3
 

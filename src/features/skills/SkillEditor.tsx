@@ -12,8 +12,8 @@ import {
   TextInput,
   inputClass,
 } from '../../components/ui'
-import { SKILL_COLORS } from '../../content/icons'
-import { ICON_SET } from '../../skills/icons'
+import { SKILL_COLORS } from '../../content/colors'
+import { useIconSet } from '../../skills/icons'
 import { DEFAULT_CATEGORIES } from '../../content/categories'
 import { draftFromDefinition } from '../../data/onboarding'
 import { DEFINITIONS, DEFINITION_BY_KEY } from '../../skills/registry'
@@ -175,6 +175,7 @@ function SkillForm({
 }) {
   const toast = useUi((s) => s.toast)
   const [d, setD] = useState<SkillDraft>(initial)
+  const icons = useIconSet()
   const [error, setError] = useState<string | null>(null)
   const set = <K extends keyof SkillDraft>(k: K, v: SkillDraft[K]) =>
     setD((p) => ({ ...p, [k]: v }))
@@ -243,8 +244,8 @@ function SkillForm({
 
       <fieldset>
         <legend className="mb-2 text-sm font-medium">Icon</legend>
-        <div className="grid grid-cols-9 gap-1">
-          {Object.entries(ICON_SET).map(([key, Icon]) => (
+        <div aria-busy={!icons} className="grid min-h-72 grid-cols-9 gap-1">
+          {Object.entries(icons ?? {}).map(([key, Icon]) => (
             <button
               key={key}
               type="button"

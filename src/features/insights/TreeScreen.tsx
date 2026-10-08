@@ -1,6 +1,5 @@
 import { ArrowLeftIcon, ArrowsInIcon, MinusIcon, PlusIcon } from '@phosphor-icons/react'
 import {
-  createElement,
   useCallback,
   useRef,
   useState,
@@ -10,9 +9,8 @@ import {
 } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { useWorld } from '../../app/useWorld'
-import { EmptyState } from '../../components/ui'
+import { EmptyState, IconGlyph } from '../../components/ui'
 import { layoutTree, rankForLevel } from '../../engine'
-import { iconFor } from '../../skills/icons'
 
 const COL = 112
 const ROW = 128
@@ -192,14 +190,15 @@ export function TreeScreen() {
                         stroke={branch.color}
                         strokeWidth={2}
                       />
-                      {createElement(iconFor(branch.icon), {
-                        x: x - 12,
-                        y: y - 12,
-                        size: 24,
-                        color: branch.color,
-                        weight: 'duotone',
-                        'aria-hidden': true,
-                      })}
+                      <IconGlyph
+                        icon={branch.icon}
+                        x={x - 12}
+                        y={y - 12}
+                        size={24}
+                        color={branch.color}
+                        weight="duotone"
+                        aria-hidden
+                      />
                       <text
                         x={x}
                         y={y + R + 18}

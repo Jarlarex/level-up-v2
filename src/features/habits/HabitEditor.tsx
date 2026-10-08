@@ -11,8 +11,8 @@ import {
   TextInput,
   inputClass,
 } from '../../components/ui'
-import { SKILL_COLORS } from '../../content/icons'
-import { ICON_SET } from '../../skills/icons'
+import { SKILL_COLORS } from '../../content/colors'
+import { useIconSet } from '../../skills/icons'
 import {
   createHabit,
   deleteHabit,
@@ -83,6 +83,7 @@ function HabitForm({
   const toast = useUi((s) => s.toast)
   const undoToast = useUndoToast()
   const [d, setD] = useState<HabitDraft>(habit ? { ...habit, kind: habit.kind ?? 'do' } : BLANK)
+  const icons = useIconSet()
   const [error, setError] = useState<string | null>(null)
   const set = <K extends keyof HabitDraft>(k: K, v: HabitDraft[K]) =>
     setD((p) => ({ ...p, [k]: v }))
@@ -292,8 +293,8 @@ function HabitForm({
 
       <fieldset>
         <legend className="mb-2 text-sm font-medium">Icon and colour</legend>
-        <div className="mb-3 grid grid-cols-9 gap-1">
-          {Object.entries(ICON_SET).map(([key, Icon]) => (
+        <div aria-busy={!icons} className="mb-3 grid min-h-72 grid-cols-9 gap-1">
+          {Object.entries(icons ?? {}).map(([key, Icon]) => (
             <button
               key={key}
               type="button"

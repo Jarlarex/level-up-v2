@@ -103,5 +103,3 @@ export const ICONS = {
 } satisfies Record<string, Icon>
 
 export type IconKey = keyof typeof ICONS
-
-export { LEGACY_SKILL_COLORS, SKILL_COLORS } from './colors'

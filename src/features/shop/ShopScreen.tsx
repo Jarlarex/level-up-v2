@@ -19,7 +19,7 @@ import {
   SkillIcon,
   TextInput,
 } from '../../components/ui'
-import { ICON_SET } from '../../skills/icons'
+import { useIconSet } from '../../skills/icons'
 import { REWARD_IDEAS } from '../../content/rewards'
 import {
   buyReward,
@@ -203,6 +203,7 @@ function RewardForm({
   const [d, setD] = useState<RewardDraft>(
     reward ?? { title: '', icon: 'gift', price: 100, notes: '' },
   )
+  const icons = useIconSet()
   const [error, setError] = useState<string | null>(null)
 
   const save = async () => {
@@ -273,8 +274,8 @@ function RewardForm({
       </Field>
       <fieldset>
         <legend className="mb-2 text-sm font-medium">Icon</legend>
-        <div className="grid grid-cols-9 gap-1">
-          {Object.entries(ICON_SET).map(([key, Icon]) => (
+        <div aria-busy={!icons} className="grid min-h-72 grid-cols-9 gap-1">
+          {Object.entries(icons ?? {}).map(([key, Icon]) => (
             <button
               key={key}
               type="button"

@@ -1,4 +1,4 @@
-import { XIcon } from '@phosphor-icons/react'
+import { XIcon, type IconProps } from '@phosphor-icons/react'
 import {
   createElement,
   useEffect,
@@ -10,7 +10,7 @@ import {
   type ReactNode,
 } from 'react'
 import { avatarFor } from '../content/avatars'
-import { iconFor } from '../skills/icons'
+import { useIcon } from '../skills/icons'
 
 type Variant = 'primary' | 'secondary' | 'ghost' | 'danger'
 
@@ -273,7 +273,20 @@ export function XpBar({
   )
 }
 
-/** A skill's icon as a plain coloured glyph: no tile behind it. */
+/**
+ * Any icon by its stored key, once the icon chunk has loaded; `fallback` (nothing by default)
+ * until then. Works inside SVG too, since a Phosphor icon is itself an <svg>.
+ */
+export function IconGlyph({
+  icon,
+  fallback = null,
+  ...props
+}: { icon: string; fallback?: ReactNode } & IconProps) {
+  const Icon = useIcon(icon)
+  return Icon ? createElement(Icon, props) : fallback
+}
+
+/** A skill's icon as a plain coloured glyph: no tile behind it. Holds its size while loading. */
 export function SkillIcon({
   icon,
   color,
@@ -284,12 +297,16 @@ export function SkillIcon({
   size?: 'sm' | 'md' | 'lg'
 }) {
   const glyph = { sm: 'size-4', md: 'size-5', lg: 'size-7' }[size]
-  return createElement(iconFor(icon), {
-    'aria-hidden': true,
-    weight: 'duotone',
-    className: `shrink-0 ${glyph}`,
-    style: { color },
-  })
+  return (
+    <IconGlyph
+      icon={icon}
+      aria-hidden
+      weight="duotone"
+      className={`shrink-0 ${glyph}`}
+      style={{ color }}
+      fallback={<span aria-hidden className={`inline-block shrink-0 ${glyph}`} />}
+    />
+  )
 }
 
 /**

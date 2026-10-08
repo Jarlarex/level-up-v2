@@ -1,18 +1,55 @@
 import { SparkleIcon, type Icon } from '@phosphor-icons/react'
-import { ICONS } from '../content/icons'
+import { useSyncExternalStore } from 'react'
 import { DEFINITIONS } from './registry'
 
+export type IconSet = Readonly<Record<string, Icon>>
+
 /**
- * Every icon a skill, habit, category or reward can use: the shared set, plus any a skill
- * definition brings with it. Built-in or your own, any skill can pick any of them.
+ * The icon set is the heaviest thing a first paint could carry (every icon ships in six
+ * weights), so it loads as its own chunk the first time anything asks for an icon. Until it
+ * lands, hooks return null and callers reserve the space; after that, every subscriber
+ * re-renders once. Icons are stored by key, never by component, so this changes no data.
  */
-export const ICON_SET: Readonly<Record<string, Icon>> = {
-  ...ICONS,
-  ...Object.fromEntries(
-    DEFINITIONS.flatMap((d) => (d.iconComponent ? [[d.icon, d.iconComponent]] : [])),
-  ),
+let set: IconSet | null = null
+let loading: Promise<void> | null = null
+const listeners = new Set<() => void>()
+
+/** Fetches the icon chunk once and merges in any icon a skill definition brings itself. */
+export function loadIconSet(): Promise<void> {
+  loading ??= import('../content/icons').then(({ ICONS }) => {
+    set = {
+      ...ICONS,
+      ...Object.fromEntries(
+        DEFINITIONS.flatMap((d) => (d.iconComponent ? [[d.icon, d.iconComponent]] : [])),
+      ),
+    }
+    for (const notify of listeners) notify()
+  })
+  return loading
 }
 
-export function iconFor(key: string): Icon {
-  return ICON_SET[key] ?? SparkleIcon
+/** The full set, for tests and anything that can wait for it. */
+export async function iconSet(): Promise<IconSet> {
+  await loadIconSet()
+  return set!
+}
+
+function subscribe(notify: () => void) {
+  listeners.add(notify)
+  void loadIconSet()
+  return () => {
+    listeners.delete(notify)
+  }
+}
+const snapshot = () => set
+
+/** Every icon a skill, habit, category or reward can use, or null until the chunk has loaded. */
+export function useIconSet(): IconSet | null {
+  return useSyncExternalStore(subscribe, snapshot, snapshot)
+}
+
+/** The icon for a stored key (an unknown key gets a sparkle), or null until the chunk has loaded. */
+export function useIcon(key: string): Icon | null {
+  const icons = useIconSet()
+  return icons ? (icons[key] ?? SparkleIcon) : null
 }

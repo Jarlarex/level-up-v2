@@ -1,10 +1,9 @@
 import { ArrowLeftIcon, LockIcon } from '@phosphor-icons/react'
-import { createElement, useState } from 'react'
+import { useState } from 'react'
 import { Link } from 'react-router'
 import { useWorld } from '../../app/useWorld'
-import { Group, Segmented, XpBar } from '../../components/ui'
+import { Group, IconGlyph, Segmented, XpBar } from '../../components/ui'
 import { ACHIEVEMENTS } from '../../content/achievements'
-import { iconFor } from '../../skills/icons'
 import { TIER_GOLD, achievementProgress, type AchievementTier } from '../../engine'
 import { formatDay } from '../../lib/format'
 import { logicalDayKey } from '../../engine'
@@ -84,10 +83,11 @@ export function AchievementsScreen() {
                 {secret ? (
                   <LockIcon className="size-6" />
                 ) : (
-                  createElement(iconFor(def.icon), {
-                    className: 'size-6',
-                    weight: unlockedAt ? 'duotone' : 'regular',
-                  })
+                  <IconGlyph
+                    icon={def.icon}
+                    className="size-6"
+                    weight={unlockedAt ? 'duotone' : 'regular'}
+                  />
                 )}
               </span>
               <div className="min-w-0 flex-1">
