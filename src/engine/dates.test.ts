@@ -4,6 +4,32 @@ import { habitPrompts } from './habits'
 
 const at = (day: number, h: number, m = 0) => new Date(2026, 2, day, h, m)
 
+/** This machine's first clock-change day of 2026 (noon offset differs from the day before), or null. */
+const clockChange = (() => {
+  for (let d = 2; d <= 365; d++) {
+    const noon = new Date(2026, 0, d, 12)
+    const before = new Date(2026, 0, d - 1, 12)
+    if (noon.getTimezoneOffset() !== before.getTimezoneOffset()) return noon
+  }
+  return null
+})()
+
+describe('the logical day across a clock change', () => {
+  it.skipIf(!clockChange)(
+    'keeps the early hours on the day before and the morning on the day itself (skipped without DST)',
+    () => {
+      const y = clockChange!.getFullYear()
+      const m = clockChange!.getMonth()
+      const d = clockChange!.getDate()
+      const dayBefore = logicalDayKey(new Date(y, m, d - 1, 12), '00:00')
+      const theDay = logicalDayKey(new Date(y, m, d, 12), '00:00')
+      expect(logicalDayKey(new Date(y, m, d, 1, 30), '04:00')).toBe(dayBefore)
+      expect(logicalDayKey(new Date(y, m, d, 3, 30), '04:00')).toBe(dayBefore)
+      expect(logicalDayKey(new Date(y, m, d, 5, 0), '04:00')).toBe(theDay)
+    },
+  )
+})
+
 describe('the logical day', () => {
   it('keeps late nights on the day before, until the day ends', () => {
     expect(logicalDayKey(at(10, 0, 30), '04:00')).toBe('2026-03-09')
