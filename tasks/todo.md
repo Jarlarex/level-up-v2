@@ -1,7 +1,9 @@
 # Tasks: Review fixes for the phone pass
 
 Spec: `SPEC.md`. Plan: `tasks/plan.md`. Each task ends with `npm run check` green and Prettier
-run on touched files. Commit messages end with
+run on touched files. Built with `/build auto`, so each task landed as its own commit; the
+"Commit 1" and "Commit 2" lines below mark the two phases' checkpoints (Tasks 8 and 9 share a
+commit, as the plan allowed). Commit messages end with
 `Co-Authored-By: Claude Fable 5.1 <noreply@anthropic.com>`.
 
 ## Phase 1: Fixes and nits (commit 1)
@@ -223,15 +225,15 @@ hide the row in one render. The card takes what to show and what to do on "no".
 
 **Acceptance criteria:**
 
-- [ ] `src/features/habits/useHabitPrompt.ts` exports
+- [x] `src/features/habits/useHabitPrompt.ts` exports
       `useHabitPrompt(world: World): { habit: Habit; prompt: HabitPrompt; dismiss: () => void } | null`
-- [ ] `HabitPromptCard` props are `{ world, habit, prompt, onNo }`; it has no state of its own
+- [x] `HabitPromptCard` props are `{ world, habit, prompt, onNo }`; it has no state of its own
       beyond what `Prompt` had, and no store access
-- [ ] `readDismissed` / `writeDismissed` are called only from the hook
+- [x] `readDismissed` / `writeDismissed` are called only from the hook
 
 **Verification:**
 
-- [ ] `npm run check` (the Shell still compiles against the old props until Task 9, so do Tasks
+- [x] `npm run check` (the Shell still compiles against the old props until Task 9, so do Tasks
       8 and 9 together before committing if the types force it)
 
 **Dependencies:** None (Phase 1 committed first)
@@ -251,17 +253,17 @@ the store's `promptedHabit` / `setPromptedHabit` are removed.
 
 **Acceptance criteria:**
 
-- [ ] `HomeScreen` renders `<HabitPromptCard>` first (under the demo banner, where it was) when
+- [x] `HomeScreen` renders `<HabitPromptCard>` first (under the demo banner, where it was) when
       the hook returns a prompt, and `Today` receives the prompted habit id to exclude
-- [ ] `Shell.tsx` has no `HabitPromptCard` import or render
-- [ ] `store.ts` has no `promptedHabit`; `grep -rn promptedHabit src` is empty
-- [ ] No first-frame flash: the exclusion is computed from the hook's return, not an effect
+- [x] `Shell.tsx` has no `HabitPromptCard` import or render
+- [x] `store.ts` has no `promptedHabit`; `grep -rn promptedHabit src` is empty
+- [x] No first-frame flash: the exclusion is computed from the hook's return, not an effect
 
 **Verification:**
 
-- [ ] Browser: demo Today with a check-in due shows the card once and the habit not in the list;
+- [x] Browser: demo Today with a check-in due shows the card once and the habit not in the list;
       "Not today" removes the card and the habit appears in the list
-- [ ] `npm run check`
+- [x] `npm run check`
 
 **Dependencies:** Task 8
 
@@ -281,19 +283,19 @@ appears once.
 
 **Acceptance criteria:**
 
-- [ ] `HabitsScreen` calls the hook, renders the card above the header, and excludes the prompted
+- [x] `HabitsScreen` calls the hook, renders the card above the header, and excludes the prompted
       habit from both `due` and `rest`; the "n of m done today" count excludes it too
-- [ ] e2e: set "Day ends at" to 00:00 in Settings, create a "do" habit "Stretch" with a "before"
+- [x] e2e: set "Day ends at" to 00:00 in Settings, create a "do" habit "Stretch" with a "before"
       time two minutes earlier than the browser's current time, open Habits, expect the check-in
       card (`getByRole('region', { name: 'Habit check-in' })`) visible and
       `getByRole('button', { name: /^Stretch/ })` to have count 0; after "Not today" the button
       count is 1 and the card is gone
-- [ ] Passes on phone and desktop
+- [x] Passes on phone and desktop
 
 **Verification:**
 
-- [ ] `npx playwright test e2e/usability.spec.ts -g "check-in"`
-- [ ] `npm run check`
+- [x] `npx playwright test e2e/usability.spec.ts -g "check-in"`
+- [x] `npm run check`
 
 **Dependencies:** Task 8, Task 9
 
@@ -306,7 +308,7 @@ appears once.
 
 ## Checkpoint: Complete
 
-- [ ] `npm run check` and `npm run e2e` green
-- [ ] `docs/TASKS.md`: C6 noted under "Review fixes"; `SPEC.md` status set to done
-- [ ] Commit 2: "Habit check-in is owned by the screen that lists habits"
-- [ ] `tasks/todo.md` fully ticked
+- [x] `npm run check` and `npm run e2e` green
+- [x] `docs/TASKS.md`: C6 noted under "Review fixes"; `SPEC.md` status set to done
+- [x] Commit 2: "Habit check-in is owned by the screen that lists habits"
+- [x] `tasks/todo.md` fully ticked

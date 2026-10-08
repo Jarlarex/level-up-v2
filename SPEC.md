@@ -1,7 +1,7 @@
 # Spec: Review fixes for the phone pass
 
-Status: approved 2026-10-08. Decisions: C6 as the hook refactor in its own commit; C9 kept;
-R2 shows nothing when not due; two commits.
+Status: done 2026-10-08 (commits `ffd5ddf..471b154`, one per task). Decisions: C6 as the
+hook refactor in its own commits; C9 kept; R2 shows nothing when not due.
 
 ## Objective
 

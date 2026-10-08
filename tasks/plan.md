@@ -48,16 +48,16 @@ Each task leaves `npm run check` green; the e2e suite runs at each checkpoint.
 
 ### Phase 2: Prompt hook (commit 2)
 
-- [ ] Task 8: `useHabitPrompt(world)` hook; `HabitPromptCard` becomes presentational (C6)
-- [ ] Task 9: Today owns the card and filters its list; Shell and store lose the prompt (C6)
-- [ ] Task 10: Habits owns the card and filters its lists; e2e proves the habit shows once (C6)
+- [x] Task 8: `useHabitPrompt(world)` hook; `HabitPromptCard` becomes presentational (C6)
+- [x] Task 9: Today owns the card and filters its list; Shell and store lose the prompt (C6)
+- [x] Task 10: Habits owns the card and filters its lists; e2e proves the habit shows once (C6)
 
 ### Checkpoint: Complete
 
-- [ ] `npm run check` and `npm run e2e` green
-- [ ] No reference to `promptedHabit` remains (`grep -rn promptedHabit src` is empty)
-- [ ] `docs/TASKS.md` updated; `SPEC.md` status set to done
-- [ ] Commit 2
+- [x] `npm run check` and `npm run e2e` green
+- [x] No reference to `promptedHabit` remains (`grep -rn promptedHabit src` is empty)
+- [x] `docs/TASKS.md` updated; `SPEC.md` status set to done
+- [x] Commit 2
 
 ## Risks and Mitigations
 

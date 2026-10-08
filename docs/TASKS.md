@@ -172,6 +172,10 @@ and a handful of slips; all closed here.
 - [x] Weekly charts always reserve the peak-label row and label the peak even when it is this week
 - [x] 30-day axis tick expressed as whole weeks before today; `loggable` no longer repeats `!done`
 - [x] e2e for an amount quest pre-filling the distance left
+- [x] The habit check-in belongs to the screen that lists habits: `useHabitPrompt(world)` picks
+      the question, Today and Habits each render the card and leave that habit out of their lists
+      in the same render; the Shell no longer renders it and the store's `promptedHabit` is gone
+      (the avoid-habit e2e now ticks through the card when it runs after 08:00)
 - Decided and kept: the custom-noun session stats ("Runs", "Meals", "Visits", "Times prayed",
   "Nights logged", "Days logged") equal the header's Entries count but read as the skill's own
   vocabulary on its page, so they stay
