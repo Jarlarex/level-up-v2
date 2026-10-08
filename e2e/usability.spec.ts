@@ -230,3 +230,30 @@ test('a quest that counts an amount opens Quick Log with what is left', async ({
   )
   await expect(dialog.getByLabel('Distance (km)')).toHaveValue('10')
 })
+
+test('a habit being asked about shows once, in the check-in card', async ({ page }) => {
+  await onboard(page, [])
+  // Make the check-in due right now: the day ends at midnight and the habit's time was two
+  // minutes ago (the only blind spot is the two minutes after midnight).
+  await page.goto('./#/settings')
+  await page.getByLabel('Day ends at').selectOption('00:00')
+  const twoMinutesAgo = await page.evaluate(() => {
+    const d = new Date(Date.now() - 2 * 60_000)
+    return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
+  })
+  await page.goto('./#/habits')
+  await page.getByRole('button', { name: 'New habit' }).first().click()
+  const editor = page.getByRole('dialog', { name: 'New habit' })
+  await editor.getByLabel('Habit', { exact: true }).fill('Stretch')
+  await editor.getByRole('radio', { name: 'Before' }).click()
+  await editor.getByLabel('Before').fill(twoMinutesAgo)
+  await editor.getByRole('button', { name: 'Add habit' }).click()
+
+  const card = page.getByRole('region', { name: 'Habit check-in' })
+  await expect(card).toContainText('Stretch')
+  // The card is the one place the habit appears until it's answered.
+  await expect(page.getByRole('button', { name: /^Stretch/ })).toHaveCount(0)
+  await card.getByRole('button', { name: 'Not today' }).click()
+  await expect(card).toHaveCount(0)
+  await expect(page.getByRole('button', { name: /^Stretch/ })).toHaveCount(1)
+})

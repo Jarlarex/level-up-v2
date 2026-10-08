@@ -2,21 +2,35 @@ import { PlusIcon } from '@phosphor-icons/react'
 import { useState } from 'react'
 import { useWorld } from '../../app/useWorld'
 import { Button, EmptyState, Group } from '../../components/ui'
+import { promptKey } from '../../data/habitPrompts'
 import type { Habit } from '../../data/types'
 import { HabitEditor } from './HabitEditor'
+import { HabitPromptCard } from './HabitPromptCard'
 import { HabitRow } from './HabitRow'
+import { useHabitPrompt } from './useHabitPrompt'
 
 export function HabitsScreen() {
   const world = useWorld()
+  const asking = useHabitPrompt(world)
   const [editing, setEditing] = useState<Habit | 'new' | null>(null)
   if (!world) return null
 
-  const list = world.habits.filter((h) => !h.archived)
+  // The habit being asked about sits in the card above, not in the lists or the count.
+  const list = world.habits.filter((h) => !h.archived && h.id !== asking?.habit.id)
   const due = list.filter((h) => world.habitStats.get(h.id)!.dueToday)
   const rest = list.filter((h) => !world.habitStats.get(h.id)!.dueToday)
 
   return (
     <div className="flex flex-col gap-5">
+      {asking && (
+        <HabitPromptCard
+          key={promptKey(asking.prompt)}
+          world={world}
+          habit={asking.habit}
+          prompt={asking.prompt}
+          onNo={asking.dismiss}
+        />
+      )}
       <header className="flex items-center justify-between gap-3">
         <div>
           <h1 className="font-display text-3xl font-bold">Habits</h1>
