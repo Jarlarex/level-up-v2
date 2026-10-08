@@ -103,7 +103,10 @@ export function Columns({
   const max = Math.max(...values, 0)
   const peak = max > 0 ? values.indexOf(max) : -1
   const ink = emphasis ?? peak
-  const labelPeak = emphasis !== undefined && format && peak >= 0 && peak !== emphasis
+  // With an emphasised column the peak gets a written value; the row for it is always reserved
+  // so the bars don't change height as the data does.
+  const labelRow = emphasis !== undefined && !!format
+  const labelPeak = labelRow && peak >= 0
   // The emphasised column keeps its label; a regular tick too close to it makes way.
   const showLabel = (i: number) =>
     emphasis === undefined
@@ -112,7 +115,7 @@ export function Columns({
   return (
     <div>
       <div
-        className={`border-line flex items-end gap-[2px] border-b ${labelPeak ? 'pt-4' : ''}`}
+        className={`border-line flex items-end gap-[2px] border-b ${labelRow ? 'pt-4' : ''}`}
         style={{ height }}
       >
         {values.map((v, i) => (
