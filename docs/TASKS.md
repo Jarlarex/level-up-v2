@@ -157,6 +157,25 @@ No code carried over.
 - [x] Icon badge with the habits left today (Badging API, skipped where missing); lucide-react
       removed
 
+## Review fixes for the phone pass
+
+A five-axis review of the phone pass (see `SPEC.md` and `tasks/plan.md`) found one regression
+and a handful of slips; all closed here.
+
+- [x] Skill-page tab switches opt out of the shell's scroll restoration (`preventScrollReset`),
+      so the stuck tab bar stays put; e2e covers it on a scrolled page
+- [x] "Start today" only on a habit that is due today; a not-due habit with no streak shows nothing
+- [x] `hasValue` and `visibleStats` live once in `skills/helpers.ts`, unit-tested, and a mutation
+      of the stat gate now fails a test
+- [x] `habitsLeftToday` moved to `data/habits.ts` with its test; the icon badge is cleared in
+      demo mode rather than showing demo habits
+- [x] Weekly charts always reserve the peak-label row and label the peak even when it is this week
+- [x] 30-day axis tick expressed as whole weeks before today; `loggable` no longer repeats `!done`
+- [x] e2e for an amount quest pre-filling the distance left
+- Decided and kept: the custom-noun session stats ("Runs", "Meals", "Visits", "Times prayed",
+  "Nights logged", "Days logged") equal the header's Entries count but read as the skill's own
+  vocabulary on its page, so they stay
+
 ### Known follow-ups
 
 - Phosphor icons ship all six weights per icon and are the biggest remaining chunk of initial JS

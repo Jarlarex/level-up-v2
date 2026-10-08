@@ -31,20 +31,20 @@ Each task leaves `npm run check` green; the e2e suite runs at each checkpoint.
 
 ### Phase 1: Fixes and nits (commit 1)
 
-- [ ] Task 1: Skill-page tab switch keeps the tab bar in view (R1)
-- [ ] Task 2: `hasValue` and `visibleStats` in helpers, tested; used by Quick Log and the skill page (R3, R4)
-- [ ] Task 3: Habit streak slot: "Start today" only when due (R2)
-- [ ] Task 4: `habitsLeftToday` into the data layer; badge cleared in demo (C8, R5)
-- [ ] Task 5: Columns: peak label always, label row always reserved (C7)
-- [ ] Task 6: Nits: 30-day axis tick, redundant `!done` (N10, N11)
-- [ ] Task 7: Amount-quest prefill e2e (N12)
+- [x] Task 1: Skill-page tab switch keeps the tab bar in view (R1)
+- [x] Task 2: `hasValue` and `visibleStats` in helpers, tested; used by Quick Log and the skill page (R3, R4)
+- [x] Task 3: Habit streak slot: "Start today" only when due (R2)
+- [x] Task 4: `habitsLeftToday` into the data layer; badge cleared in demo (C8, R5)
+- [x] Task 5: Columns: peak label always, label row always reserved (C7)
+- [x] Task 6: Nits: 30-day axis tick, redundant `!done` (N10, N11)
+- [x] Task 7: Amount-quest prefill e2e (N12)
 
 ### Checkpoint: Fixes
 
-- [ ] `npm run check` green; `npm run e2e` green on phone and desktop
-- [ ] Browser look at 375×812: skill page tabs, Habits "Not due today", a chart whose peak is this week
-- [ ] `docs/TASKS.md` gains a "Review fixes" section, including the C9 decision
-- [ ] Commit 1
+- [x] `npm run check` green; `npm run e2e` green on phone and desktop
+- [x] Browser look at 375×812: skill page tabs, Habits "Not due today", a chart whose peak is this week
+- [x] `docs/TASKS.md` gains a "Review fixes" section, including the C9 decision
+- [x] Commit 1
 
 ### Phase 2: Prompt hook (commit 2)
 
@@ -61,13 +61,13 @@ Each task leaves `npm run check` green; the e2e suite runs at each checkpoint.
 
 ## Risks and Mitigations
 
-| Risk                                                                                  | Impact | Mitigation                                                                                                                                                                              |
-| ------------------------------------------------------------------------------------- | ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `preventScrollReset` doesn't apply to `setSearchParams` the way it does to `<Link>`  | High   | Task 1 is first and verified in the browser before anything else; fallback is `navigate(…, { replace: true, preventScrollReset: true })` with the same search string                   |
-| A `field` annotation names a value that is never "present" by `hasValue` (e.g. a toggle logged as `false`) | Medium | `hasValue` treats `false` as absent on purpose (unticked); the unit test covers a toggle ticked once; the definitions test already checks every `field` key exists |
-| The C6 e2e depends on wall-clock time to trigger a check-in                           | Medium | The test sets "Day ends at" to 00:00 in Settings, then creates a "before" habit timed two minutes earlier than now, so the prompt is due immediately; the only blind spot is 00:00–00:02 |
-| Moving the card out of the Shell changes its position relative to the demo banner     | Low    | Screens render it first, under the banner, where it was; checked at phone size                                                                                                          |
-| Two screens each run a minute interval                                                | Low    | Only one of Today/Habits is mounted at a time; the hook owns the interval                                                                                                                |
+| Risk                                                                                                       | Impact | Mitigation                                                                                                                                                                               |
+| ---------------------------------------------------------------------------------------------------------- | ------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `preventScrollReset` doesn't apply to `setSearchParams` the way it does to `<Link>`                        | High   | Task 1 is first and verified in the browser before anything else; fallback is `navigate(…, { replace: true, preventScrollReset: true })` with the same search string                     |
+| A `field` annotation names a value that is never "present" by `hasValue` (e.g. a toggle logged as `false`) | Medium | `hasValue` treats `false` as absent on purpose (unticked); the unit test covers a toggle ticked once; the definitions test already checks every `field` key exists                       |
+| The C6 e2e depends on wall-clock time to trigger a check-in                                                | Medium | The test sets "Day ends at" to 00:00 in Settings, then creates a "before" habit timed two minutes earlier than now, so the prompt is due immediately; the only blind spot is 00:00–00:02 |
+| Moving the card out of the Shell changes its position relative to the demo banner                          | Low    | Screens render it first, under the banner, where it was; checked at phone size                                                                                                           |
+| Two screens each run a minute interval                                                                     | Low    | Only one of Today/Habits is mounted at a time; the hook owns the interval                                                                                                                |
 
 ## Open Questions
 
