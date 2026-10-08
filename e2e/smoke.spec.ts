@@ -20,6 +20,11 @@ async function openQuickLog(page: Page) {
 }
 
 test('onboard, log, level up, and see it everywhere', async ({ page }) => {
+  // The production build carries a Content-Security-Policy; this journey must not trip it.
+  const cspErrors: string[] = []
+  page.on('console', (m) => {
+    if (m.type() === 'error' && /content security policy/i.test(m.text())) cspErrors.push(m.text())
+  })
   await onboard(page)
 
   await openQuickLog(page)
@@ -40,6 +45,7 @@ test('onboard, log, level up, and see it everywhere', async ({ page }) => {
   await expect(page.getByRole('img', { name: 'Guitar, level 2' })).toBeVisible()
   await page.goto('./#/journal')
   await expect(page.getByText(/45 min on Guitar · 99 XP/)).toBeVisible()
+  expect(cspErrors).toEqual([])
 })
 
 test('a quest completes itself when logging meets its target', async ({ page }) => {
