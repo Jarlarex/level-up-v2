@@ -116,10 +116,10 @@ export function HabitRow({
           {stats.current}
           <span className="sr-only">{stats.unit === 'week' ? 'week' : 'day'} streak</span>
         </p>
-      ) : (
-        // No streak isn't a zero to be ashamed of; it's an invitation.
+      ) : stats.dueToday ? (
+        // No streak isn't a zero to be ashamed of; it's an invitation, on a day it applies.
         <p className="text-faint shrink-0 text-xs">Start today</p>
-      )}
+      ) : null}
     </div>
   )
 }
