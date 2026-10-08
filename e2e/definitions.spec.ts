@@ -84,7 +84,13 @@ test('create an avoid habit and tick it with one tap', async ({ page }) => {
   await sheet.getByRole('button', { name: 'Add habit' }).click()
   await expect(sheet).toHaveCount(0)
 
-  await page.getByRole('checkbox', { name: 'No phone before 08:00: held today' }).click()
+  // Once 08:00 has passed the screen asks "Held?" in a card instead of listing the row, so the
+  // one tap is the card's button then and the row's tick before. Either way, one tap.
+  const card = page.getByRole('region', { name: 'Habit check-in' })
+  const tick = page.getByRole('checkbox', { name: 'No phone before 08:00: held today' })
+  await expect(card.or(tick)).toBeVisible()
+  if (await card.isVisible()) await card.getByRole('button', { name: 'Held' }).click()
+  else await tick.click()
   await expect(page.getByText('+10 XP · No phone before 08:00')).toBeVisible()
   await expect(page.getByText(/1 of 1 done today/)).toBeVisible()
   await expect(
