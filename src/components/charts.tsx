@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { axisTicks, peakIndex } from '../lib/charts'
 
 /**
  * Chart conventions (see the dataviz notes in docs/DESIGN.md):
@@ -101,17 +102,13 @@ export function Columns({
   format?: (v: number) => string
 }) {
   const max = Math.max(...values, 0)
-  const peak = max > 0 ? values.indexOf(max) : -1
+  const peak = peakIndex(values)
   const ink = emphasis ?? peak
   // With an emphasised column the peak gets a written value; the row for it is always reserved
   // so the bars don't change height as the data does.
   const labelRow = emphasis !== undefined && !!format
   const labelPeak = labelRow && peak >= 0
-  // The emphasised column keeps its label; a regular tick too close to it makes way.
-  const showLabel = (i: number) =>
-    emphasis === undefined
-      ? i % tickEvery === 0
-      : i === emphasis || (i % tickEvery === 0 && Math.abs(i - emphasis) >= tickEvery)
+  const ticks = axisTicks(values.length, tickEvery, emphasis)
   return (
     <div>
       <div
@@ -150,7 +147,7 @@ export function Columns({
             key={l}
             className={`flex-1 text-center whitespace-nowrap ${i === emphasis ? 'text-ink font-medium' : ''}`}
           >
-            {showLabel(i) ? l : ''}
+            {ticks[i] ? l : ''}
           </span>
         ))}
       </div>
