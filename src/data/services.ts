@@ -46,9 +46,9 @@ export interface ChangeDiff {
  * Stores completions that automatic quest conditions have earned. They're stamped just after the
  * change that earned them, so the next epic step only counts entries logged after this one.
  */
-export async function syncQuests(now = Date.now()): Promise<QuestCompletion[]> {
+export async function syncQuests(now = Date.now(), world?: World): Promise<QuestCompletion[]> {
   const today = await currentDay(now)
-  const w = await loadWorld(today)
+  const w = world ?? (await loadWorld(today))
   const due = dueCompletions(
     w.quests.filter((q) => !q.archived),
     w.completions,
@@ -75,8 +75,8 @@ export async function syncQuests(now = Date.now()): Promise<QuestCompletion[]> {
  * callers racing each other never both announce the same unlock. Unlocks are sticky: nothing
  * removes them. Achievement gold isn't counted in goldEarned, so one pass is enough.
  */
-export async function syncAchievements(now = Date.now()): Promise<AchievementDef[]> {
-  const w = await loadWorld(await currentDay(now))
+export async function syncAchievements(now = Date.now(), world?: World): Promise<AchievementDef[]> {
+  const w = world ?? (await loadWorld(await currentDay(now)))
   const fresh = newlyUnlocked(ACHIEVEMENTS, w.achievementStats, new Set(w.unlocked.keys()))
   if (!fresh.length) return []
   return db().transaction('rw', db().achievementUnlocks, async () => {
@@ -127,9 +127,13 @@ export async function commit<T>(
   const today = await currentDay(now)
   const before = await loadWorld(today)
   const result = await change(before)
-  const completed = await syncQuests(now)
-  const unlockedAchievements = await syncAchievements(now)
-  const after = await loadWorld(today)
+  // Every derivation replays the whole log, so one serves both syncs; the world is only
+  // derived again after a sync that wrote something, since the next step must see it.
+  let after = await loadWorld(today)
+  const completed = await syncQuests(now, after)
+  if (completed.length) after = await loadWorld(today)
+  const unlockedAchievements = await syncAchievements(now, after)
+  if (unlockedAchievements.length) after = await loadWorld(today)
 
   const was = new Set(before.progress.levelUps.map(levelKey))
   const isNow = new Set(after.progress.levelUps.map(levelKey))

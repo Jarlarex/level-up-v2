@@ -162,19 +162,19 @@ measured, so the next pass can compare like with like.
 Let the syncs take the post-change world and reuse it.
 
 **Acceptance criteria:**
-- [ ] `syncQuests(now, world?)` and `syncAchievements(now, world?)` use `world` when given and
+- [x] `syncQuests(now, world?)` and `syncAchievements(now, world?)` use `world` when given and
       load one otherwise; the achievement watcher's no-argument call is unchanged
-- [ ] `commit`: load before → change → load once → both syncs with that world → load again only
+- [x] `commit`: load before → change → load once → both syncs with that world → load again only
       if either returned something written
-- [ ] New `src/data/services.derivations.test.ts` mocks `./world` with `importOriginal`, spies on
+- [x] New `src/data/services.derivations.test.ts` mocks `./world` with `importOriginal`, spies on
       `loadWorld`, and proves: a plain `logEntry` calls it exactly twice; a log that completes a
       quest calls it three times
-- [ ] Existing `services.test.ts` diff assertions unchanged and green
+- [x] Existing `services.test.ts` diff assertions unchanged and green
 
 **Verification:**
-- [ ] `npx vitest run src/data/services.derivations.test.ts src/data/services.test.ts`
-- [ ] `npx playwright test e2e/usability.spec.ts -g "quest"`
-- [ ] `npm run check`
+- [x] `npx vitest run src/data/services.derivations.test.ts src/data/services.test.ts`
+- [x] `npx playwright test e2e/usability.spec.ts -g "quest"`
+- [x] `npm run check`
 
 **Dependencies:** None (Phase 1 committed first)
 

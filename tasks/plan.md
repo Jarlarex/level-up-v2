@@ -64,7 +64,7 @@ production build, so it is also the bundle and CSP gate).
 
 ### Phase 2: Derivations (D1)
 
-- [ ] Task 6: Syncs accept a world; `commit` derives at most three times; count proven
+- [x] Task 6: Syncs accept a world; `commit` derives at most three times; count proven
 
 ### Checkpoint: Derivations
 
