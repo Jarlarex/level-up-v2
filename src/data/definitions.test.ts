@@ -1,6 +1,7 @@
 import Dexie from 'dexie'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { exportBackup, importBackup, readBackup } from './backup'
+import { importBackup, readBackup } from './backup'
+import { exportBackup } from './backupExport'
 import { LevelUpDb, MAIN_DB, db, switchDatabase } from './db'
 import { createHabit, toggleHabit, updateHabit, type HabitDraft } from './habits'
 import { draftFromDefinition } from './onboarding'

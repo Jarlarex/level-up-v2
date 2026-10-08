@@ -1,4 +1,4 @@
-import { exportBackup, backupFileName } from './backup'
+import { exportBackup, backupFileName } from './backupExport'
 import { setBackupState } from './repositories'
 import type { BackupState, Entry } from './types'
 import { saveFile } from '../lib/download'

@@ -1,14 +1,7 @@
 import Dexie from 'dexie'
 import { beforeEach, describe, expect, it } from 'vitest'
-import {
-  BACKUP_FORMAT,
-  BackupError,
-  backupFileName,
-  exportBackup,
-  importBackup,
-  readBackup,
-  wipeEverything,
-} from './backup'
+import { BackupError, importBackup, readBackup, wipeEverything } from './backup'
+import { BACKUP_FORMAT, backupFileName, exportBackup } from './backupExport'
 import { DEMO_DB, MAIN_DB, db, switchDatabase } from './db'
 import { bootDatabase, enterDemo, exitDemo, generateDemo, isDemo } from './demo'
 import { entries, getSettings, photos, skills, updateSettings } from './repositories'

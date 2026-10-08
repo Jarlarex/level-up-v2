@@ -49,7 +49,7 @@ production build, so it is also the bundle and CSP gate).
 ### Phase 1: Weight (W1–W4)
 
 - [x] Task 1: Remove `date-fns` (W1)
-- [ ] Task 2: Split backup export from import so zod leaves the first load (W4)
+- [x] Task 2: Split backup export from import so zod leaves the first load (W4)
 - [ ] Task 3: Icon chunk loader and `SkillIcon` on the first paint (W3, core)
 - [ ] Task 4: Remaining icon readers and the three icon-grid pickers (W3)
 - [ ] Task 5: Measure the first load and record it (W2)

@@ -1,29 +1,15 @@
 import { z } from 'zod'
-import { db, dropRetiredSettings, linkDefinition, type LevelUpDb } from './db'
+import { BACKUP_FORMAT, RECORD_TABLES, recordTable, type RecordTable } from './backupExport'
+import { db, dropRetiredSettings, linkDefinition } from './db'
 import { trimLibrary, trimTables } from './libraryTrim'
 import { DEFAULT_SETTINGS } from './repositories'
 import { recheckAchievements } from './services'
 import type { Habit, Photo, Settings, Skill } from './types'
 
-/** Bump when the file layout changes; older files are migrated on import. */
-export const BACKUP_FORMAT = 1
-
-/** Every table whose rows are plain sync-ready records. Photos are handled separately. */
-export const RECORD_TABLES = [
-  'skills',
-  'entries',
-  'prestiges',
-  'categories',
-  'quests',
-  'questCompletions',
-  'habits',
-  'habitChecks',
-  'achievementUnlocks',
-  'rewards',
-  'purchases',
-  'journal',
-] as const
-export type RecordTable = (typeof RECORD_TABLES)[number]
+/**
+ * The import side of backups: reading a file, validating every row, merging or replacing.
+ * Writing a file lives in backupExport.ts, which stays free of the schema below.
+ */
 
 const base = {
   id: z.string().min(1),
@@ -178,15 +164,7 @@ const fileSchema = z.object({
   photos: z.array(photoSchema).optional(),
 })
 
-export type BackupFile = z.infer<typeof fileSchema>
-
-async function blobToDataUrl(blob: Blob): Promise<string> {
-  const buf = new Uint8Array(await blob.arrayBuffer())
-  let bin = ''
-  for (let i = 0; i < buf.length; i += 0x8000)
-    bin += String.fromCharCode(...buf.subarray(i, i + 0x8000))
-  return `data:${blob.type || 'image/jpeg'};base64,${btoa(bin)}`
-}
+type ParsedBackup = z.infer<typeof fileSchema>
 
 function dataUrlToBlob(url: string): Blob {
   const [head, data] = url.split(',', 2)
@@ -197,42 +175,8 @@ function dataUrlToBlob(url: string): Blob {
   return new Blob([bytes], { type: mime })
 }
 
-const table = (d: LevelUpDb, name: RecordTable) => d.table(name)
-
-/** Everything, tombstones included, so a merge on another device can apply deletes too. */
-export async function exportBackup(
-  options: { photos?: boolean } = {},
-  now = Date.now(),
-): Promise<BackupFile> {
-  const d = db()
-  const tables: Record<string, unknown[]> = {}
-  for (const name of RECORD_TABLES) tables[name] = await table(d, name).toArray()
-  const settingsRow = await d.settings.get('settings')
-  const file: BackupFile = {
-    app: 'level-up',
-    format: BACKUP_FORMAT,
-    exportedAt: now,
-    settings: (settingsRow?.value ?? DEFAULT_SETTINGS) as unknown as BackupFile['settings'],
-    settingsUpdatedAt: settingsRow?.updatedAt ?? 0,
-    tables,
-  }
-  if (options.photos) {
-    const rows = await d.photos.toArray()
-    file.photos = await Promise.all(
-      rows.map(async ({ blob, ...rest }) => ({ ...rest, dataUrl: await blobToDataUrl(blob) })),
-    )
-  }
-  return file
-}
-
-export function backupFileName(now = Date.now()): string {
-  const d = new Date(now)
-  const pad = (n: number) => String(n).padStart(2, '0')
-  return `level-up-backup-${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}.json`
-}
-
 export interface BackupPreview {
-  file: BackupFile
+  file: ParsedBackup
   name: string
   exportedAt: number
   counts: Partial<Record<RecordTable | 'photos', number>>
@@ -311,15 +255,15 @@ export async function importBackup(
   let written = 0
   await d.transaction(
     'rw',
-    [...RECORD_TABLES.map((n) => table(d, n)), d.settings, d.photos, d.meta],
+    [...RECORD_TABLES.map((n) => recordTable(d, n)), d.settings, d.photos, d.meta],
     async () => {
       if (mode === 'replace') {
-        for (const name of RECORD_TABLES) await table(d, name).clear()
+        for (const name of RECORD_TABLES) await recordTable(d, name).clear()
         await d.photos.clear()
       }
       for (const name of RECORD_TABLES) {
         const incoming = ((file.tables[name] ?? []) as Row[]).map((r) => upgradeRow(name, r))
-        const t = table(d, name)
+        const t = recordTable(d, name)
         const existing =
           mode === 'merge'
             ? new Map(((await t.toArray()) as Row[]).map((r) => [r.id, r]))
@@ -367,9 +311,9 @@ export async function wipeEverything(): Promise<void> {
   const d = db()
   await d.transaction(
     'rw',
-    [...RECORD_TABLES.map((n) => table(d, n)), d.settings, d.photos, d.meta],
+    [...RECORD_TABLES.map((n) => recordTable(d, n)), d.settings, d.photos, d.meta],
     async () => {
-      for (const name of RECORD_TABLES) await table(d, name).clear()
+      for (const name of RECORD_TABLES) await recordTable(d, name).clear()
       await Promise.all([d.settings.clear(), d.photos.clear(), d.meta.clear()])
     },
   )

@@ -33,19 +33,19 @@ leave read, import, `wipeEverything` and the schemas in `backup.ts`, which impor
 constants from the new module.
 
 **Acceptance criteria:**
-- [ ] `src/data/backupExport.ts` exports `exportBackup`, `backupFileName`, `BACKUP_FORMAT`,
+- [x] `src/data/backupExport.ts` exports `exportBackup`, `backupFileName`, `BACKUP_FORMAT`,
       `RECORD_TABLES`, `RecordTable`; it does not import `zod`
-- [ ] `backup.ts` imports those constants from `./backupExport`; it is the only `from 'zod'`
+- [x] `backup.ts` imports those constants from `./backupExport`; it is the only `from 'zod'`
       importer in `src`
-- [ ] `backupReminder.ts` imports from `./backupExport`; `SettingsScreen` imports the export
+- [x] `backupReminder.ts` imports from `./backupExport`; `SettingsScreen` imports the export
       side from `backupExport` and the import side from `backup`
-- [ ] `backup.test.ts` still round-trips; a production build has `grep -c "invalid_type"
+- [x] `backup.test.ts` still round-trips; a production build has `grep -c "invalid_type"
       dist/assets/index-*.js` = 0
 
 **Verification:**
-- [ ] `npx vitest run src/data/backup.test.ts src/data/backupReminder.test.ts`
-- [ ] `npm run build` then the grep above
-- [ ] `npm run check`
+- [x] `npx vitest run src/data/backup.test.ts src/data/backupReminder.test.ts`
+- [x] `npm run build` then the grep above
+- [x] `npm run check`
 
 **Dependencies:** None
 

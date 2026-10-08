@@ -1,6 +1,7 @@
 import Dexie from 'dexie'
 import { afterEach, describe, expect, it } from 'vitest'
-import { exportBackup, importBackup, readBackup } from './backup'
+import { importBackup, readBackup } from './backup'
+import { exportBackup } from './backupExport'
 import { MAIN_DB, db, switchDatabase } from './db'
 import { RETIRED_SKILLS, isEmptyReport, trimLibrary, trimTables } from './libraryTrim'
 import { getTrimNotice } from './repositories'
