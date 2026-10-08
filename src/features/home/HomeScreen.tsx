@@ -10,7 +10,10 @@ import { titleFor } from '../../data/shop'
 import type { World } from '../../data/world'
 import { addDays, dayRange, daysBetween, startOfWeek } from '../../engine'
 import { formatDay } from '../../lib/format'
+import { HabitPromptCard } from '../habits/HabitPromptCard'
 import { HabitRow } from '../habits/HabitRow'
+import { useHabitPrompt } from '../habits/useHabitPrompt'
+import { promptKey } from '../../data/habitPrompts'
 import { BackupNudge } from './BackupNudge'
 import { LibraryNotice } from './LibraryNotice'
 import { QuestCard } from '../quests/QuestCard'
@@ -20,10 +23,21 @@ import { LOCALE } from '../../lib/locale'
 
 export function HomeScreen() {
   const world = useWorld()
+  // A "Held?" question sits at the top; that habit stays out of today's list meanwhile.
+  const asking = useHabitPrompt(world)
   if (!world) return null
 
   return (
     <div className="flex flex-col gap-8">
+      {asking && (
+        <HabitPromptCard
+          key={promptKey(asking.prompt)}
+          world={world}
+          habit={asking.habit}
+          prompt={asking.prompt}
+          onNo={asking.dismiss}
+        />
+      )}
       <Hero world={world} />
       {world.skills.length === 0 ? (
         <EmptyState
@@ -42,7 +56,7 @@ export function HomeScreen() {
         // Day one: one clear thing to do, and nothing competing with it.
         <>
           <FirstSession world={world} />
-          <Today world={world} fresh />
+          <Today world={world} asking={asking?.habit.id} fresh />
         </>
       ) : (
         <>
@@ -53,7 +67,7 @@ export function HomeScreen() {
             <ReviewPrompt world={world} />
           </div>
           {world.settings.showSuggestions && <SuggestedDailies world={world} />}
-          <Today world={world} />
+          <Today world={world} asking={asking?.habit.id} />
           <CloseToLevelling world={world} />
           <RecentlyLevelled world={world} />
         </>
@@ -223,9 +237,16 @@ function FirstSession({ world }: { world: World }) {
   )
 }
 
-function Today({ world, fresh = false }: { world: World; fresh?: boolean }) {
-  // A habit the check-in card above is asking about isn't listed here as well.
-  const prompted = useUi((s) => s.promptedHabit)
+function Today({
+  world,
+  asking,
+  fresh = false,
+}: {
+  world: World
+  /** The habit the check-in card above is asking about; it isn't listed here as well. */
+  asking?: string
+  fresh?: boolean
+}) {
   const quests = world.quests.filter((q) => {
     const s = world.questStates.get(q.id)!
     if (q.archived) return false
@@ -236,7 +257,7 @@ function Today({ world, fresh = false }: { world: World; fresh?: boolean }) {
     return s.status === 'active' && left !== null && left <= 3
   })
   const habits = world.habits.filter(
-    (h) => !h.archived && h.id !== prompted && world.habitStats.get(h.id)!.dueToday,
+    (h) => !h.archived && h.id !== asking && world.habitStats.get(h.id)!.dueToday,
   )
   const doneCount =
     quests.filter((q) => world.questStates.get(q.id)!.status === 'done').length +

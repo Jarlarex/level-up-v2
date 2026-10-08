@@ -66,10 +66,6 @@ interface UiState {
   openQuickLog: (prefill?: QuickLogPrefill) => void
   closeQuickLog: () => void
 
-  /** The habit a "Held?" check-in is asking about right now, so Today doesn't list it twice. */
-  promptedHabit: string | null
-  setPromptedHabit: (id: string | null) => void
-
   moment: Moment | null
   /**
    * Celebrates a change. After a log, everything it earned goes in one moment card. Other
@@ -93,9 +89,6 @@ export const useUi = create<UiState>((set, get) => ({
   quickLog: null,
   openQuickLog: (prefill = {}) => set({ quickLog: prefill }),
   closeQuickLog: () => set({ quickLog: null }),
-
-  promptedHabit: null,
-  setPromptedHabit: (id) => set({ promptedHabit: id }),
 
   moment: null,
   celebrateDiff: (
