@@ -189,3 +189,23 @@ test('a quest that counts minutes opens Quick Log with what is left', async ({ p
   )
   await expect(dialog.getByLabel('Duration (min)')).toHaveValue('20')
 })
+
+test('switching skill-page tabs keeps the stuck tab bar in view', async ({ page }) => {
+  await page.goto('./')
+  await page.getByRole('button', { name: 'Just looking? Explore with demo data' }).click()
+  await expect(page.getByRole('heading', { name: 'Robin' })).toBeVisible()
+  await page.goto('./#/skills')
+  await page.getByText('Guitar', { exact: true }).first().click()
+  await expect(page.getByRole('tab', { name: 'Overview' })).toBeVisible()
+  // Scroll the tab bar to the top (as far as the page allows), then switch tabs: the page must
+  // not jump back up, so the bar ends no lower than it started.
+  const bar = page.getByRole('tablist')
+  await bar.evaluate((el) => el.scrollIntoView())
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(100)
+  const barTopBefore = await bar.evaluate((el) => Math.round(el.getBoundingClientRect().top))
+  await page.getByRole('tab', { name: 'History' }).click()
+  await expect(page.getByRole('tab', { name: 'History' })).toHaveAttribute('aria-selected', 'true')
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(100)
+  const barTopAfter = await bar.evaluate((el) => Math.round(el.getBoundingClientRect().top))
+  expect(barTopAfter).toBeLessThanOrEqual(barTopBefore + 8)
+})

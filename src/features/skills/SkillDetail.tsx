@@ -172,7 +172,8 @@ export function SkillDetail() {
         tabs={TABS}
         value={tab}
         onChange={(v) => {
-          setParams(v === 'overview' ? {} : { tab: v }, { replace: true })
+          // Same page, new tab: don't let the shell's scroll restoration jump to the top.
+          setParams(v === 'overview' ? {} : { tab: v }, { replace: true, preventScrollReset: true })
           // If the bar is stuck to the top, start the new tab at its top rather than mid-page.
           const bar = document.getElementById('skill-tab-overview')?.parentElement
           if (bar && bar.getBoundingClientRect().top <= 0) {
