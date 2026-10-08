@@ -12,6 +12,7 @@ import { XpBar } from '../../components/ui'
 import { completeQuest, daysLeft, uncompleteQuest } from '../../data/quests'
 import type { Quest } from '../../data/types'
 import type { World } from '../../data/world'
+import { logPrefill } from '../../engine'
 
 const KIND_LABEL: Record<Quest['kind'], string> = {
   daily: 'Daily',
@@ -59,20 +60,15 @@ export function QuestCard({
   })()
   // Where there's no editor to open, a quest that counts logs is a shortcut to logging: it opens
   // Quick Log on its skill with what's still needed filled in.
-  const loggable = !onOpen && !manual && state.status === 'active'
+  const prefill = onOpen ? null : logPrefill(quest, state)
+  const loggable = prefill !== null
 
   const toggle = () => {
     if (done && canUndo) void run(() => uncompleteQuest(quest.id))
     else if (canToggle) void run(() => completeQuest(quest.id))
   }
   const log = () => {
-    if (condition.type === 'manual') return
-    const left = Math.max(0, condition.target - (state.progress?.current ?? 0))
-    openQuickLog({
-      skillId: condition.skillId,
-      ...(condition.type === 'minutes' && left > 0 && { minutes: Math.ceil(left) }),
-      ...(condition.type === 'amount' && left > 0 && { amount: Math.round(left * 100) / 100 }),
-    })
+    if (prefill) openQuickLog(prefill)
   }
 
   return (

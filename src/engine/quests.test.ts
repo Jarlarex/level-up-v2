@@ -4,12 +4,14 @@ import { describeSchedule, habitStats, isDueOn } from './habits'
 import {
   conditionProgress,
   dueCompletions,
+  logPrefill,
   questPeriod,
   questRewards,
   questState,
   type CompletionFacts,
   type QuestEntry,
   type QuestFacts,
+  type QuestState,
 } from './quests'
 import { replay } from './replay'
 import { NEVER_PRACTISED_DAYS, hashString, seededRandom, suggestDailies } from './suggestions'
@@ -323,5 +325,73 @@ describe('suggested dailies', () => {
     expect(Math.min(...xs)).toBeGreaterThanOrEqual(0)
     expect(Math.max(...xs)).toBeLessThan(1)
     expect(xs.reduce((a, b) => a + b) / 1000).toBeCloseTo(0.5, 1)
+  })
+})
+
+describe('log prefill', () => {
+  const state = (over: Partial<QuestState> = {}): QuestState => ({
+    status: 'active',
+    period: TODAY,
+    window: [TODAY, TODAY],
+    stepIndex: 0,
+    progress: { current: 0, target: 30 },
+    ...over,
+  })
+
+  it('opens on the skill with the minutes still needed, rounded up', () => {
+    expect(logPrefill(quest(), state({ progress: { current: 7.5, target: 30 } }))).toEqual({
+      skillId: 'run',
+      minutes: 23,
+    })
+  })
+
+  it('fills an amount to two decimals', () => {
+    const q = quest({ condition: { type: 'amount', target: 10, skillId: 'run' } })
+    expect(logPrefill(q, state({ progress: { current: 3.333, target: 10 } }))).toEqual({
+      skillId: 'run',
+      amount: 6.67,
+    })
+  })
+
+  it('leaves the fields alone once the target is met', () => {
+    expect(logPrefill(quest(), state({ progress: { current: 35, target: 30 } }))).toEqual({
+      skillId: 'run',
+    })
+  })
+
+  it('only picks the skill for a sessions quest', () => {
+    const q = quest({ condition: { type: 'sessions', target: 3, skillId: 'run' } })
+    expect(logPrefill(q, state({ progress: { current: 1, target: 3 } }))).toEqual({
+      skillId: 'run',
+    })
+  })
+
+  it('has nothing to log for a manual quest, or one that is done or expired', () => {
+    expect(logPrefill(quest({ condition: { type: 'manual' } }), state({ progress: null }))).toBe(
+      null,
+    )
+    expect(logPrefill(quest(), state({ status: 'done' }))).toBe(null)
+    expect(logPrefill(quest(), state({ status: 'expired' }))).toBe(null)
+  })
+
+  it("uses an epic's current step, and stops once the steps run out", () => {
+    const q = quest({
+      kind: 'epic',
+      condition: { type: 'manual' },
+      steps: [
+        { id: 's1', title: 'Read the plan', condition: { type: 'manual' } },
+        {
+          id: 's2',
+          title: 'Run an hour',
+          condition: { type: 'minutes', target: 60, skillId: 'run' },
+        },
+      ],
+    })
+    expect(logPrefill(q, state({ stepIndex: 0, progress: null }))).toBe(null)
+    expect(logPrefill(q, state({ stepIndex: 1, progress: { current: 20, target: 60 } }))).toEqual({
+      skillId: 'run',
+      minutes: 40,
+    })
+    expect(logPrefill(q, state({ stepIndex: 2, progress: null }))).toBe(null)
   })
 })

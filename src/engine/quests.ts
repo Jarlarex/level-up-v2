@@ -147,6 +147,32 @@ export function questState(
   return { status, period, window, stepIndex, progress }
 }
 
+/** What tapping a quest hands to Quick Log: its skill, and what's still needed where that's a number. */
+export interface LogPrefill {
+  skillId: string
+  minutes?: number
+  amount?: number
+}
+
+/**
+ * The log a quest is a shortcut to, or null when it isn't one: a manual tick, or no longer
+ * active. An epic's current step decides. Minutes round up and amounts stop at two decimals;
+ * once the target is met only the skill is picked, so the form keeps its usual prefill.
+ */
+export function logPrefill(
+  q: Pick<QuestFacts, 'kind' | 'condition' | 'steps'>,
+  state: Pick<QuestState, 'status' | 'stepIndex' | 'progress'>,
+): LogPrefill | null {
+  if (state.status !== 'active') return null
+  const condition = q.kind === 'epic' ? q.steps[state.stepIndex]?.condition : q.condition
+  if (!condition || condition.type === 'manual') return null
+  const left = Math.max(0, condition.target - (state.progress?.current ?? 0))
+  const prefill: LogPrefill = { skillId: condition.skillId }
+  if (left > 0 && condition.type === 'minutes') prefill.minutes = Math.ceil(left)
+  if (left > 0 && condition.type === 'amount') prefill.amount = Math.round(left * 100) / 100
+  return prefill
+}
+
 /**
  * Completions that automatic conditions have earned but that aren't stored yet. At most one epic
  * step advances per call: the next step only counts entries logged after the previous one finished.
