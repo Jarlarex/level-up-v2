@@ -12,6 +12,12 @@ import type { HabitPrompt } from '../../engine'
 export interface HabitPromptState {
   habit: Habit
   prompt: HabitPrompt
+  /**
+   * The habit a list should leave out while the card is up: the asked habit when the question
+   * is about today (the card stands in for its row); null for a last-night question, since
+   * today's row is a different day's tick.
+   */
+  hiddenHabit: string | null
   /** "Not today": stop asking about this habit for this day, on this device. */
   dismiss: () => void
 }
@@ -49,5 +55,5 @@ export function useHabitPrompt(world: World | undefined): HabitPromptState | nul
     writeDismissed(new Set([...stored, ...answered, key]))
     setAnswered((prev) => new Set(prev).add(key))
   }
-  return { habit, prompt, dismiss }
+  return { habit, prompt, hiddenHabit: prompt.dayKey === world.today ? habit.id : null, dismiss }
 }

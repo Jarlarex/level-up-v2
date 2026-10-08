@@ -44,6 +44,8 @@ describe('useHabitPrompt', () => {
     const { result } = renderHook(() => useHabitPrompt(world))
     expect(result.current?.habit.id).toBe(habit.id)
     expect(result.current?.prompt.dayKey).toBe(world.today)
+    // The card stands in for today's row, so the lists leave the habit out.
+    expect(result.current?.hiddenHabit).toBe(habit.id)
   })
 
   it('is quiet before the time, and once the day is ticked', async () => {
@@ -77,6 +79,8 @@ describe('useHabitPrompt', () => {
     const { result } = renderHook(() => useHabitPrompt(world))
     expect(result.current?.habit.id).toBe(habit.id)
     expect(result.current?.prompt.dayKey).toBe(addDays(world.today, -1))
+    // The question is about last night, so today's row stays where it is.
+    expect(result.current?.hiddenHabit).toBeNull()
   })
 
   it('has nothing to ask without a world', () => {

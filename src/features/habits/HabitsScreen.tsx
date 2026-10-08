@@ -15,8 +15,8 @@ export function HabitsScreen() {
   const [editing, setEditing] = useState<Habit | 'new' | null>(null)
   if (!world) return null
 
-  // The habit being asked about sits in the card above, not in the lists or the count.
-  const list = world.habits.filter((h) => !h.archived && h.id !== asking?.habit.id)
+  // A habit asked about for today sits in the card above, not in the lists or the count.
+  const list = world.habits.filter((h) => !h.archived && h.id !== asking?.hiddenHabit)
   const due = list.filter((h) => world.habitStats.get(h.id)!.dueToday)
   const rest = list.filter((h) => !world.habitStats.get(h.id)!.dueToday)
 

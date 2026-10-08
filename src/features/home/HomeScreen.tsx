@@ -56,7 +56,7 @@ export function HomeScreen() {
         // Day one: one clear thing to do, and nothing competing with it.
         <>
           <FirstSession world={world} />
-          <Today world={world} asking={asking?.habit.id} fresh />
+          <Today world={world} hidden={asking?.hiddenHabit} fresh />
         </>
       ) : (
         <>
@@ -67,7 +67,7 @@ export function HomeScreen() {
             <ReviewPrompt world={world} />
           </div>
           {world.settings.showSuggestions && <SuggestedDailies world={world} />}
-          <Today world={world} asking={asking?.habit.id} />
+          <Today world={world} hidden={asking?.hiddenHabit} />
           <CloseToLevelling world={world} />
           <RecentlyLevelled world={world} />
         </>
@@ -239,12 +239,12 @@ function FirstSession({ world }: { world: World }) {
 
 function Today({
   world,
-  asking,
+  hidden,
   fresh = false,
 }: {
   world: World
-  /** The habit the check-in card above is asking about; it isn't listed here as well. */
-  asking?: string
+  /** A habit the check-in card above stands in for today; it isn't listed here as well. */
+  hidden?: string | null
   fresh?: boolean
 }) {
   const quests = world.quests.filter((q) => {
@@ -257,7 +257,7 @@ function Today({
     return s.status === 'active' && left !== null && left <= 3
   })
   const habits = world.habits.filter(
-    (h) => !h.archived && h.id !== asking && world.habitStats.get(h.id)!.dueToday,
+    (h) => !h.archived && h.id !== hidden && world.habitStats.get(h.id)!.dueToday,
   )
   const doneCount =
     quests.filter((q) => world.questStates.get(q.id)!.status === 'done').length +
