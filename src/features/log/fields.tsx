@@ -3,7 +3,7 @@ import { Field, TextInput, inputClass } from '../../components/ui'
 import { CHIP_LIMIT, optionsFor, topOptions } from '../../skills/registry'
 import { ExercisesField } from './ExercisesField'
 import { NumberInput } from './NumberInput'
-import { fmt, str } from '../../skills/helpers'
+import { fieldLabel, fmt, str } from '../../skills/helpers'
 import type {
   FieldDef,
   FieldValue,
@@ -97,11 +97,9 @@ function NumberField({
   presetLabel?: (n: number) => string
 }) {
   const n = typeof value === 'number' ? value : undefined
-  // "Pages (pages)" says nothing twice: the unit only joins a label that doesn't already name it.
-  const showUnit = !!unit && unit.toLowerCase() !== field.label.toLowerCase()
   return (
     <div className="flex flex-col gap-2">
-      <Field label={showUnit ? `${field.label} (${unit})` : field.label} hint={field.hint}>
+      <Field label={fieldLabel(field.label, unit)} hint={field.hint}>
         {(p) => (
           <NumberInput
             {...p}

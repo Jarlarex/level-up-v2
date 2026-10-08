@@ -257,6 +257,10 @@ export const clock = (hhmm: string | undefined): number | undefined => {
 export const line = (...parts: unknown[]) =>
   parts.filter((p): p is string => typeof p === 'string' && p.length > 0).join(' · ')
 
+/** A field's label with its unit, unless the label already names it ("Pages", not "Pages (pages)"). */
+export const fieldLabel = (label: string, unit?: string): string =>
+  unit && unit.toLowerCase() !== label.toLowerCase() ? `${label} (${unit})` : label
+
 /** True when a field has been filled in: not blank, not an unticked toggle, not an empty list. */
 export const hasValue = (v: FieldValue): boolean =>
   v !== undefined && v !== '' && v !== false && !(Array.isArray(v) && v.length === 0)

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { fmt, hasValue, visibleStats } from './helpers'
+import { fieldLabel, fmt, hasValue, visibleStats } from './helpers'
 import type { LoggedEntry, StatDef, Values } from './types'
 
 describe('fmt.hours', () => {
@@ -77,5 +77,22 @@ describe('visibleStats', () => {
   it('keeps the definition order among the stats it shows', () => {
     const def = { stats: [stat('a', 'x'), stat('b'), stat('c', 'y')] }
     expect(keys(visibleStats(def, [entry({ y: 1 })]))).toEqual(['b', 'c'])
+  })
+})
+
+describe('fieldLabel', () => {
+  it('adds the unit after the label', () => {
+    expect(fieldLabel('Distance', 'km')).toBe('Distance (km)')
+    expect(fieldLabel('Duration', 'min')).toBe('Duration (min)')
+  })
+
+  it('leaves a label alone when it already names the unit, whatever the case', () => {
+    expect(fieldLabel('Pages', 'pages')).toBe('Pages')
+    expect(fieldLabel('Steps', 'Steps')).toBe('Steps')
+  })
+
+  it('leaves a label alone without a unit', () => {
+    expect(fieldLabel('Rounds')).toBe('Rounds')
+    expect(fieldLabel('Rounds', '')).toBe('Rounds')
   })
 })
