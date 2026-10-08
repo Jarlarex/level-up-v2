@@ -56,7 +56,7 @@ src/content/icons.ts      the shared icon set (ICONS); becomes the lazily loaded
 src/skills/icons.ts       iconFor / ICON_SET today; becomes the loader: loadIconSet(), useIcon(key), useIconSet()
 src/components/ui.tsx     SkillIcon, the one icon consumer on the first paint
 src/data/backup.ts        today: export + import; after W4: import side only (zod stays here)
-src/data/backupExport.ts  new: exportBackup, backupFileName, BACKUP_FORMAT, RECORD_TABLES, wipeEverything
+src/data/backupExport.ts  new: exportBackup, backupFileName, BACKUP_FORMAT, RECORD_TABLES
 src/data/services.ts      commit, syncQuests, syncAchievements (D1)
 src/data/skillView.ts     pickerOrder (T1)
 src/engine/dates.ts       logicalDayKey (T1)

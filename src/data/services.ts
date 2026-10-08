@@ -47,7 +47,7 @@ export interface ChangeDiff {
  * change that earned them, so the next epic step only counts entries logged after this one.
  */
 async function syncQuests(now = Date.now(), world?: World): Promise<QuestCompletion[]> {
-  const today = await currentDay(now)
+  const today = world?.today ?? (await currentDay(now))
   const w = world ?? (await loadWorld(today))
   const due = dueCompletions(
     w.quests.filter((q) => !q.archived),

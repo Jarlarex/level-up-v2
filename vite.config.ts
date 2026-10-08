@@ -6,7 +6,9 @@ import pkg from './package.json' with { type: 'json' }
 
 /**
  * The app makes no external calls and escapes everything it renders; this says so to the
- * browser. Inline styles stay allowed because Motion and the charts write style attributes.
+ * browser. Inline styles stay allowed because Motion injects a <style> element for layout
+ * animations (styles set through the CSSOM, as React does, aren't governed by CSP). A <meta>
+ * policy can't carry frame-ancestors; add that as a response header once a host is chosen.
  * Production only: the dev server needs inline scripts for refresh, the built app has none.
  */
 const CSP = [

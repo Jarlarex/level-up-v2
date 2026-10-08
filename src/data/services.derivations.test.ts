@@ -70,4 +70,31 @@ describe('derivations per log', () => {
     await logEntry({ skillId: s.id, minutes: 30 }, at(12))
     expect(loadWorld).toHaveBeenCalledTimes(3)
   })
+
+  it('derives a fourth time when the quest it completes also unlocks an achievement', async () => {
+    const s = await createSkill(guitar)
+    await logEntry({ skillId: s.id, minutes: 1 }, at(9))
+    await createQuest(
+      {
+        title: 'Practise for 20 minutes',
+        notes: '',
+        kind: 'daily',
+        repeat: true,
+        deadline: null,
+        condition: { type: 'minutes', target: 20, skillId: s.id },
+        steps: [],
+        skillIds: [s.id],
+        xpReward: 40,
+        goldReward: 10,
+      },
+      at(10),
+    )
+    loadWorld.mockClear()
+    // The first quest ever completed also unlocks "quest-1", which the achievement sync can only
+    // see in a world derived after the quest sync wrote; the result reports both.
+    const result = await logEntry({ skillId: s.id, minutes: 30 }, at(11))
+    expect(loadWorld).toHaveBeenCalledTimes(4)
+    expect(result.completedQuests.map((q) => q.title)).toEqual(['Practise for 20 minutes'])
+    expect(result.unlockedAchievements.map((a) => a.id)).toContain('quest-1')
+  })
 })

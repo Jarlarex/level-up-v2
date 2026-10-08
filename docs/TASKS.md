@@ -195,8 +195,9 @@ rather than bugs.
       3 KB, `IconBase` 0.4 KB) = **270 KB gzip**; the Phase 6 figure of 184 KB predates the
       skill definitions. Measure after `npm run build` with
       `for f in $(grep -o 'assets/[^"]*\.js' dist/index.html | sort -u); do gzip -c "dist/$f" | wc -c; done`
-- [x] `commit` derives the world at most three times per log instead of four: the syncs take
-      the post-change world and it is derived again only after a sync that wrote
+- [x] `commit` derives the world twice for a quiet log instead of four times: the syncs take
+      the post-change world and it is derived again only after a sync that wrote (three when a
+      quest completes, four only when that also unlocks an achievement)
 - [x] knip clean: unused exports made file-local, four dead definitions deleted
       (`DIFFICULTIES`, `list`, `daysSince`, `FieldType`), `scripts/grain.cjs` kept as
       `npm run grain`

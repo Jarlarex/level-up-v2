@@ -14,17 +14,26 @@ let set: IconSet | null = null
 let loading: Promise<void> | null = null
 const listeners = new Set<() => void>()
 
-/** Fetches the icon chunk once and merges in any icon a skill definition brings itself. */
+/**
+ * Fetches the icon chunk once and merges in any icon a skill definition brings itself. A
+ * failed fetch (a deploy mid-session, a flaky first visit) is forgotten, so the next subscriber
+ * tries again instead of a session of blank icons.
+ */
 function loadIconSet(): Promise<void> {
-  loading ??= import('../content/icons').then(({ ICONS }) => {
-    set = {
-      ...ICONS,
-      ...Object.fromEntries(
-        DEFINITIONS.flatMap((d) => (d.iconComponent ? [[d.icon, d.iconComponent]] : [])),
-      ),
-    }
-    for (const notify of listeners) notify()
-  })
+  loading ??= import('../content/icons')
+    .then(({ ICONS }) => {
+      set = {
+        ...ICONS,
+        ...Object.fromEntries(
+          DEFINITIONS.flatMap((d) => (d.iconComponent ? [[d.icon, d.iconComponent]] : [])),
+        ),
+      }
+      for (const notify of listeners) notify()
+    })
+    .catch((error: unknown) => {
+      loading = null
+      throw error
+    })
   return loading
 }
 
@@ -36,7 +45,8 @@ export async function iconSet(): Promise<IconSet> {
 
 function subscribe(notify: () => void) {
   listeners.add(notify)
-  void loadIconSet()
+  // A failed fetch is retried by the next subscriber; nothing to report from here.
+  loadIconSet().catch(() => {})
   return () => {
     listeners.delete(notify)
   }
@@ -51,5 +61,6 @@ export function useIconSet(): IconSet | null {
 /** The icon for a stored key (an unknown key gets a sparkle), or null until the chunk has loaded. */
 export function useIcon(key: string): Icon | null {
   const icons = useIconSet()
-  return icons ? (icons[key] ?? SparkleIcon) : null
+  // Keys are stored data, so "__proto__" or "constructor" must miss, not reach Object.prototype.
+  return icons ? (Object.hasOwn(icons, key) ? icons[key]! : SparkleIcon) : null
 }
