@@ -180,8 +180,24 @@ and a handful of slips; all closed here.
   "Nights logged", "Days logged") equal the header's Entries count but read as the skill's own
   vocabulary on its page, so they stay
 
+## Whole-app review follow-ups
+
+A five-axis review of the whole app (`SPEC.md`, `tasks/plan.md`) found weight and repetition
+rather than bugs.
+
+- [x] `date-fns` removed; nothing imported it
+- [x] Backup export split from import (`backupExport.ts`), so zod no longer ships in the main
+      chunk (markers 5 → 0)
+- [x] The icon set loads as its own chunk behind `useIcon` / `useIconSet`; `SkillIcon` and
+      `IconGlyph` hold their size until it lands; main chunk 235 → 175 KB gzip
+- [x] First load measured, not estimated: `index` 175 KB + `world` 66 KB + `hooks` 24 KB =
+      **264 KB gzip** (the Phase 6 figure of 184 KB predates the skill definitions). Measured
+      with `for f in dist/assets/index-*.js dist/assets/world-*.js dist/assets/hooks-*.js; do
+    gzip -c "$f" | wc -c; done` after `npm run build`; `hooks` is Motion's feature bundle and
+      loads after first paint, so the critical path is 241 KB
+
 ### Known follow-ups
 
-- Phosphor icons ship all six weights per icon and are the biggest remaining chunk of initial JS
+- The main chunk still carries the Shell's own Phosphor imports in six weights each
 - Reminders need the app open or in the background; reliable closed-app reminders need a push server
 - Sync between devices: proposed in docs/SYNC_PLAN.md, not built

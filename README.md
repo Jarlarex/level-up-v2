@@ -147,7 +147,8 @@ are in [docs/DESIGN.md](docs/DESIGN.md).
 ## Tech
 
 Vite 8, React 19, TypeScript 6 (strict), Tailwind CSS 4, Dexie, Zustand, React Router, Motion,
-Phosphor icons, Zod, vite-plugin-pwa (Workbox), Vitest, Playwright and axe-core.
+Phosphor icons (the skill set loads on demand), Zod (backup import only), vite-plugin-pwa
+(Workbox), Vitest, Playwright and axe-core.
 
 ## Quality
 

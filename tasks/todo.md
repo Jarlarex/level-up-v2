@@ -131,12 +131,12 @@ sync `iconFor`/`ICON_SET` exports can go.
 measured, so the next pass can compare like with like.
 
 **Acceptance criteria:**
-- [ ] First-load JS (`index` + `world` + `hooks`, gzip) ≤ 260 KB, from a fresh `npm run build`
-- [ ] `docs/TASKS.md` records the figure, the chunks summed and the one-line command
-- [ ] README's Tech line is accurate about where zod is used
+- [x] First-load JS (`index` + `world` + `hooks`, gzip) ≤ 260 KB, from a fresh `npm run build`
+- [x] `docs/TASKS.md` records the figure, the chunks summed and the one-line command
+- [x] README's Tech line is accurate about where zod is used
 
 **Verification:**
-- [ ] The gzip loop from `SPEC.md` Commands
+- [x] The gzip loop from `SPEC.md` Commands
 
 **Dependencies:** Tasks 2–4
 
