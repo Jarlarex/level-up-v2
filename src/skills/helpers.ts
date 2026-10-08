@@ -2,10 +2,12 @@ import { addDays, daysBetween, startOfWeek, type DayKey } from '../engine'
 import type {
   ExerciseLog,
   FieldDef,
+  FieldValue,
   LoggedEntry,
   MilestoneDef,
   Option,
   SkillContext,
+  SkillDefinition,
   StatDef,
   Values,
 } from './types'
@@ -254,6 +256,23 @@ export const clock = (hhmm: string | undefined): number | undefined => {
 /** Joins the non-empty parts of a summary line. */
 export const line = (...parts: unknown[]) =>
   parts.filter((p): p is string => typeof p === 'string' && p.length > 0).join(' · ')
+
+/** True when a field has been filled in: not blank, not an unticked toggle, not an empty list. */
+export const hasValue = (v: FieldValue): boolean =>
+  v !== undefined && v !== '' && v !== false && !(Array.isArray(v) && v.length === 0)
+
+/**
+ * The stats a page shows, in definition order: one that names an optional `field` waits until
+ * that field has been logged at least once, so a page never opens with a row of zeros.
+ */
+export function visibleStats(
+  def: Pick<SkillDefinition, 'stats'>,
+  history: LoggedEntry[],
+): StatDef[] {
+  const logged = (keys: string | string[]) =>
+    history.some((e) => [keys].flat().some((k) => hasValue(e.values[k])))
+  return def.stats.filter((s) => !s.field || logged(s.field))
+}
 
 // ── Common stats, charts and milestones ─────────────────────────────────────────────────────
 

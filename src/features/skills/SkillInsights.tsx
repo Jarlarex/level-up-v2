@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { BarList, ChartCard, Columns, Series } from '../../components/charts'
 import { inputClass } from '../../components/ui'
 import { addDays, startOfWeek, type DayKey } from '../../engine'
-import { LOCALE, fmt } from '../../skills/helpers'
+import { LOCALE, fmt, visibleStats } from '../../skills/helpers'
 import type { ChartDef, LoggedEntry, SkillContext, SkillDefinition } from '../../skills/types'
 
 const WEEKS = 12
@@ -37,16 +37,7 @@ export function SkillInsights({
   history: LoggedEntry[]
   weekStartsOn: 0 | 1
 }) {
-  // A stat about an optional field waits until that field has been logged at least once.
-  const logged = (keys: string | string[]) =>
-    history.some((e) =>
-      (Array.isArray(keys) ? keys : [keys]).some((k) => {
-        const v = e.values[k]
-        return v !== undefined && v !== '' && v !== false && !(Array.isArray(v) && !v.length)
-      }),
-    )
-  const stats = def.stats
-    .filter((s) => !s.field || logged(s.field))
+  const stats = visibleStats(def, history)
     .map((s) => ({ ...s, value: safe(() => s.compute(history, ctx), null) }))
     .filter((s) => s.value !== null)
   const records = def.records ? safe(() => def.records!(history, ctx), []) : []

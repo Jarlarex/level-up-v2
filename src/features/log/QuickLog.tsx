@@ -27,6 +27,7 @@ import type { Entry, Mood, Skill } from '../../data/types'
 import type { World } from '../../data/world'
 import { addDays, type Difficulty } from '../../engine'
 import { SKILL_SEARCH_FROM, historyFor, pickerOrder, viewFor } from '../../data/skillView'
+import { hasValue } from '../../skills/helpers'
 import { entryValues, prefillValues, validateValues } from '../../skills/registry'
 import type { FieldValue, Values } from '../../skills/types'
 import { FieldInput } from './fields'
@@ -78,11 +79,6 @@ export function QuickLogHost() {
     </Sheet>
   )
 }
-
-/** Skills ordered by when they were last logged, most recent first, then the rest by name. */
-
-const hasValue = (v: FieldValue) =>
-  v !== undefined && v !== '' && v !== false && !(Array.isArray(v) && v.length === 0)
 
 /** A fresh form for a skill: defaults, then last time's values, then the definition's prefill. */
 function startingValues(
