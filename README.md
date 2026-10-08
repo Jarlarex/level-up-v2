@@ -151,8 +151,9 @@ Phosphor icons, Zod, vite-plugin-pwa (Workbox), Vitest, Playwright and axe-core.
 
 ## Quality
 
-- 222 unit and integration tests; the engine is at 100% statements and about 97% branches.
-- 19 Playwright tests on phone and desktop sizes: onboarding, logging and levelling up, a quest
-  completing itself, demo mode, a backup round trip, offline use, reaching Settings by tapping,
-  a sheet's button staying in reach, and an axe scan of 13 screens in dark and light themes with
-  no serious or critical issues.
+- 248 unit and integration tests; the engine is at 100% statements and about 97% branches.
+- 22 Playwright tests on phone and desktop sizes: onboarding, logging and levelling up, a quest
+  completing itself and one opening Quick Log pre-filled, demo mode, a backup round trip, offline
+  use, reaching Settings by tapping, a sheet's button staying in reach, a skill page's tabs
+  keeping their place, a habit's check-in card, and an axe scan of 13 screens in dark and light
+  themes with no serious or critical issues.
