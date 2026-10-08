@@ -4,6 +4,7 @@ import { commit, type ChangeDiff } from './services'
 import type { Habit } from './types'
 import { Snapshot, type Undoable } from './undo'
 import { currentDay } from './today'
+import type { World } from './world'
 
 export type HabitDraft = Pick<
   Habit,
@@ -14,6 +15,15 @@ export type HabitDraft = Pick<
 /** What lists show: the discreet name when there is one. */
 export const habitLabel = (h: Pick<Habit, 'title' | 'displayName'>) =>
   h.displayName?.trim() || h.title
+
+/** Habits still to tick today; what the installed icon's badge shows. */
+export function habitsLeftToday(world: World): number {
+  return world.habits.filter((h) => {
+    if (h.archived) return false
+    const s = world.habitStats.get(h.id)
+    return !!s && s.dueToday && !s.doneToday
+  }).length
+}
 
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/
 

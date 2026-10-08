@@ -1,8 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { MAIN_DB, db, switchDatabase } from '../data/db'
-import { createHabit, toggleHabit } from '../data/habits'
-import { loadWorld } from '../data/world'
-import { habitsLeftToday } from './useAppBadge'
+import { MAIN_DB, db, switchDatabase } from './db'
+import { createHabit, habitsLeftToday, toggleHabit } from './habits'
+import { loadWorld } from './world'
 
 const habit = (title: string) => ({
   title,
@@ -20,7 +19,7 @@ beforeEach(async () => {
   await db().open()
 })
 
-describe('app badge', () => {
+describe('habitsLeftToday', () => {
   it('counts the habits still to tick today and reaches zero once they are done', async () => {
     const water = await createHabit(habit('Water'))
     const stretch = await createHabit(habit('Stretch'))

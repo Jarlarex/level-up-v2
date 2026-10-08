@@ -1,4 +1,6 @@
 import { useEffect } from 'react'
+import { isDemo } from '../data/demo'
+import { habitsLeftToday } from '../data/habits'
 import type { World } from '../data/world'
 
 /** The installed icon's badge, where the platform has one: `navigator.setAppBadge` and friends. */
@@ -7,21 +9,13 @@ type Badging = Navigator & {
   clearAppBadge?: () => Promise<void>
 }
 
-/** Habits still to tick today; what the badge shows. */
-export function habitsLeftToday(world: World): number {
-  return world.habits.filter((h) => {
-    if (h.archived) return false
-    const s = world.habitStats.get(h.id)
-    return !!s && s.dueToday && !s.doneToday
-  }).length
-}
-
 /**
  * Shows how many habits are left today on the installed app's icon, and clears it once they're
- * done. Platforms without the Badging API (iOS Safari in a tab, Firefox) are skipped quietly.
+ * done. Demo data never reaches the icon: while exploring, the badge is simply cleared.
+ * Platforms without the Badging API (iOS Safari in a tab, Firefox) are skipped quietly.
  */
 export function useAppBadge(world: World | undefined) {
-  const left = world ? habitsLeftToday(world) : null
+  const left = world ? (isDemo() ? 0 : habitsLeftToday(world)) : null
   useEffect(() => {
     if (left === null) return
     const nav = navigator as Badging
