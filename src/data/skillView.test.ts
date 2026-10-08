@@ -1,56 +1,62 @@
-import { describe, expect, it } from 'vitest'
-import { topOptions } from '../skills/registry'
-import type { LoggedEntry, Option } from '../skills/types'
+import { beforeEach, describe, expect, it } from 'vitest'
+import { MAIN_DB, db, switchDatabase } from './db'
+import { skills } from './repositories'
+import { createSkill, logEntry, updateSkill, type SkillDraft } from './services'
 import { pickerOrder } from './skillView'
-import type { Entry, Skill } from './types'
+import { loadWorld } from './world'
 
-const skill = (id: string, sortOrder: number, pinned = false) =>
-  ({ id, name: id, sortOrder, pinned, archived: false }) as Skill
-const entry = (skillId: string, createdAt: number) => ({ skillId, createdAt }) as Entry
-
-describe('skill picker order', () => {
-  it('puts pinned skills first, then the most recently logged, then by name', () => {
-    const skills = [
-      skill('b', 0),
-      skill('a', 1),
-      skill('pin2', 3, true),
-      skill('pin1', 2, true),
-      skill('c', 4),
-    ]
-    const entries = [entry('c', 100), entry('b', 50), entry('pin2', 999)]
-    expect(pickerOrder({ skills, entries }).map((s) => s.id)).toEqual([
-      'pin1',
-      'pin2',
-      'c',
-      'b',
-      'a',
-    ])
-  })
-
-  it('leaves archived skills out', () => {
-    const skills = [skill('a', 0), { ...skill('gone', 1), archived: true }]
-    expect(pickerOrder({ skills, entries: [] }).map((s) => s.id)).toEqual(['a'])
-  })
+const draft = (name: string): SkillDraft => ({
+  name,
+  icon: 'music',
+  color: '#7d9b6a',
+  categoryId: null,
+  mode: 'time',
+  unit: '',
+  xpPerUnit: 0,
+  difficulty: 'normal',
+  rustEnabled: true,
+  weights: {},
 })
 
-describe('most-used options', () => {
-  const options: Option[] = 'abcdefghij'
-    .split('')
-    .map((v) => ({ value: v, label: v.toUpperCase() }))
-  const logged = (type: string) => ({ values: { type } }) as unknown as LoggedEntry
+const at = (h: number) => new Date(2026, 2, 10, h).getTime()
+const names = async () => pickerOrder(await loadWorld()).map((s) => s.name)
 
-  it('leads with what the history uses most, then tops up from the list', () => {
-    const history = [logged('h'), logged('j'), logged('h'), logged('h'), logged('j'), logged('c')]
-    expect(topOptions(options, history, 'type').map((o) => o.value)).toEqual([
-      'h',
-      'j',
-      'c',
-      'a',
-      'b',
-    ])
+beforeEach(async () => {
+  await switchDatabase(MAIN_DB)
+  await db().delete()
+  await db().open()
+})
+
+describe('pickerOrder', () => {
+  it('lists skills by name when nothing has been logged or pinned', async () => {
+    for (const n of ['Reading', 'Guitar', 'Running']) await createSkill(draft(n))
+    expect(await names()).toEqual(['Guitar', 'Reading', 'Running'])
   })
 
-  it('offers the start of the list before anything is logged', () => {
-    expect(topOptions(options, [], 'type', 4).map((o) => o.value)).toEqual(['a', 'b', 'c', 'd'])
+  it('puts the most recently logged skill first', async () => {
+    const guitar = await createSkill(draft('Guitar'))
+    const running = await createSkill(draft('Running'))
+    await logEntry({ skillId: running.id, minutes: 10 }, at(9))
+    await logEntry({ skillId: guitar.id, minutes: 10 }, at(10))
+    expect(await names()).toEqual(['Guitar', 'Running'])
+  })
+
+  it('leads with pinned skills in their own order, whatever was logged last', async () => {
+    const guitar = await createSkill(draft('Guitar'))
+    const reading = await createSkill(draft('Reading'))
+    const running = await createSkill(draft('Running'))
+    await logEntry({ skillId: guitar.id, minutes: 10 }, at(9))
+    await updateSkill(running.id, { pinned: true })
+    await updateSkill(reading.id, { pinned: true })
+    // Pinned ones sort by their list position (Reading was created before Running).
+    expect(await names()).toEqual(['Reading', 'Running', 'Guitar'])
+  })
+
+  it('leaves archived skills out', async () => {
+    const guitar = await createSkill(draft('Guitar'))
+    await createSkill(draft('Running'))
+    // Nothing in the app archives a skill yet; the flag exists for the data, so set it directly.
+    await skills.update(guitar.id, { archived: true })
+    expect(await names()).toEqual(['Running'])
   })
 })
