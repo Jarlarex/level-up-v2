@@ -11,11 +11,11 @@ touched files; one commit per task, no attribution trailers.
 `lucide-react` was.
 
 **Acceptance criteria:**
-- [ ] `date-fns` absent from `package.json` and `package-lock.json`
-- [ ] `grep -rn "date-fns" src` is empty (already true; stays true)
+- [x] `date-fns` absent from `package.json` and `package-lock.json`
+- [x] `grep -rn "date-fns" src` is empty (already true; stays true)
 
 **Verification:**
-- [ ] `npm run check`
+- [x] `npm run check`
 
 **Dependencies:** None
 
