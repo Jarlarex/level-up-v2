@@ -4,28 +4,32 @@ import { habitPrompts } from './habits'
 
 const at = (day: number, h: number, m = 0) => new Date(2026, 2, day, h, m)
 
-/** This machine's first clock-change day of 2026 (noon offset differs from the day before), or null. */
-const clockChange = (() => {
+/** This machine's clock-change days of 2026 (noon offset differs from the day before); empty without DST. */
+const clockChanges = (() => {
+  const days: Date[] = []
   for (let d = 2; d <= 365; d++) {
     const noon = new Date(2026, 0, d, 12)
     const before = new Date(2026, 0, d - 1, 12)
-    if (noon.getTimezoneOffset() !== before.getTimezoneOffset()) return noon
+    if (noon.getTimezoneOffset() !== before.getTimezoneOffset()) days.push(noon)
   }
-  return null
+  return days
 })()
 
 describe('the logical day across a clock change', () => {
-  it.skipIf(!clockChange)(
-    'keeps the early hours on the day before and the morning on the day itself (skipped without DST)',
+  // Both changes matter: a day-length bug shows up on the long (autumn) day, not the short one.
+  it.skipIf(!clockChanges.length)(
+    'keeps the early hours on the day before and the morning on the day itself, both ways (skipped without DST)',
     () => {
-      const y = clockChange!.getFullYear()
-      const m = clockChange!.getMonth()
-      const d = clockChange!.getDate()
-      const dayBefore = logicalDayKey(new Date(y, m, d - 1, 12), '00:00')
-      const theDay = logicalDayKey(new Date(y, m, d, 12), '00:00')
-      expect(logicalDayKey(new Date(y, m, d, 1, 30), '04:00')).toBe(dayBefore)
-      expect(logicalDayKey(new Date(y, m, d, 3, 30), '04:00')).toBe(dayBefore)
-      expect(logicalDayKey(new Date(y, m, d, 5, 0), '04:00')).toBe(theDay)
+      for (const change of clockChanges) {
+        const y = change.getFullYear()
+        const m = change.getMonth()
+        const d = change.getDate()
+        const dayBefore = logicalDayKey(new Date(y, m, d - 1, 12), '00:00')
+        const theDay = logicalDayKey(new Date(y, m, d, 12), '00:00')
+        expect(logicalDayKey(new Date(y, m, d, 1, 30), '04:00')).toBe(dayBefore)
+        expect(logicalDayKey(new Date(y, m, d, 3, 30), '04:00')).toBe(dayBefore)
+        expect(logicalDayKey(new Date(y, m, d, 5, 0), '04:00')).toBe(theDay)
+      }
     },
   )
 })

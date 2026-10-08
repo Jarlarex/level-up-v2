@@ -48,7 +48,8 @@ describe('photos', () => {
     const second = await attachPhoto(entry.id, jpeg('two'))
     expect((await entries.get(entry.id))?.photoId).toBe(second.id)
     expect(await getPhoto(first.id)).toBeUndefined()
-    expect((await db().photos.get(first.id))?.deletedAt).not.toBeNull()
+    // Tombstoned, not hard-deleted: the row is still there, with a deletion time.
+    expect((await db().photos.get(first.id))?.deletedAt).toBeTypeOf('number')
   })
 
   it('removing clears the entry and hides the photo', async () => {
