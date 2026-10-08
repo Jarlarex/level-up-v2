@@ -209,3 +209,24 @@ test('switching skill-page tabs keeps the stuck tab bar in view', async ({ page 
   const barTopAfter = await bar.evaluate((el) => Math.round(el.getBoundingClientRect().top))
   expect(barTopAfter).toBeLessThanOrEqual(barTopBefore + 8)
 })
+
+test('a quest that counts an amount opens Quick Log with what is left', async ({ page }) => {
+  await onboard(page, ['Running'])
+  await page.goto('./#/quests')
+  await page.getByRole('button', { name: 'New quest' }).click()
+  const sheet = page.getByRole('dialog', { name: 'New quest' })
+  await sheet.getByRole('radio', { name: 'Weekly' }).click()
+  await sheet.getByLabel('Quest', { exact: true }).fill('Run 10 km')
+  await sheet.getByRole('radio', { name: 'Amount' }).click()
+  await sheet.getByLabel('Target').fill('10')
+  await sheet.getByRole('button', { name: 'Add quest' }).click()
+
+  await page.goto('./#/')
+  await page.getByRole('button', { name: /Run 10 km/ }).click()
+  const dialog = page.getByRole('dialog', { name: 'Log activity' })
+  await expect(dialog.getByRole('radio', { name: 'Running' })).toHaveAttribute(
+    'aria-checked',
+    'true',
+  )
+  await expect(dialog.getByLabel('Distance (km)')).toHaveValue('10')
+})
