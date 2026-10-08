@@ -59,7 +59,7 @@ export function QuestCard({
   })()
   // Where there's no editor to open, a quest that counts logs is a shortcut to logging: it opens
   // Quick Log on its skill with what's still needed filled in.
-  const loggable = !onOpen && !manual && !done && state.status === 'active'
+  const loggable = !onOpen && !manual && state.status === 'active'
 
   const toggle = () => {
     if (done && canUndo) void run(() => uncompleteQuest(quest.id))

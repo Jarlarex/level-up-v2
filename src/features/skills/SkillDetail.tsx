@@ -357,11 +357,12 @@ function XpChart({ world, skill }: { world: World; skill: Skill }) {
       <div aria-hidden className="text-faint mt-1.5 flex gap-[3px] text-[11px]">
         {days.map((d, i) => {
           const last = i === days.length - 1
-          const tick = i % 7 === 1 || last
+          // "Today", and a date every whole week before it.
+          const tick = (days.length - 1 - i) % 7 === 0
           return (
             <span
               key={d}
-              className={`flex flex-1 whitespace-nowrap ${i === 0 ? 'justify-start' : last ? 'justify-end' : 'justify-center'} ${last ? 'text-muted font-medium' : ''}`}
+              className={`flex flex-1 whitespace-nowrap ${last ? 'text-muted justify-end font-medium' : 'justify-center'}`}
             >
               {tick ? (last ? 'Today' : shortDate(d)) : ''}
             </span>
