@@ -190,11 +190,19 @@ rather than bugs.
       chunk (markers 5 → 0)
 - [x] The icon set loads as its own chunk behind `useIcon` / `useIconSet`; `SkillIcon` and
       `IconGlyph` hold their size until it lands; main chunk 235 → 175 KB gzip
-- [x] First load measured, not estimated: `index` 175 KB + `world` 66 KB + `hooks` 24 KB =
-      **264 KB gzip** (the Phase 6 figure of 184 KB predates the skill definitions). Measured
-      with `for f in dist/assets/index-*.js dist/assets/world-*.js dist/assets/hooks-*.js; do
-    gzip -c "$f" | wc -c; done` after `npm run build`; `hooks` is Motion's feature bundle and
-      loads after first paint, so the critical path is 241 KB
+- [x] First load measured, not estimated: the script plus every `modulepreload` in
+      `dist/index.html` (`index` 175 KB, `world` 66 KB, `hooks` 24 KB, `react` 3 KB, `store`
+      3 KB, `IconBase` 0.4 KB) = **270 KB gzip**; the Phase 6 figure of 184 KB predates the
+      skill definitions. Measure after `npm run build` with
+      `for f in $(grep -o 'assets/[^"]*\.js' dist/index.html | sort -u); do gzip -c "dist/$f" | wc -c; done`
+- [x] `commit` derives the world at most three times per log instead of four: the syncs take
+      the post-change world and it is derived again only after a sync that wrote
+- [x] knip clean: unused exports made file-local, four dead definitions deleted
+      (`DIFFICULTIES`, `list`, `daysSince`, `FieldType`), `scripts/grain.cjs` kept as
+      `npm run grain`
+- [x] Tests for `pickerOrder`, `photos.ts` and a clock-change day; mutation-checked
+- [x] A Content-Security-Policy in the production build (build-only Vite plugin; the dev
+      server keeps its inline refresh script); the smoke journey fails on any violation
 
 ### Known follow-ups
 

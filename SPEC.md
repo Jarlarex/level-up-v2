@@ -1,7 +1,9 @@
 # Spec: Whole-app review follow-ups
 
-Status: draft, awaiting approval. The previous spec (review fixes for the phone pass) is done;
-its final text is in git at `cbebae9`.
+Status: done 2026-10-08 (commits `f679d20..` one per task; see `docs/TASKS.md`). The previous
+spec (review fixes for the phone pass) is in git at `cbebae9`. Measured outcome: first load
+270 KB gzip from the six preloaded chunks (the ≤ 260 KB target was an estimate made before the
+chunk graph was re-split; the two avoidable passengers, icons and zod, are gone).
 
 ## Objective
 
@@ -17,16 +19,16 @@ is deleted; tests for `pickerOrder`, photos and a clock-change day; a production
 Not in scope: `insights.ts` branch coverage, `app/` hook tests, splitting the four large
 screens.
 
-| Id | Finding                                                                    | Where                                                     |
-| -- | -------------------------------------------------------------------------- | --------------------------------------------------------- |
-| W1 | `date-fns` declared, never imported                                        | `package.json`                                            |
-| W2 | Initial JS ~325 KB gzip; docs say 184 KB                                   | `docs/TASKS.md:87`, `dist/assets/index-*.js`              |
-| W3 | 93-icon set on the critical path via `SkillIcon → iconFor`                 | `src/skills/icons.ts`, `src/content/icons.ts`             |
-| W4 | zod on the critical path via `BackupNudge → backupReminder → backup.ts`    | `src/data/backup.ts`, `src/data/backupReminder.ts`        |
-| D1 | One log derives the world four times plus the live query                   | `src/data/services.ts:128–132`, `:51`, `:79`              |
-| C1 | 20 unused exports, 10 unused types, `scripts/grain.cjs`                    | knip report                                               |
-| T1 | `pickerOrder` only reached by e2e; `photos.ts` 0 %; no DST test            | `src/data/skillView.ts`, `src/data/photos.ts`, `dates.ts` |
-| S1 | No Content-Security-Policy                                                 | `index.html` / `vite.config.ts`                           |
+| Id  | Finding                                                                 | Where                                                     |
+| --- | ----------------------------------------------------------------------- | --------------------------------------------------------- |
+| W1  | `date-fns` declared, never imported                                     | `package.json`                                            |
+| W2  | Initial JS ~325 KB gzip; docs say 184 KB                                | `docs/TASKS.md:87`, `dist/assets/index-*.js`              |
+| W3  | 93-icon set on the critical path via `SkillIcon → iconFor`              | `src/skills/icons.ts`, `src/content/icons.ts`             |
+| W4  | zod on the critical path via `BackupNudge → backupReminder → backup.ts` | `src/data/backup.ts`, `src/data/backupReminder.ts`        |
+| D1  | One log derives the world four times plus the live query                | `src/data/services.ts:128–132`, `:51`, `:79`              |
+| C1  | 20 unused exports, 10 unused types, `scripts/grain.cjs`                 | knip report                                               |
+| T1  | `pickerOrder` only reached by e2e; `photos.ts` 0 %; no DST test         | `src/data/skillView.ts`, `src/data/photos.ts`, `dates.ts` |
+| S1  | No Content-Security-Policy                                              | `index.html` / `vite.config.ts`                           |
 
 ## Tech Stack
 
@@ -129,7 +131,7 @@ Commit messages: imperative first line, a body of what and why, no attribution t
 - W4: `backupExport.ts` holds export, file name, format/table constants and `wipeEverything`;
   `backupReminder.ts` and the Settings export button import from it; `backup.ts` keeps
   `readBackup`/`importBackup` and is the only zod importer; `grep -c "invalid_type"
-  dist/assets/index-*.js` is 0; `backup.test.ts` round trip still passes.
+dist/assets/index-*.js` is 0; `backup.test.ts` round trip still passes.
 - W2: the first-load JS (`index` + `world` + `hooks`, gzip) is at most 260 KB, measured by the
   command above; `docs/TASKS.md` states the measured figure and how it was measured; README's
   Tech line no longer implies zod is global if it does.

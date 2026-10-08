@@ -11,15 +11,18 @@ touched files; one commit per task, no attribution trailers.
 `lucide-react` was.
 
 **Acceptance criteria:**
+
 - [x] `date-fns` absent from `package.json` and `package-lock.json`
 - [x] `grep -rn "date-fns" src` is empty (already true; stays true)
 
 **Verification:**
+
 - [x] `npm run check`
 
 **Dependencies:** None
 
 **Files likely touched:**
+
 - `package.json`
 - `package-lock.json`
 
@@ -33,6 +36,7 @@ leave read, import, `wipeEverything` and the schemas in `backup.ts`, which impor
 constants from the new module.
 
 **Acceptance criteria:**
+
 - [x] `src/data/backupExport.ts` exports `exportBackup`, `backupFileName`, `BACKUP_FORMAT`,
       `RECORD_TABLES`, `RecordTable`; it does not import `zod`
 - [x] `backup.ts` imports those constants from `./backupExport`; it is the only `from 'zod'`
@@ -40,9 +44,10 @@ constants from the new module.
 - [x] `backupReminder.ts` imports from `./backupExport`; `SettingsScreen` imports the export
       side from `backupExport` and the import side from `backup`
 - [x] `backup.test.ts` still round-trips; a production build has `grep -c "invalid_type"
-      dist/assets/index-*.js` = 0
+    dist/assets/index-*.js` = 0
 
 **Verification:**
+
 - [x] `npx vitest run src/data/backup.test.ts src/data/backupReminder.test.ts`
 - [x] `npm run build` then the grep above
 - [x] `npm run check`
@@ -50,6 +55,7 @@ constants from the new module.
 **Dependencies:** None
 
 **Files likely touched:**
+
 - `src/data/backupExport.ts` (new)
 - `src/data/backup.ts`
 - `src/data/backupReminder.ts`
@@ -67,6 +73,7 @@ to, and give `SkillIcon` a size-reserving blank until it lands. Two editors reac
 the icon module remains.
 
 **Acceptance criteria:**
+
 - [x] `src/skills/icons.ts` exports `loadIconSet(): Promise<void>`, `useIcon(key): Icon | null`
       and `useIconSet(): Readonly<Record<string, Icon>> | null`, built on one module-level
       promise and `useSyncExternalStore`; the definitions' own icons are merged in as today
@@ -79,6 +86,7 @@ the icon module remains.
 - [x] Browser, 375×812, cold load of demo Today: no sparkle glyphs appear before the icons
 
 **Verification:**
+
 - [x] `npm run build` and `for f in dist/assets/*.js; do grep -o 'M[0-9]\{1,3\},[0-9]\{1,3\}[A-Za-z]' "$f" | wc -l; done`
 - [x] `npx playwright test e2e/smoke.spec.ts`
 - [x] Browser look as above
@@ -87,6 +95,7 @@ the icon module remains.
 **Dependencies:** None (Task 4 depends on this)
 
 **Files likely touched:**
+
 - `src/skills/icons.ts`
 - `src/content/icons.ts`
 - `src/components/ui.tsx`
@@ -102,6 +111,7 @@ skill and reward editors render `Object.entries(ICON_SET)` grids. Move them to t
 sync `iconFor`/`ICON_SET` exports can go.
 
 **Acceptance criteria:**
+
 - [x] `AchievementsScreen` and `TreeScreen` use `useIcon(key)` (a small `IconGlyph` in `ui.tsx`
       if that reads better than three inline hooks)
 - [x] The three pickers call `useIconSet()` and render the grid once it is non-null; before that,
@@ -110,6 +120,7 @@ sync `iconFor`/`ICON_SET` exports can go.
 - [x] The definitions e2e (gym session, avoid habit) and the shop flow still pass
 
 **Verification:**
+
 - [x] `npx playwright test e2e/definitions.spec.ts`
 - [x] Browser: a habit editor's icon grid at 375×812
 - [x] `npm run check`
@@ -117,6 +128,7 @@ sync `iconFor`/`ICON_SET` exports can go.
 **Dependencies:** Task 3
 
 **Files likely touched:**
+
 - `src/features/character/AchievementsScreen.tsx`
 - `src/features/insights/TreeScreen.tsx`
 - `src/features/habits/HabitEditor.tsx`
@@ -131,16 +143,19 @@ sync `iconFor`/`ICON_SET` exports can go.
 measured, so the next pass can compare like with like.
 
 **Acceptance criteria:**
+
 - [x] First-load JS (`index` + `world` + `hooks`, gzip) ≤ 260 KB, from a fresh `npm run build`
 - [x] `docs/TASKS.md` records the figure, the chunks summed and the one-line command
 - [x] README's Tech line is accurate about where zod is used
 
 **Verification:**
+
 - [x] The gzip loop from `SPEC.md` Commands
 
 **Dependencies:** Tasks 2–4
 
 **Files likely touched:**
+
 - `docs/TASKS.md`
 - `README.md`
 
@@ -148,10 +163,10 @@ measured, so the next pass can compare like with like.
 
 ## Checkpoint: After Tasks 1–5
 
-- [ ] `npm run check` green; `npm run e2e` green (phone and desktop, axe included)
-- [ ] First-load ≤ 260 KB gzip; zod markers in `index` = 0; icons chunk separate
-- [ ] Browser look: cold Today, a skill page with a photo, an editor's icon grid
-- [ ] Commits 1–5 in
+- [x] `npm run check` green; `npm run e2e` green (phone and desktop, axe included)
+- [x] First-load ≤ 260 KB gzip; zod markers in `index` = 0; icons chunk separate
+- [x] Browser look: cold Today, a skill page with a photo, an editor's icon grid
+- [x] Commits 1–5 in
 
 ## Phase 2: Derivations (D1)
 
@@ -162,6 +177,7 @@ measured, so the next pass can compare like with like.
 Let the syncs take the post-change world and reuse it.
 
 **Acceptance criteria:**
+
 - [x] `syncQuests(now, world?)` and `syncAchievements(now, world?)` use `world` when given and
       load one otherwise; the achievement watcher's no-argument call is unchanged
 - [x] `commit`: load before → change → load once → both syncs with that world → load again only
@@ -172,6 +188,7 @@ Let the syncs take the post-change world and reuse it.
 - [x] Existing `services.test.ts` diff assertions unchanged and green
 
 **Verification:**
+
 - [x] `npx vitest run src/data/services.derivations.test.ts src/data/services.test.ts`
 - [x] `npx playwright test e2e/usability.spec.ts -g "quest"`
 - [x] `npm run check`
@@ -179,6 +196,7 @@ Let the syncs take the post-change world and reuse it.
 **Dependencies:** None (Phase 1 committed first)
 
 **Files likely touched:**
+
 - `src/data/services.ts`
 - `src/data/services.derivations.test.ts` (new)
 
@@ -186,8 +204,8 @@ Let the syncs take the post-change world and reuse it.
 
 ## Checkpoint: After Task 6
 
-- [ ] `npm run check` green; quest e2e journeys green
-- [ ] Commit 6 in
+- [x] `npm run check` green; quest e2e journeys green
+- [x] Commit 6 in
 
 ## Phase 3: Dead code (C1)
 
@@ -199,6 +217,7 @@ generator is wired as `npm run grain` rather than deleted, since it is the only 
 README documents it.
 
 **Acceptance criteria:**
+
 - [x] Before each removal, `grep -rn <name> scripts docs e2e` is empty; anything found stays and
       is listed in `docs/TASKS.md`
 - [x] `package.json` gains `"grain": "node scripts/grain.cjs"`; README's `scripts/` line and
@@ -206,12 +225,14 @@ README documents it.
 - [x] `npx knip --no-progress --reporter compact` reports nothing (or only the listed keepers)
 
 **Verification:**
+
 - [x] knip as above
 - [x] `npm run check`
 
 **Dependencies:** Tasks 3–4 (they remove `iconFor`/`ICON_SET` exports)
 
 **Files likely touched:**
+
 - the 15 files knip named, `package.json`, `README.md`
 
 **Estimated scope:** M (many files, one-line edits)
@@ -229,21 +250,24 @@ README documents it.
 are pure data-layer logic that the fake IndexedDB and a `Blob` can exercise.
 
 **Acceptance criteria:**
-- [ ] `src/data/skillView.test.ts`: pinned skills first in their sort order; then by last log,
+
+- [x] `src/data/skillView.test.ts`: pinned skills first in their sort order; then by last log,
       newest first; then by name; archived skills excluded
-- [ ] `src/data/photos.test.ts`: attaching stores a photo and points the entry at it; attaching
+- [x] `src/data/photos.test.ts`: attaching stores a photo and points the entry at it; attaching
       again replaces the first (old one tombstoned); removing clears `photoId`; `getPhoto`
       returns undefined for a tombstoned row
-- [ ] Each file's tests fail against an obvious mutation (one inverted comparison), restored
+- [x] Each file's tests fail against an obvious mutation (one inverted comparison), restored
       from a copy
 
 **Verification:**
-- [ ] `npx vitest run src/data/skillView.test.ts src/data/photos.test.ts`
-- [ ] `npm run check`
+
+- [x] `npx vitest run src/data/skillView.test.ts src/data/photos.test.ts`
+- [x] `npm run check`
 
 **Dependencies:** None
 
 **Files likely touched:**
+
 - `src/data/skillView.test.ts` (new)
 - `src/data/photos.test.ts` (new)
 
@@ -254,18 +278,21 @@ are pure data-layer logic that the fake IndexedDB and a `Blob` can exercise.
 **Description:** The function claims DST safety by using the local clock; nothing pins it.
 
 **Acceptance criteria:**
-- [ ] `dates.test.ts` finds the local clock-change day at run time (first day of the year whose
+
+- [x] `dates.test.ts` finds the local clock-change day at run time (first day of the year whose
       noon offset differs from the day before's); with the default 04:00 boundary, 01:30 and
       03:30 on that day land on the day before and 05:00 on the day itself
-- [ ] On a machine without DST the test skips with a message rather than failing
+- [x] On a machine without DST the test skips with a message rather than failing
 
 **Verification:**
-- [ ] `npx vitest run src/engine/dates.test.ts`
-- [ ] `npm run test:coverage` thresholds unchanged
+
+- [x] `npx vitest run src/engine/dates.test.ts`
+- [x] `npm run test:coverage` thresholds unchanged
 
 **Dependencies:** None
 
 **Files likely touched:**
+
 - `src/engine/dates.test.ts`
 
 **Estimated scope:** XS
@@ -277,25 +304,28 @@ the browser. Inject a conservative policy at build time only; the dev server kee
 refresh script.
 
 **Acceptance criteria:**
-- [ ] `vite.config.ts` has a plugin `{ name: 'csp', apply: 'build', transformIndexHtml }`
+
+- [x] `vite.config.ts` has a plugin `{ name: 'csp', apply: 'build', transformIndexHtml }`
       adding `<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">`
-- [ ] `dist/index.html` contains no inline `<script>`; if vite-plugin-pwa injects one, switch
+- [x] `dist/index.html` contains no inline `<script>`; if vite-plugin-pwa injects one, switch
       `injectRegister` so the register script is an external file (or `null` with the existing
       virtual import)
-- [ ] `e2e/smoke.spec.ts`'s first journey collects console errors and asserts none mentions
+- [x] `e2e/smoke.spec.ts`'s first journey collects console errors and asserts none mentions
       "Content Security Policy"
-- [ ] `npm run e2e` green, including offline and the axe scans
-- [ ] Browser look at the production preview: a photo thumbnail (blob:), the Archivo font, a
+- [x] `npm run e2e` green, including offline and the axe scans
+- [x] Browser look at the production preview: a photo thumbnail (blob:), the Archivo font, a
       sheet opening, the update prompt path untouched
 
 **Verification:**
-- [ ] `npm run build && grep -c "<script>" dist/index.html` → 0
-- [ ] `npm run e2e`
-- [ ] `npm run check`
+
+- [x] `npm run build && grep -c "<script>" dist/index.html` → 0
+- [x] `npm run e2e`
+- [x] `npm run check`
 
 **Dependencies:** None
 
 **Files likely touched:**
+
 - `vite.config.ts`
 - `e2e/smoke.spec.ts`
 
@@ -303,7 +333,7 @@ refresh script.
 
 ## Checkpoint: Complete
 
-- [ ] `npm run check`, `npm run e2e`, `npx knip` green
-- [ ] `docs/TASKS.md`: "Whole-app review follow-ups" with the measured bundle figure, the knip
+- [x] `npm run check`, `npm run e2e`, `npx knip` green
+- [x] `docs/TASKS.md`: "Whole-app review follow-ups" with the measured bundle figure, the knip
       keepers (if any) and the CSP; README counts and `scripts/` line updated; `SPEC.md` done
-- [ ] Commits 8–10 plus a docs commit; `tasks/todo.md` fully ticked
+- [x] Commits 8–10 plus a docs commit; `tasks/todo.md` fully ticked

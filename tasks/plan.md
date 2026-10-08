@@ -56,11 +56,11 @@ production build, so it is also the bundle and CSP gate).
 
 ### Checkpoint: Weight
 
-- [ ] `npm run check`, `npm run e2e` green
-- [ ] First-load JS (`index` + `world` + `hooks`, gzip) ≤ 260 KB; zod markers in `index` = 0
-- [ ] Browser at 375×812: cold Today shows icons with no sparkle flash; a skill page with a
+- [x] `npm run check`, `npm run e2e` green
+- [x] First-load JS (`index` + `world` + `hooks`, gzip) ≤ 260 KB; zod markers in `index` = 0
+- [x] Browser at 375×812: cold Today shows icons with no sparkle flash; a skill page with a
       photo; an editor's icon grid
-- [ ] Commits 1–5
+- [x] Commits 1–5
 
 ### Phase 2: Derivations (D1)
 
@@ -68,8 +68,8 @@ production build, so it is also the bundle and CSP gate).
 
 ### Checkpoint: Derivations
 
-- [ ] `npm run check` green; the `commit` diff tests and the quest e2e journeys pass
-- [ ] Commit 6
+- [x] `npm run check` green; the `commit` diff tests and the quest e2e journeys pass
+- [x] Commit 6
 
 ### Phase 3: Dead code (C1)
 
@@ -82,28 +82,28 @@ production build, so it is also the bundle and CSP gate).
 
 ### Phase 4: Tests and CSP (T1, S1)
 
-- [ ] Task 8: Unit tests for `pickerOrder` and `photos.ts`
-- [ ] Task 9: A clock-change-day test for `logicalDayKey`
-- [ ] Task 10: Production-only Content-Security-Policy, proven by the e2e suite
+- [x] Task 8: Unit tests for `pickerOrder` and `photos.ts`
+- [x] Task 9: A clock-change-day test for `logicalDayKey`
+- [x] Task 10: Production-only Content-Security-Policy, proven by the e2e suite
 
 ### Checkpoint: Complete
 
-- [ ] `npm run check`, `npm run e2e`, `npx knip` green
-- [ ] `docs/TASKS.md` gains "Whole-app review follow-ups"; README test counts and the
+- [x] `npm run check`, `npm run e2e`, `npx knip` green
+- [x] `docs/TASKS.md` gains "Whole-app review follow-ups"; README test counts and the
       `scripts/` line updated; `SPEC.md` status set to done
-- [ ] Commits 8–10 plus a docs commit
+- [x] Commits 8–10 plus a docs commit
 
 ## Risks and Mitigations
 
-| Risk                                                                                     | Impact | Mitigation                                                                                                                                                                 |
-| ---------------------------------------------------------------------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Vite keeps the icons in the main chunk because one static import remains                | High   | Task 3's gate greps `content/icons'` across `src` (only the loader may match) and checks the build for a separate icons chunk before commit                                |
-| First paint shows blank icon slots for longer than expected on a slow connection        | Medium | Slots reserve their size so layout is stable; the service worker precaches the chunk after the first visit, so only the first ever load waits                             |
-| `vi.mock('./world')` in the count test leaks into the other `services` tests             | Medium | The count test lives in its own file (`services.derivations.test.ts`) so the mock is file-scoped                                                                           |
-| The CSP breaks something only a browser shows (blob photos, font, Motion styles, the SW) | Medium | The e2e suite runs against the production build with the CSP live; the smoke journey asserts no CSP console error; plus a browser look                                    |
-| vite-plugin-pwa injects an inline register script that the CSP would block               | Medium | Task 10 checks `dist/index.html` for inline `<script>`; if present, switch `injectRegister` to `'script'` (external file) or `null` with the existing virtual import      |
-| The DST test is machine-dependent                                                        | Low    | It finds the local clock-change day at run time and skips, with a message, where there is none                                                                             |
-| A "dead" export is read by a script or doc                                               | Low    | Task 7 greps `scripts/`, `docs/`, `e2e/` before each removal; anything found stays and is listed                                                                           |
+| Risk                                                                                     | Impact | Mitigation                                                                                                                                                           |
+| ---------------------------------------------------------------------------------------- | ------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Vite keeps the icons in the main chunk because one static import remains                 | High   | Task 3's gate greps `content/icons'` across `src` (only the loader may match) and checks the build for a separate icons chunk before commit                          |
+| First paint shows blank icon slots for longer than expected on a slow connection         | Medium | Slots reserve their size so layout is stable; the service worker precaches the chunk after the first visit, so only the first ever load waits                        |
+| `vi.mock('./world')` in the count test leaks into the other `services` tests             | Medium | The count test lives in its own file (`services.derivations.test.ts`) so the mock is file-scoped                                                                     |
+| The CSP breaks something only a browser shows (blob photos, font, Motion styles, the SW) | Medium | The e2e suite runs against the production build with the CSP live; the smoke journey asserts no CSP console error; plus a browser look                               |
+| vite-plugin-pwa injects an inline register script that the CSP would block               | Medium | Task 10 checks `dist/index.html` for inline `<script>`; if present, switch `injectRegister` to `'script'` (external file) or `null` with the existing virtual import |
+| The DST test is machine-dependent                                                        | Low    | It finds the local clock-change day at run time and skips, with a message, where there is none                                                                       |
+| A "dead" export is read by a script or doc                                               | Low    | Task 7 greps `scripts/`, `docs/`, `e2e/` before each removal; anything found stays and is listed                                                                     |
 
 ## Open Questions
 

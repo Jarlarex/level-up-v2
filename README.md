@@ -153,7 +153,7 @@ Phosphor icons (the skill set loads on demand), Zod (backup import only), vite-p
 
 ## Quality
 
-- 248 unit and integration tests; the engine is at 100% statements and about 97% branches.
+- 255 unit and integration tests; the engine is at 100% statements and about 97% branches.
 - 22 Playwright tests on phone and desktop sizes: onboarding, logging and levelling up, a quest
   completing itself and one opening Quick Log pre-filled, demo mode, a backup round trip, offline
   use, reaching Settings by tapping, a sheet's button staying in reach, a skill page's tabs
