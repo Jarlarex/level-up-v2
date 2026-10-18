@@ -1,6 +1,7 @@
 import { CheckIcon } from '@phosphor-icons/react'
+import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
-import { useNavigate } from 'react-router'
+import { Navigate, useNavigate } from 'react-router'
 import { AvatarPicker } from '../../components/AvatarPicker'
 import { Button, Field, SkillIcon, TextInput } from '../../components/ui'
 import { AVATARS } from '../../content/avatars'
@@ -8,6 +9,7 @@ import { DEFAULT_CATEGORIES } from '../../content/categories'
 import { DEFINITIONS } from '../../skills/registry'
 import { enterDemo } from '../../data/demo'
 import { completeOnboarding } from '../../data/onboarding'
+import { getSettings } from '../../data/repositories'
 
 const SUGGESTED = [
   'gym',
@@ -24,12 +26,18 @@ const SUGGESTED = [
 
 export function Welcome() {
   const navigate = useNavigate()
+  const settings = useLiveQuery(getSettings)
   const [step, setStep] = useState<1 | 2>(1)
   const [name, setName] = useState('')
   const [avatar, setAvatar] = useState(AVATARS[0]!.key)
   const [picked, setPicked] = useState<string[]>([])
   const [showAll, setShowAll] = useState(false)
   const [busy, setBusy] = useState(false)
+
+  // Set up already (a bookmark to this page, say): go to Today rather than set up again, which
+  // would add the chosen skills a second time. Nothing shows while the settings are read.
+  if (!settings) return null
+  if (settings.profile.onboarded && !busy) return <Navigate to="/" replace />
 
   const toggle = (key: string) =>
     setPicked((p) => (p.includes(key) ? p.filter((k) => k !== key) : [...p, key]))
@@ -44,7 +52,7 @@ export function Welcome() {
   }
 
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-lg flex-col gap-8 px-4 py-10">
+    <main className="mx-auto flex min-h-dvh w-full max-w-lg flex-col gap-8 px-4 pt-[calc(2.5rem+var(--safe-top))] pb-[calc(2.5rem+var(--safe-bottom))]">
       <header>
         <p className="font-num text-xl uppercase">
           Level<span className="text-faint">/</span>Up

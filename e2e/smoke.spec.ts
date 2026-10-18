@@ -48,6 +48,17 @@ test('onboard, log, level up, and see it everywhere', async ({ page }) => {
   expect(cspErrors).toEqual([])
 })
 
+test('a bookmark to the welcome page goes to Today once set up, adding nothing', async ({
+  page,
+}) => {
+  await onboard(page)
+  await page.goto('./#/welcome')
+  await expect(page.getByRole('heading', { name: 'Ana' })).toBeVisible()
+  await expect(page).not.toHaveURL(/#\/welcome/)
+  await page.goto('./#/skills')
+  await expect(page.getByRole('img', { name: /^Guitar, level/ })).toHaveCount(1)
+})
+
 test('a quest completes itself when logging meets its target', async ({ page }) => {
   await onboard(page)
   await page.goto('./#/quests')
