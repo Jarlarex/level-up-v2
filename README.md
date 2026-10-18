@@ -21,11 +21,13 @@ This is version 2, a clean rebuild of `../life-app` that uses the original's not
   own, with its own XP and time; categories are the only grouping. Skill pages have Overview,
   History and Records tabs.
 - **Quick Log** (`L` anywhere). Built from the skill's definition: the basics first, the rest
-  under "More details", filled in from last time, so a basic log is a tap or two. Recent skills
-  come first, with repeat-last, backdating up to 7 days, difficulty, note, mood and a photo.
-  Before you save, it shows every bonus that applies. Afterwards, one card shows everything the
-  log earned (XP counting up, the level ring filling, level-ups, quests and unlocks), and a plain
-  log's card goes by itself.
+  under "More details", filled in from last time, so a basic log is a tap or two. Tag fields
+  (Reading's genre) take more than one pick, most recently used first, and a "+" chip adds your
+  own to the list for good; a book you've logged before brings its genre and format with it.
+  Recent skills come first, with repeat-last, backdating up to 7 days, difficulty, note, mood
+  and a photo. Before you save, it shows every bonus that applies. Afterwards, one card shows
+  everything the log earned (XP counting up, the level ring filling, level-ups, quests and
+  unlocks), and a plain log's card goes by itself.
 - **Focus timer.** Stopwatch or Pomodoro. It stores timestamps, so it keeps time when your phone
   is locked, and stopping it fills in the log.
 - **Quests.** Dailies and weeklies (repeating or one-off), one-off goals with deadlines, and epic

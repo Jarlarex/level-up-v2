@@ -1,6 +1,6 @@
 import { useId, useState, type ReactNode } from 'react'
-import { Field, TextInput, inputClass } from '../../components/ui'
-import { CHIP_LIMIT, optionsFor, topOptions } from '../../skills/registry'
+import { Button, Field, TextInput, inputClass } from '../../components/ui'
+import { CHIP_LIMIT, optionsFor, recentOptions, topOptions } from '../../skills/registry'
 import { ExercisesField } from './ExercisesField'
 import { NumberInput } from './NumberInput'
 import { fieldLabel, fmt, str } from '../../skills/helpers'
@@ -21,6 +21,8 @@ export interface FieldProps {
   history: LoggedEntry[]
   onChange: (v: FieldValue) => void
   autoFocus?: boolean
+  /** Saves a new option to the skill's list for an editable tag field and returns its value. */
+  onAddOption?: (fieldKey: string, label: string) => Promise<string>
 }
 
 /** Renders any definition field. Every log form is built from these; no skill has its own. */
@@ -243,16 +245,48 @@ function FullMenu({
   )
 }
 
-function MultiField({ field, value, onChange, ctx }: FieldProps) {
-  const options = optionsFor(field, ctx)
-  const chosen = Array.isArray(value) ? (value as string[]) : []
+/**
+ * Tags: any number per log. The ones used most recently come first so the row stays short, and
+ * past the chip limit the rest sit behind "More…". An editable list gets a "+" chip that takes
+ * a new tag and saves it to this skill's list.
+ */
+function MultiField({ field, value, onChange, ctx, history, onAddOption }: FieldProps) {
+  const [more, setMore] = useState(false)
+  const [adding, setAdding] = useState(false)
+  const [draft, setDraft] = useState('')
+  if (field.type !== 'multiselect') return null
+  const options = recentOptions(optionsFor(field, ctx), history, field.key)
+  // Older logs stored one genre as a string; it reads as a single tag.
+  const chosen = Array.isArray(value)
+    ? (value as string[])
+    : typeof value === 'string' && value
+      ? [value]
+      : []
   const toggle = (v: string) =>
     onChange(chosen.includes(v) ? chosen.filter((x) => x !== v) : [...chosen, v])
+
+  const long = options.length > CHIP_LIMIT
+  const chips = long && !more ? options.slice(0, CHIP_LIMIT) : [...options]
+  // Whatever's chosen stays visible: a tag past the limit, or one no longer on the list.
+  for (const v of chosen) {
+    if (chips.some((o) => o.value === v)) continue
+    chips.push(options.find((o) => o.value === v) ?? { value: v, label: v })
+  }
+
+  const add = async () => {
+    const label = draft.trim()
+    if (!label || !onAddOption) return
+    const v = await onAddOption(field.key, label)
+    if (!chosen.includes(v)) onChange([...chosen, v])
+    setDraft('')
+    setAdding(false)
+  }
+
   return (
     <fieldset className="flex flex-col gap-1.5">
       <legend className="text-muted mb-1.5 text-sm font-medium">{field.label}</legend>
-      <div className="flex flex-wrap gap-1.5">
-        {options.map((o) => (
+      <div role="group" aria-label={field.label} className="flex flex-wrap gap-1.5">
+        {chips.map((o) => (
           <Chip
             key={o.value}
             role="checkbox"
@@ -262,7 +296,55 @@ function MultiField({ field, value, onChange, ctx }: FieldProps) {
             {o.label}
           </Chip>
         ))}
+        {field.editable && onAddOption && !adding && (
+          <button
+            type="button"
+            aria-label={`Add a ${field.label.toLowerCase()}`}
+            onClick={() => setAdding(true)}
+            className="border-line text-muted hover:text-ink h-8 rounded-full border border-dashed px-3 text-sm font-medium transition-colors"
+          >
+            +
+          </button>
+        )}
+        {long && (
+          <button
+            type="button"
+            aria-expanded={more}
+            onClick={() => setMore((m) => !m)}
+            className="text-muted hover:text-ink h-8 rounded-full px-3 text-sm font-medium transition-colors"
+          >
+            {more ? 'Less' : 'More…'}
+          </button>
+        )}
       </div>
+      {adding && (
+        <div className="flex gap-2">
+          <TextInput
+            autoFocus
+            aria-label={`New ${field.label.toLowerCase()}`}
+            placeholder="New tag"
+            maxLength={30}
+            className="h-9"
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            onKeyDown={(e) => {
+              // Enter adds the tag rather than logging the whole entry.
+              if (e.key === 'Enter') {
+                e.preventDefault()
+                void add()
+              }
+              if (e.key === 'Escape') setAdding(false)
+            }}
+          />
+          <Button className="h-9" onClick={() => void add()}>
+            Add
+          </Button>
+          <Button variant="ghost" className="h-9" onClick={() => setAdding(false)}>
+            Cancel
+          </Button>
+        </div>
+      )}
+      {field.hint && <p className="text-faint text-xs">{field.hint}</p>}
     </fieldset>
   )
 }

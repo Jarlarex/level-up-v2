@@ -257,3 +257,59 @@ test('a habit being asked about shows once, in the check-in card', async ({ page
   await expect(card).toHaveCount(0)
   await expect(page.getByRole('button', { name: /^Stretch/ })).toHaveCount(1)
 })
+
+test('genre is a tag field: pick two, add your own, and the book remembers them', async ({
+  page,
+}) => {
+  await onboard(page, ['Reading'])
+  await page
+    .getByRole('button', { name: /Log activity/ })
+    .first()
+    .click()
+  const dialog = page.getByRole('dialog', { name: 'Log activity' })
+  await dialog.getByLabel('Pages', { exact: true }).fill('20')
+  await dialog.getByLabel('Book').fill('Hunters of the Dusk')
+  await dialog.getByText('More details').click()
+  const genre = dialog.getByRole('group', { name: 'Genre' })
+  await genre.getByRole('checkbox', { name: 'Fiction', exact: true }).click()
+  await genre.getByRole('button', { name: 'Add a genre' }).click()
+  await dialog.getByLabel('New genre').fill('Horror')
+  await dialog.getByLabel('New genre').press('Enter')
+  await expect(genre.getByRole('checkbox', { name: 'Horror' })).toHaveAttribute(
+    'aria-checked',
+    'true',
+  )
+  await dialog.getByRole('button', { name: /^Log \+/ }).click()
+  await page
+    .getByRole('alertdialog')
+    .getByRole('button', { name: 'Continue' })
+    .click()
+    .catch(() => {})
+
+  // Next time, the title brings its tags with it, and the new tag is on the list for good.
+  await page.goto('./#/log')
+  const again = page.getByRole('dialog', { name: 'Log activity' })
+  await expect(again.getByLabel('Book')).toHaveValue('Hunters of the Dusk')
+  await again.getByText('More details').click()
+  const tags = again.getByRole('group', { name: 'Genre' })
+  await expect(tags.getByRole('checkbox', { name: 'Horror' })).toHaveAttribute(
+    'aria-checked',
+    'true',
+  )
+  await expect(tags.getByRole('checkbox', { name: 'Fiction', exact: true })).toHaveAttribute(
+    'aria-checked',
+    'true',
+  )
+  // Untag, switch to a new title, then type the known one again: its tags come back.
+  await tags.getByRole('checkbox', { name: 'Horror' }).click()
+  await again.getByLabel('Book').fill('Dune')
+  await expect(tags.getByRole('checkbox', { name: 'Horror' })).toHaveAttribute(
+    'aria-checked',
+    'false',
+  )
+  await again.getByLabel('Book').fill('Hunters of the Dusk')
+  await expect(tags.getByRole('checkbox', { name: 'Horror' })).toHaveAttribute(
+    'aria-checked',
+    'true',
+  )
+})

@@ -7,6 +7,7 @@ import {
   line,
   num,
   opts,
+  tags,
   optionLabel,
   str,
   sum,
@@ -22,7 +23,8 @@ import type { LoggedEntry, SkillDefinition } from '../types'
 
 // ── Reading ─────────────────────────────────────────────────────────────────────────────────
 
-const genre = f.select(
+// Tags, any number per book, and the log can add its own ("Horror", "Vampires") to the list.
+const genre = f.multi(
   'genre',
   'Genre',
   opts(
@@ -35,6 +37,7 @@ const genre = f.select(
     'Science',
     'Poetry',
   ),
+  { editable: true },
 )
 const pages = (e: LoggedEntry) => num(e.values, 'amount')
 
@@ -50,7 +53,8 @@ export const reading: SkillDefinition = {
   xpPerUnit: 3,
   fields: [
     f.amount('Pages', 'pages', { basic: true, required: false, presets: [10, 20, 30, 50] }),
-    f.text('book', 'Book', { basic: true, placeholder: 'Title' }),
+    // A title you've logged before brings its genre and format with it.
+    f.text('book', 'Book', { basic: true, placeholder: 'Title', remembers: ['genre', 'format'] }),
     f.duration({ prefill: false }),
     f.select('format', 'Format', opts('Paper', 'E-reader', 'Audiobook')),
     genre,
@@ -111,7 +115,7 @@ export const reading: SkillDefinition = {
     {
       type: 'breakdown',
       title: 'Pages by genre',
-      key: (e) => optionLabel(genre, str(e.values, 'genre')),
+      key: (e, ctx) => tags(e.values, 'genre').map((g) => optionLabel(genre, g, ctx) ?? g),
       value: (e) => pages(e) ?? 0,
       format: (n) => fmt.n(n),
     },

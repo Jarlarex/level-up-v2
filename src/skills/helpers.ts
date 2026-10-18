@@ -23,12 +23,16 @@ type Extra<T extends FieldDef['type']> = Omit<
   'type' | 'key' | 'label'
 >
 
+/** A stored value for a label: "Self-development" → "self-development". */
+export const slug = (label: string) =>
+  label
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '')
+
 export const opts = (...labels: string[]): Option[] =>
   labels.map((label) => ({
-    value: label
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, '-')
-      .replace(/^-|-$/g, ''),
+    value: slug(label),
     label,
   }))
 
@@ -70,12 +74,18 @@ export const f = {
     options,
     ...extra,
   }),
-  multi: (key: string, label: string, options: Option[]): FieldDef => ({
+  multi: (
+    key: string,
+    label: string,
+    options: Option[],
+    extra: Partial<Extra<'multiselect'>> = {},
+  ): FieldDef => ({
     key,
     label,
     type: 'multiselect',
     options,
     prefill: false,
+    ...extra,
   }),
   rating: (key: string, label: string, extra: Extra<'rating'> = {}): FieldDef => ({
     key,
@@ -118,6 +128,12 @@ export const str = (v: Values, key: string): string | undefined => {
   return typeof x === 'string' && x.trim() ? x.trim() : undefined
 }
 export const bool = (v: Values, key: string): boolean => v[key] === true
+/** A tag field's values: an array, or the single string older logs stored for the same field. */
+export const tags = (v: Values, key: string): string[] => {
+  const x = v[key]
+  if (Array.isArray(x)) return (x as unknown[]).filter((t): t is string => typeof t === 'string')
+  return typeof x === 'string' && x ? [x] : []
+}
 export const exercises = (v: Values, key = 'exercises'): ExerciseLog[] =>
   Array.isArray(v[key]) ? (v[key] as ExerciseLog[]).filter((e) => e && Array.isArray(e.sets)) : []
 

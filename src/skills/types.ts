@@ -69,9 +69,20 @@ export type FieldDef = FieldBase &
         default?: number
       }
     | { type: 'select'; options: Option[]; editable?: boolean; default?: string }
-    | { type: 'multiselect'; options: Option[] }
+    /** Tags: any number per log. `editable` lets the log add a new one to the skill's list. */
+    | { type: 'multiselect'; options: Option[]; editable?: boolean }
     | { type: 'rating'; max?: number; low?: string; high?: string }
-    | { type: 'text'; placeholder?: string; suggest?: boolean; multiline?: boolean }
+    | {
+        type: 'text'
+        placeholder?: string
+        suggest?: boolean
+        multiline?: boolean
+        /**
+         * Fields this one carries with it: when the text matches an earlier log (the same book),
+         * that log's values for these keys fill in, like "Repeat last" for one title.
+         */
+        remembers?: string[]
+      }
     | { type: 'toggle' }
     | { type: 'time' }
     /** A choice of group from the skill's library (for example the gym split). */
@@ -147,11 +158,11 @@ export type ChartDef =
       format: (n: number) => string
       lowerIsBetter?: boolean
     }
-  /** Totals by a category, as ranked bars. */
+  /** Totals by a category, as ranked bars. A log with several tags counts under each. */
   | {
       type: 'breakdown'
       title: string
-      key: (e: LoggedEntry, ctx: SkillContext) => string | null | undefined
+      key: (e: LoggedEntry, ctx: SkillContext) => string | string[] | null | undefined
       value?: (e: LoggedEntry) => number
       format: (n: number) => string
     }

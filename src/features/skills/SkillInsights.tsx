@@ -275,9 +275,11 @@ function SkillChart({
   // Breakdown: totals by a category, ranked.
   const totals = new Map<string, number>()
   for (const e of history) {
-    const k = safe(() => chart.key(e, ctx), null)
-    if (!k) continue
-    totals.set(k, (totals.get(k) ?? 0) + (chart.value ? safe(() => chart.value!(e), 0) : 1))
+    const keyed = safe(() => chart.key(e, ctx), null)
+    // A log tagged twice counts under both (pages read in Horror and in Fantasy).
+    const keys = Array.isArray(keyed) ? keyed : keyed ? [keyed] : []
+    const amount = chart.value ? safe(() => chart.value!(e), 0) : 1
+    for (const k of keys) if (k) totals.set(k, (totals.get(k) ?? 0) + amount)
   }
   const rows = [...totals]
     .filter(([, v]) => v > 0)

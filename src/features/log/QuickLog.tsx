@@ -19,6 +19,7 @@ import {
 import { BONUS_LABELS, previewEntry } from '../../data/preview'
 import {
   EntryValidationError,
+  addSkillOption,
   deleteEntry,
   logEntry,
   updateEntry,
@@ -29,7 +30,7 @@ import type { World } from '../../data/world'
 import { addDays, type Difficulty } from '../../engine'
 import { SKILL_SEARCH_FROM, historyFor, pickerOrder, viewFor } from '../../data/skillView'
 import { hasValue } from '../../skills/helpers'
-import { entryValues, prefillValues, validateValues } from '../../skills/registry'
+import { entryValues, prefillValues, rememberedValues, validateValues } from '../../skills/registry'
 import type { FieldValue, Values } from '../../skills/types'
 import { FieldInput } from './fields'
 import { useUi, type QuickLogPrefill } from '../../app/store'
@@ -92,7 +93,10 @@ function startingValues(
   given: Pick<QuickLogPrefill, 'minutes' | 'amount' | 'distanceKm'> = {},
 ): Values {
   const { def, ctx } = viewFor(world, skill)
-  const values = prefillValues(def, historyFor(world, skill.id), ctx)
+  const history = historyFor(world, skill.id)
+  const values = prefillValues(def, history, ctx)
+  // A title filled in from last time brings what it remembers (a book's genre and format).
+  Object.assign(values, rememberedValues(def, history, values))
   const has = (key: string) => def.fields.some((f) => f.key === key)
   // A timer's minutes, what a quest still needs, or a duration and distance from something shared.
   if (given.minutes !== undefined && has('minutes')) values.minutes = given.minutes
@@ -194,7 +198,13 @@ function QuickLogForm({
   const extra = def.fields.filter((f) => !f.basic)
   const fields = { dayKey, difficulty, note, mood, values }
   const draft = { skillId, ...fields }
-  const setField = (key: string, v: FieldValue) => setValues((prev) => ({ ...prev, [key]: v }))
+  const setField = (key: string, v: FieldValue) =>
+    setValues((prev) => {
+      const next = { ...prev, [key]: v }
+      // A title seen before brings its remembered fields along, like Repeat last for one book.
+      return { ...next, ...rememberedValues(def, history, next, key) }
+    })
+  const addOption = (fieldKey: string, label: string) => addSkillOption(skill.id, fieldKey, label)
 
   // Only preview once the definition is happy with the values.
   const ready = validateValues(def, values).length === 0
@@ -388,6 +398,7 @@ function QuickLogForm({
               ctx={ctx}
               history={history}
               onChange={(v) => setField(f.key, v)}
+              onAddOption={addOption}
               autoFocus={!editing && i === 0}
             />
           ))}
@@ -414,6 +425,7 @@ function QuickLogForm({
                 ctx={ctx}
                 history={history}
                 onChange={(v) => setField(f.key, v)}
+                onAddOption={addOption}
               />
             ))}
           </div>

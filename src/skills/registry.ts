@@ -1,7 +1,7 @@
 import type { DayKey, TrackingMode } from '../engine'
 import { ALL_DEFINITIONS } from './definitions/index'
 import { genericDefinition } from './generic'
-import { num } from './helpers'
+import { num, str, tags } from './helpers'
 import type {
   ExerciseLog,
   FieldDef,
@@ -207,6 +207,49 @@ export function prefillValues(
 
 /** Menus longer than this show their most-used options as chips, with the rest under "More". */
 export const CHIP_LIMIT = 8
+
+/**
+ * Tag options in the order they were last used, newest first, then the rest as listed, so the
+ * tags you reach for sit at the front of the row.
+ */
+export function recentOptions(options: Option[], history: LoggedEntry[], key: string): Option[] {
+  // Value → position of its newest use (history is newest first).
+  const lastUsed = new Map<string, number>()
+  history.forEach((e, i) => {
+    for (const t of tags(e.values, key)) if (!lastUsed.has(t)) lastUsed.set(t, i)
+  })
+  const used = options
+    .filter((o) => lastUsed.has(o.value))
+    .sort((a, b) => lastUsed.get(a.value)! - lastUsed.get(b.value)!)
+  return [...used, ...options.filter((o) => !lastUsed.has(o.value))]
+}
+
+/**
+ * What a text field carries with it: when its value matches an earlier log of this skill (the
+ * same book, any case), that log's values for the fields it `remembers` come along. With
+ * `changedKey`, only that field is considered, for use as the user types.
+ */
+export function rememberedValues(
+  def: SkillDefinition,
+  history: LoggedEntry[],
+  values: Values,
+  changedKey?: string,
+): Values {
+  const out: Values = {}
+  for (const field of def.fields) {
+    if (field.type !== 'text' || !field.remembers?.length) continue
+    if (changedKey && field.key !== changedKey) continue
+    const text = str(values, field.key)?.toLowerCase()
+    if (!text) continue
+    const match = history.find((e) => str(e.values, field.key)?.toLowerCase() === text)
+    if (!match) continue
+    for (const k of field.remembers) {
+      const v = match.values[k]
+      if (v !== undefined) out[k] = Array.isArray(v) ? structuredClone(v) : v
+    }
+  }
+  return out
+}
 
 /**
  * The options worth a one-tap chip: the ones this skill's history uses most, most-used first,

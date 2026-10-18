@@ -251,3 +251,25 @@ APK that works offline from inside the package. `src/platform/index.ts` detects 
 - [x] Cloud backup of app data off (`allowBackup="false"`), as the web app keeps everything on
       the device; phone-to-phone transfer and the app's own backup files still work
 - [x] Settings speaks of Android, not "the browser", for notifications and storage protection
+
+## Genre as tags
+
+Reading's genre was a single pick; a horror fantasy or a scientist's memoir needs two. Genre is
+now a tag field: several per log, the same defaults, a "+" chip that adds your own to the skill's
+list, and the most recently used tags first so the row stays short.
+
+- [x] A `multiselect` field can be `editable`: the "+" chip takes a name (Enter adds, Escape
+      cancels) and `addSkillOption` (tested) stores it in `skill.config.options`, the same place
+      the skill editor's option overrides live, so it comes along in backups; a name already on
+      the list, in any case, picks that tag instead, and values are slugged to stay unique
+- [x] Stored as an array in the entry's details; older logs that kept one string read as one
+      tag (`tags`, tested), so there is no migration
+- [x] `recentOptions` (tested) orders the chips by last use in that skill's history, behind the
+      8-chip limit and "More…"; a chosen tag is always shown
+- [x] A text field can `remember` other fields: a book title that matches an earlier log (any
+      case) fills in its genre and format, when the log opens and on every change of the title,
+      and never clears what is there (`rememberedValues`, tested). It is the "Repeat last" logic
+      keyed on the title rather than on the last log
+- [x] "Pages by genre" counts a log's pages under each of its tags
+- [x] e2e: two tags and a typed one on "Hunters of the Dusk"; next time the title brings both
+      back, and the new tag is still on the list

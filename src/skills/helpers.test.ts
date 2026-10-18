@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { fieldLabel, fmt, hasValue, visibleStats } from './helpers'
+import { fieldLabel, fmt, hasValue, tags, visibleStats } from './helpers'
 import type { LoggedEntry, StatDef, Values } from './types'
 
 describe('fmt.hours', () => {
@@ -94,5 +94,21 @@ describe('fieldLabel', () => {
   it('leaves a label alone without a unit', () => {
     expect(fieldLabel('Rounds')).toBe('Rounds')
     expect(fieldLabel('Rounds', '')).toBe('Rounds')
+  })
+})
+
+describe('tags', () => {
+  it('reads an array of tags', () => {
+    expect(tags({ genre: ['horror', 'fiction'] }, 'genre')).toEqual(['horror', 'fiction'])
+  })
+
+  it('reads the single string older logs stored as one tag', () => {
+    expect(tags({ genre: 'fiction' }, 'genre')).toEqual(['fiction'])
+  })
+
+  it('reads nothing from blanks and skips anything that is not text', () => {
+    expect(tags({}, 'genre')).toEqual([])
+    expect(tags({ genre: '' }, 'genre')).toEqual([])
+    expect(tags({ genre: [1, 'fiction'] as unknown as string[] }, 'genre')).toEqual(['fiction'])
   })
 })

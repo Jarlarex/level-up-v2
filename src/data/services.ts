@@ -10,6 +10,7 @@ import {
   type EntryProblem,
   type LevelUpEvent,
 } from '../engine'
+import { slug } from '../skills/helpers'
 import { definitionFor, splitValues, validateValues } from '../skills/registry'
 import type { Values } from '../skills/types'
 import { db } from './db'
@@ -355,6 +356,42 @@ export async function createSkill(draft: SkillDraft, now = Date.now()): Promise<
 
 export async function updateSkill(id: string, patch: Partial<SkillDraft>, now = Date.now()) {
   return skills.update(id, patch, now)
+}
+
+/**
+ * Adds a tag typed in the log to one of a skill's option lists and returns its stored value.
+ * A label already on the list, in any case, returns that entry rather than a duplicate; the
+ * list starts from the definition's defaults the first time a skill adds its own.
+ */
+export async function addSkillOption(
+  skillId: string,
+  fieldKey: string,
+  label: string,
+  now = Date.now(),
+): Promise<string> {
+  const skill = await skills.get(skillId)
+  if (!skill) throw new Error('Skill not found')
+  const name = label.trim()
+  if (!name) throw new Error('Give the tag a name.')
+  const field = definitionFor(skill).fields.find((f) => f.key === fieldKey)
+  const current =
+    skill.config?.options?.[fieldKey] ?? (field && 'options' in field ? field.options : [])
+  const existing = current.find((o) => o.label.toLowerCase() === name.toLowerCase())
+  if (existing) return existing.value
+  const base = slug(name) || 'tag'
+  let value = base
+  for (let n = 2; current.some((o) => o.value === value); n++) value = `${base}-${n}`
+  await skills.update(
+    skillId,
+    {
+      config: {
+        ...skill.config,
+        options: { ...skill.config?.options, [fieldKey]: [...current, { value, label: name }] },
+      },
+    },
+    now,
+  )
+  return value
 }
 
 /** Deleting a skill tombstones it and its entries; Undo brings them back. */

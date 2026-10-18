@@ -172,13 +172,15 @@ A session summary, like Gym: your training app (LiftOff) keeps the reps and sets
 
 ### Reading (today: pages, 3 XP/page)
 
-- **Fields:** Pages (B, P) · Book, text with suggestions from history (P) · Duration · Format:
-  Paper, E-reader, Audiobook (P) · Genre: Fiction, Non-fiction, Biography, Faith, Self-development,
-  History, Science, Poetry (P) · Finished the book, toggle.
+- **Fields:** Pages (B, P) · Book, text with suggestions from history (P; a title logged before
+  brings its genre and format with it) · Duration · Format: Paper, E-reader, Audiobook (P) ·
+  Genre, tags (several per log, most recently used first, "+" adds your own to the skill's
+  list): Fiction, Non-fiction, Biography, Faith, Self-development, History, Science, Poetry ·
+  Finished the book, toggle.
 - **XP:** the skill's XP per page (3); with no pages, 2/min.
 - **Stats:** total pages · books finished · pages this month · average pages per sitting ·
   current book.
-- **Charts:** pages per week · pages by genre.
+- **Charts:** pages per week · pages by genre (a log with two tags counts under both).
 - **Milestones:** first book finished · 10 books · 50 books · 5,000 pages.
 
 ### Language Learning (today: time only)
