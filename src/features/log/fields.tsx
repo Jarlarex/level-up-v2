@@ -265,7 +265,8 @@ function MultiField({ field, value, onChange, ctx, history, onAddOption }: Field
   const toggle = (v: string) =>
     onChange(chosen.includes(v) ? chosen.filter((x) => x !== v) : [...chosen, v])
 
-  const long = options.length > CHIP_LIMIT
+  // "More…" only when it would reveal something: a chosen tag past the limit is shown anyway.
+  const long = options.slice(CHIP_LIMIT).some((o) => !chosen.includes(o.value))
   const chips = long && !more ? options.slice(0, CHIP_LIMIT) : [...options]
   // Whatever's chosen stays visible: a tag past the limit, or one no longer on the list.
   for (const v of chosen) {
