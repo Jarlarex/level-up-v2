@@ -8,6 +8,7 @@ import { getSettings } from '../data/repositories'
 import { HomeScreen } from '../features/home/HomeScreen'
 import { NotFound } from '../features/placeholder/Placeholder'
 import { setFeedbackPrefs } from '../lib/feedback'
+import { isNative } from '../platform'
 import { LogShortcut, Shell } from './Shell'
 import { UpdatePrompt } from './UpdatePrompt'
 import { useTheme } from './useTheme'
@@ -108,8 +109,14 @@ export function App() {
       reducedMotion={reduced === 'on' ? 'always' : reduced === 'off' ? 'never' : 'user'}
     >
       <LazyMotion features={loadMotion} strict>
+        {/* Behind the status bar, where the page scrolls under it (the Android app, iOS). */}
+        <div
+          aria-hidden
+          className="bg-bg/90 pointer-events-none fixed inset-x-0 top-0 z-30 h-[var(--safe-top)] backdrop-blur-md"
+        />
         <RouterProvider router={router} />
-        <UpdatePrompt />
+        {/* The Android app updates with the APK: no service worker, nothing to prompt about. */}
+        {!isNative && <UpdatePrompt />}
       </LazyMotion>
     </MotionConfig>
   )

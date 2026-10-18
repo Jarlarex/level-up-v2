@@ -26,8 +26,7 @@ export function BackupNudge({ world }: { world: World }) {
   const save = async () => {
     setBusy(true)
     try {
-      await exportAndRecord()
-      toast('Backup saved')
+      if (await exportAndRecord()) toast('Backup saved')
     } catch {
       toast('Couldn’t save the backup. Try again from Settings.', 'warn')
     } finally {

@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Long-press the app icon: the web app manifest's two shortcuts. src/platform/native.ts opens them. -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="log"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_log"
+        android:shortcutShortLabel="@string/shortcut_log_short"
+        android:shortcutLongLabel="@string/shortcut_log_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="levelup://log"
+            android:targetPackage="com.jarla.levelup"
+            android:targetClass="com.jarla.levelup.MainActivity" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="habits"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_habits"
+        android:shortcutShortLabel="@string/shortcut_habits_short"
+        android:shortcutLongLabel="@string/shortcut_habits_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="levelup://habits"
+            android:targetPackage="com.jarla.levelup"
+            android:targetClass="com.jarla.levelup.MainActivity" />
+    </shortcut>
+</shortcuts>

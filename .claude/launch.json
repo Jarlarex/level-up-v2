@@ -12,6 +12,12 @@
       "runtimeExecutable": "npx",
       "runtimeArgs": ["vite", "preview", "--port", "4174", "--strictPort"],
       "port": 4174
+    },
+    {
+      "name": "v2-preview-alt",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": ["vite", "preview", "--port", "4176", "--strictPort"],
+      "port": 4176
     }
   ]
 }

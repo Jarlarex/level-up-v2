@@ -79,6 +79,7 @@ npm run dev
 | `npm run check`         | Type-check, lint and unit tests                                     |
 | `npm run icons`         | Re-render the app icons from `public/favicon.svg`                   |
 | `npm run grain`         | Re-render the page grain tile into `src/assets/grain.png`           |
+| `npm run android`       | Build the signed Android APK (see [Android app](#android-app))      |
 
 The end-to-end tests use the Chromium build that Playwright 1.57 expects
 (`npx playwright install chromium` if it isn't there yet).
@@ -93,6 +94,51 @@ paths, so a sub-folder works too, with no server rules needed.
 - **iPhone (Safari):** Share › **Add to Home Screen**.
 
 It then opens full screen, works offline, and asks before updating itself.
+
+## Android app
+
+The same app also ships as an APK (Capacitor 8, in `android/`), with no hosting needed. It works
+offline from inside the package and adds what a browser can't do:
+
+- **Reminders arrive with the app closed.** The next week's daily, streak and habit reminders
+  are booked with Android, and booked again whenever something changes.
+- **Export backup** opens Android's "Save to" screen, so the file can go to Downloads or Drive.
+- **Share to Level Up** and the **Log** and **Habits** long-press shortcuts work as in the
+  installed web app. Quick Log gets a **Take photo** button.
+- **Back** closes the open sheet first, then goes back a screen.
+
+### Build it
+
+Requires JDK 21 and the Android SDK (platform 36). The simplest way to get both is Android
+Studio; otherwise set `JAVA_HOME` and `ANDROID_HOME` to a JDK and an SDK.
+
+```bash
+npm run android
+```
+
+This builds the web app, copies it into `android/` and writes the signed APK to
+`android/app/build/outputs/apk/release/app-release.apk`. With a phone connected over USB and
+USB debugging on, `npm run android -- --install` installs it as well. Otherwise copy the APK to
+the phone and open it (Android asks to allow installs from that app once).
+
+**Signing.** Release builds are signed with `android/level-up-release.jks`, and its passwords sit
+in `android/keystore.properties`. Neither is in git. **Back both up somewhere safe**: Android
+only installs an update signed with the same key, and installing over it any other way means
+uninstalling first, which deletes the app's data. Without `keystore.properties` the build
+still runs but produces an unsigned APK. To make a new key:
+
+```bash
+keytool -genkeypair -keystore android/level-up-release.jks -storetype PKCS12 -alias level-up -keyalg RSA -keysize 4096 -validity 10000
+```
+
+Then write `storeFile=level-up-release.jks`, `storePassword=…`, `keyAlias=level-up` and
+`keyPassword=…` into `android/keystore.properties`.
+
+**Moving from the web app.** The app has its own storage on the phone, separate from the
+browser's. Export a backup in the web app, then use **Import backup** in the Android app.
+
+**Version.** The APK takes `package.json`'s version, so `versionName` 2.1.3 becomes
+`versionCode` 20103. Bump it before a build you want to install over an older one.
 
 ## Your data
 
@@ -129,6 +175,8 @@ src/
   components/ shared UI (sheet, level ring, grouped lists, charts, photo thumbnails)
   app/        shell, routing, store, hooks (world, theme, reminders, actions)
   lib/        formatting, sound and haptic cues, image resizing, chart steps
+  platform/   browser or Android app; the Capacitor side loads only inside the app
+android/      the Android project (Capacitor): manifest, icons, share and save-file plugins
 e2e/          Playwright journeys, offline check and accessibility scan
 docs/         DESIGN.md (direction and research), TASKS.md (build log), SKILL_AUDIT.md
               (every skill's fields, XP and stats), ADDING_A_SKILL.md, SYNC_PLAN.md (proposed)
@@ -149,11 +197,11 @@ are in [docs/DESIGN.md](docs/DESIGN.md).
 
 Vite 8, React 19, TypeScript 6 (strict), Tailwind CSS 4, Dexie, Zustand, React Router, Motion,
 Phosphor icons (the skill set loads on demand), Zod (backup import only), vite-plugin-pwa
-(Workbox), Vitest, Playwright and axe-core.
+(Workbox), Capacitor 8 (the Android app), Vitest, Playwright and axe-core.
 
 ## Quality
 
-- 260 unit and integration tests; the engine is at 100% statements and about 97% branches.
+- 273 unit and integration tests; the engine is at 100% statements and about 97% branches.
 - 22 Playwright tests on phone and desktop sizes: onboarding, logging and levelling up, a quest
   completing itself and one opening Quick Log pre-filled, demo mode, a backup round trip, offline
   use, reaching Settings by tapping, a sheet's button staying in reach, a skill page's tabs

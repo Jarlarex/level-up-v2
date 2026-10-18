@@ -112,7 +112,7 @@ function SmallMoment({ moment }: { moment: Moment }) {
       animate={{ opacity: 1, y: 0, scale: 1 }}
       exit={{ opacity: 0, y: 8 }}
       transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-      className="bg-raised text-ink fixed inset-x-0 bottom-24 z-40 mx-auto flex w-fit max-w-[calc(100%-2rem)] items-center gap-3 rounded-[var(--radius-group)] py-2.5 pr-5 pl-2.5 text-left shadow-[0_12px_40px_rgb(0_0_0/0.4)] md:bottom-6"
+      className="bg-raised text-ink fixed inset-x-0 bottom-[calc(6rem+var(--safe-bottom))] z-40 mx-auto flex w-fit max-w-[calc(100%-2rem)] items-center gap-3 rounded-[var(--radius-group)] py-2.5 pr-5 pl-2.5 text-left shadow-[0_12px_40px_rgb(0_0_0/0.4)] md:bottom-6"
     >
       <AnimatedRing
         from={moment.log.before}
@@ -230,7 +230,7 @@ export function Toasts() {
   return (
     <div
       aria-live="polite"
-      className="pointer-events-none fixed inset-x-0 bottom-24 z-40 flex flex-col items-center gap-2 px-4 md:bottom-6"
+      className="pointer-events-none fixed inset-x-0 bottom-[calc(6rem+var(--safe-bottom))] z-40 flex flex-col items-center gap-2 px-4 md:bottom-6"
     >
       <AnimatePresence>
         {toasts.map((t) => (

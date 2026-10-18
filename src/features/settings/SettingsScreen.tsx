@@ -32,6 +32,12 @@ import type { Settings } from '../../data/types'
 import type { World } from '../../data/world'
 import { XpTuning } from './XpTuning'
 import { LOCALE } from '../../lib/locale'
+import { isNative } from '../../platform'
+import {
+  askForNotifications,
+  notificationPermission,
+  type NotifyPermission,
+} from '../../platform/notifications'
 
 export function SettingsScreen() {
   const world = useWorld()
@@ -225,14 +231,21 @@ function Toggle({
 function Reminders({ settings }: { settings: Settings }) {
   const toast = useUi((s) => s.toast)
   const r = settings.reminders
-  const supported = typeof Notification !== 'undefined'
-  const [permission, setPermission] = useState(supported ? Notification.permission : 'denied')
+  const [permission, setPermission] = useState<NotifyPermission | null>(null)
+
+  // Checked again on coming back, in case notifications were switched on in the phone's settings.
+  useEffect(() => {
+    const check = () => void notificationPermission().then(setPermission)
+    check()
+    document.addEventListener('visibilitychange', check)
+    return () => document.removeEventListener('visibilitychange', check)
+  }, [])
 
   const update = async (patch: Partial<Settings['reminders']>) => {
     const next = { ...r, ...patch }
     // Ask for permission only when a reminder is being switched on.
-    if ((patch.daily || patch.streakAtRisk) && supported && Notification.permission === 'default') {
-      const result = await Notification.requestPermission()
+    if ((patch.daily || patch.streakAtRisk) && permission === 'default') {
+      const result = await askForNotifications()
       setPermission(result)
       if (result !== 'granted')
         toast('Notifications are blocked, so reminders can’t be shown.', 'warn')
@@ -242,10 +255,15 @@ function Reminders({ settings }: { settings: Settings }) {
 
   return (
     <Section id="reminders" title="Reminders">
-      {!supported || permission === 'denied' ? (
+      {permission === 'unsupported' || permission === 'denied' ? (
         <li className="text-muted px-4 py-3.5 text-sm">
-          Notifications are {supported ? 'blocked for this site' : 'not available in this browser'}.
-          Reminders appear while the app is open.
+          Notifications are{' '}
+          {permission === 'unsupported'
+            ? 'not available in this browser'
+            : isNative
+              ? 'turned off for Level Up in Android’s settings'
+              : 'blocked for this site'}
+          . Reminders appear while the app is open.
         </li>
       ) : null}
       <Toggle
@@ -307,6 +325,21 @@ function Categories({ world }: { world: World }) {
   )
 }
 
+/** Who keeps the data safe: the browser, or in the Android app, Android itself. */
+const STORAGE_PROTECTION: Record<PersistState, string> = isNative
+  ? {
+      granted:
+        'Granted: Android won’t clear Level Up’s data to free up space; only uninstalling does.',
+      'not-granted': 'Not granted yet. Android may clear the data if space runs very low.',
+      unsupported: 'This phone can’t promise to keep the data, so back up regularly.',
+    }
+  : {
+      granted: 'Granted: the browser won’t clear this app’s data when space runs low.',
+      'not-granted':
+        'Not granted yet. The browser may clear the data if space runs low; installing the app usually helps.',
+      unsupported: 'This browser can’t promise to keep the data, so back up regularly.',
+    }
+
 function DataSection() {
   const toast = useUi((s) => s.toast)
   const navigate = useNavigate()
@@ -326,8 +359,7 @@ function DataSection() {
   }, [])
 
   const download = async () => {
-    await exportAndRecord({ photos: withPhotos })
-    toast('Backup saved')
+    if (await exportAndRecord({ photos: withPhotos })) toast('Backup saved')
   }
   const days = world ? daysSinceBackup(world.backup, [], openedAt) : null
   const lastBackup =
@@ -352,7 +384,9 @@ function DataSection() {
     toast(
       state === 'granted'
         ? 'Storage protected'
-        : 'The browser declined. Installing the app usually helps.',
+        : isNative
+          ? 'Android declined, so back up regularly.'
+          : 'The browser declined. Installing the app usually helps.',
       state === 'granted' ? 'info' : 'warn',
     )
   }
@@ -393,10 +427,12 @@ function DataSection() {
             <Button onClick={() => file.current?.click()}>
               <UploadSimpleIcon aria-hidden className="size-4" /> Import backup
             </Button>
+            {/* Android's picker filters by file type alone, and a backup that came through Drive
+                or a chat is often labelled plain text; the import checks the contents anyway. */}
             <input
               ref={file}
               type="file"
-              accept="application/json,.json"
+              accept={isNative ? undefined : 'application/json,.json'}
               className="hidden"
               onChange={(e) => void choose(e.target.files?.[0])}
             />
@@ -406,11 +442,7 @@ function DataSection() {
           <div>
             <p className="font-semibold">Storage protection</p>
             <p className="text-faint text-xs">
-              {persisted === 'granted'
-                ? 'Granted: the browser won’t clear this app’s data when space runs low.'
-                : persisted === 'unsupported'
-                  ? 'This browser can’t promise to keep the data, so back up regularly.'
-                  : 'Not granted yet. The browser may clear the data if space runs low; installing the app usually helps.'}
+              {STORAGE_PROTECTION[persisted ?? 'not-granted']}
               {usage && ` ${usage}.`}
             </p>
           </div>

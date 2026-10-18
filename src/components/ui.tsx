@@ -40,7 +40,7 @@ export function Button({
 const sheetBodyClass = 'min-h-0 flex-1 overflow-y-auto px-5 pt-2 pb-6'
 /** A sheet's footer stays put while the body scrolls, so the main action is always in reach. */
 const sheetFooterClass =
-  'border-line flex shrink-0 flex-wrap items-center gap-2 border-t px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]'
+  'border-line flex shrink-0 flex-wrap items-center gap-2 border-t px-5 pt-3 pb-[max(1rem,var(--safe-bottom))]'
 
 /**
  * Modal built on <dialog>: focus trapping, Escape and the top layer come from the browser.

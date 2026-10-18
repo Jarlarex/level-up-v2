@@ -31,7 +31,7 @@ export function Tabs<T extends string>({
       role="tablist"
       aria-label={label}
       onKeyDown={onKey}
-      className="bg-bg/90 border-line sticky top-0 z-20 -mx-4 flex gap-1 border-b px-4 backdrop-blur-md md:-mx-8 md:px-8"
+      className="bg-bg/90 border-line sticky top-[var(--safe-top)] z-20 -mx-4 flex gap-1 border-b px-4 backdrop-blur-md md:-mx-8 md:px-8"
     >
       {tabs.map((t) => {
         const active = t.value === value

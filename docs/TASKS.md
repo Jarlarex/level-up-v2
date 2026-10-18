@@ -208,5 +208,46 @@ rather than bugs.
 ### Known follow-ups
 
 - The main chunk still carries the Shell's own Phosphor imports in six weights each
-- Reminders need the app open or in the background; reliable closed-app reminders need a push server
+- Reminders in a browser need the app open or in the background; reliable closed-app reminders
+  there need a push server (the Android app books them with the system instead)
 - Sync between devices: proposed in docs/SYNC_PLAN.md, not built
+
+## Android app
+
+The same build in a Capacitor 8 shell (`capacitor.config.ts`, `android/`), so it ships as an
+APK that works offline from inside the package. `src/platform/index.ts` detects the shell from
+`window.Capacitor` without importing anything; everything Capacitor lives in
+`src/platform/native.ts`, a chunk only the app loads. The web build is unchanged apart from
++2 KB gzip on the first load (272,840 → 274,896 bytes, the planner and the platform glue).
+
+- [x] `npm run android` builds, syncs and assembles a signed release APK (`--install` puts it on
+      a USB-connected phone); package `com.jarla.levelup`, version from `package.json`
+      (2.1.3 → versionCode 20103), signing from the gitignored `android/keystore.properties`
+- [x] Reminders arrive with the app closed: `planReminders` (data/reminderPlan.ts, tested) books
+      the next 7 days with the system through local notifications, by the open app's rules, and
+      books them again on every change of the World; demo data books nothing. The open-app check
+      only toasts when notifications are off
+- [x] Backup export opens Android's "Save to" screen (Downloads, Drive…) through the app's own
+      `SaveFile` plugin: written to the cache in emoji-safe chunks (`textChunks`, tested), then
+      copied. A share sheet can't tell saving from backing out; this can, so "Backup saved"
+      and the nudge's date only follow a real save (`exportAndRecord` returns whether it did)
+- [x] Import accepts any file type in the app (Android's picker filters by MIME alone, and a
+      backup via Drive or a chat is often text/plain); the import checks the contents anyway
+- [x] Share to Level Up: a `SEND text/plain` intent filter and the `ShareTarget` plugin hand
+      the text to `useShareTarget`, at launch or while open, exactly once
+- [x] Long-press shortcuts (Log, Habits) as Android static shortcuts, opened through
+      `levelup://` URLs; a reload doesn't replay the launch shortcut
+- [x] Back closes the top sheet (as Escape: cancel, then close), then the full-screen moment
+      card, then goes back a screen; on the first screen the app goes to the background
+- [x] Edge to edge: `--safe-top` / `--safe-bottom` read Capacitor's injected insets with `env()`
+      as the fallback, on the main column, sidebar, bottom bar, sheet footers, tabs, timer pill,
+      toasts and Welcome; a blurred strip sits behind the status bar, whose icons follow the
+      app's theme rather than the phone's
+- [x] Quick Log gets a separate "Take photo" button in the app (the web view's picker offers
+      the gallery alone)
+- [x] No service worker or update prompt in the app; updates come with the APK
+- [x] Icons as vectors from the favicon's geometry: adaptive, themed (monochrome), legacy,
+      notification and shortcut icons; a dark splash with the ring
+- [x] Cloud backup of app data off (`allowBackup="false"`), as the web app keeps everything on
+      the device; phone-to-phone transfer and the app's own backup files still work
+- [x] Settings speaks of Android, not "the browser", for notifications and storage protection

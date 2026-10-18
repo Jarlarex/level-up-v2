@@ -51,7 +51,7 @@ export function TimerPill() {
   return (
     <div
       role="status"
-      className="bg-raised border-line fixed top-3 left-1/2 z-30 flex -translate-x-1/2 items-center gap-2 rounded-full border py-1 pr-1 pl-3 text-sm shadow-lg"
+      className="bg-raised border-line fixed top-[calc(0.75rem+var(--safe-top))] left-1/2 z-30 flex -translate-x-1/2 items-center gap-2 rounded-full border py-1 pr-1 pl-3 text-sm shadow-lg"
     >
       <TimerIcon aria-hidden className={`size-4 ${done ? 'text-xp' : 'text-accent'}`} />
       <span className="max-w-28 truncate font-medium">{skill?.name ?? 'Focus'}</span>

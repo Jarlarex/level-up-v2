@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The dark theme's page colour (src/styles/index.css), behind the splash and the web view. -->
+    <color name="level_up_bg">#121413</color>
+</resources>

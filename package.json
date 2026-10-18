@@ -15,10 +15,16 @@
     "format": "prettier --write .",
     "check": "npm run typecheck && npm run lint && npm run test",
     "e2e": "playwright test",
+    "android": "node scripts/android.mjs",
     "icons": "node scripts/icons.mjs",
     "grain": "node scripts/grain.cjs src/assets/grain.png"
   },
   "dependencies": {
+    "@capacitor/android": "^8.5.3",
+    "@capacitor/app": "^8.1.2",
+    "@capacitor/core": "^8.5.3",
+    "@capacitor/filesystem": "^8.1.4",
+    "@capacitor/local-notifications": "^8.3.1",
     "@fontsource-variable/archivo": "^5.3.0",
     "@phosphor-icons/react": "^2.1.10",
     "dexie": "^4.4.6",
@@ -32,6 +38,7 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.11.1",
+    "@capacitor/cli": "^8.5.3",
     "@playwright/test": "^1.57.0",
     "@tailwindcss/vite": "^4.3.3",
     "@testing-library/react": "^16.3.3",

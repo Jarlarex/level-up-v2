@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Quick Log's "Take photo": the camera app writes here (Capacitor's file chooser). -->
+    <external-files-path name="captures" path="Pictures/" />
+</paths>

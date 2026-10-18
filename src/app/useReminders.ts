@@ -1,11 +1,21 @@
 import { useEffect, useRef } from 'react'
+import { isDemo } from '../data/demo'
 import { habitLabel } from '../data/habits'
 import { currentHabitPrompts } from '../data/habitPrompts'
+import {
+  DAILY_BODY,
+  DAILY_TITLE,
+  HABIT_LAST_NIGHT,
+  HABIT_NOW,
+  STREAK_NUDGE_HOUR,
+  STREAK_TITLE,
+  planReminders,
+  streakBody,
+} from '../data/reminderPlan'
 import type { World } from '../data/world'
+import { isNative, loadNative } from '../platform'
+import { notificationPermission } from '../platform/notifications'
 import { useUi } from './store'
-
-/** Evening hour after which an unbroken-but-at-risk streak gets a nudge. */
-const STREAK_NUDGE_HOUR = 21
 
 function sentToday(kind: string, day: string): boolean {
   try {
@@ -23,8 +33,14 @@ function markSent(kind: string, day: string) {
   }
 }
 
+/**
+ * Shows a notification, if allowed. In the Android app the same reminder was booked with the
+ * system ahead of time (see below), so this only says whether it will be seen. False means it
+ * won't, and the caller shows a toast instead.
+ */
 async function notify(title: string, body: string): Promise<boolean> {
-  if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return false
+  if ((await notificationPermission()) !== 'granted') return false
+  if (isNative) return true
   // The service worker can show notifications when the tab is in the background.
   const reg = await navigator.serviceWorker?.getRegistration?.()
   if (reg) await reg.showNotification(title, { body, icon: './icons/icon-192.png', tag: title })
@@ -33,15 +49,24 @@ async function notify(title: string, body: string): Promise<boolean> {
 }
 
 /**
- * Reminders without a server: checked once a minute while the app is open or in the background.
- * Each kind fires at most once a day (each timed habit once per day asked about). The daily and
- * streak reminders fall back to an in-app toast if notifications are off.
+ * Reminders without a server. In a browser: checked once a minute while the app is open or in
+ * the background. Each kind fires at most once a day (each timed habit once per day asked about).
+ * The daily and streak reminders fall back to an in-app toast if notifications are off.
+ * In the Android app the web view sleeps with the app, so the next week's reminders are booked
+ * with the system instead, and booked again whenever anything changes.
  */
 export function useReminders(world: World | undefined) {
   const toast = useUi((s) => s.toast)
   const latest = useRef(world)
   useEffect(() => {
     latest.current = world
+  }, [world])
+
+  useEffect(() => {
+    if (!isNative || !world) return
+    // Made-up demo data never reaches the phone's notifications.
+    const plan = isDemo() ? [] : planReminders(world, Date.now())
+    void loadNative().then((n) => n.scheduleReminders(plan))
   }, [world])
 
   useEffect(() => {
@@ -60,8 +85,7 @@ export function useReminders(world: World | undefined) {
         !sentToday('daily', w.today)
       ) {
         markSent('daily', w.today)
-        const body = 'Nothing logged yet today. Even ten minutes counts.'
-        if (!(await notify('Level Up', body))) toast(body)
+        if (!(await notify(DAILY_TITLE, DAILY_BODY))) toast(DAILY_BODY)
       }
       if (
         reminders.streakAtRisk &&
@@ -71,24 +95,19 @@ export function useReminders(world: World | undefined) {
         !sentToday('streak', w.today)
       ) {
         markSent('streak', w.today)
-        const body = `Your ${w.streak.current}-day streak ends at midnight unless you log something.`
-        if (!(await notify('Streak at risk', body))) toast(body, 'warn')
+        const body = streakBody(w.streak.current)
+        if (!(await notify(STREAK_TITLE, body))) toast(body, 'warn')
       }
 
       // Timed habits: a notification when the time comes, if allowed. Without permission the
-      // check-in card on screen asks instead, so there's no toast here.
-      if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+      // check-in card on screen asks instead, so there's no toast here. Android has these booked.
+      if (!isNative && (await notificationPermission()) === 'granted') {
         for (const p of currentHabitPrompts(w, now)) {
           const kind = `habit-${p.habitId}`
           const habit = w.habits.find((h) => h.id === p.habitId)
           if (!habit || sentToday(kind, p.dayKey)) continue
           markSent(kind, p.dayKey)
-          await notify(
-            habitLabel(habit),
-            p.dayKey === w.today
-              ? 'Time to check in. Open Level Up to tick it.'
-              : 'How did last night go? Open Level Up to tick it.',
-          )
+          await notify(habitLabel(habit), p.dayKey === w.today ? HABIT_NOW : HABIT_LAST_NIGHT)
         }
       }
     }

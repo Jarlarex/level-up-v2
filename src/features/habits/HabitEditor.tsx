@@ -24,6 +24,7 @@ import type { Habit } from '../../data/types'
 import type { World } from '../../data/world'
 import { addDays, isDueOn, startOfWeek, type HabitSchedule } from '../../engine'
 import { LOCALE } from '../../skills/helpers'
+import { askForNotifications } from '../../platform/notifications'
 import { BackfillStrip } from './BackfillStrip'
 
 const WEEKDAYS = [
@@ -101,12 +102,7 @@ function HabitForm({
   const save = async () => {
     setError(null)
     // A habit with a time reminds you then. Ask while the tap still counts as the user's.
-    if (
-      d.timeCondition &&
-      typeof Notification !== 'undefined' &&
-      Notification.permission === 'default'
-    )
-      void Notification.requestPermission()
+    if (d.timeCondition) void askForNotifications()
     try {
       if (habit) await updateHabit(habit.id, d)
       else await createHabit(d)

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Level Up</string>
+    <string name="title_activity_main">Level Up</string>
+    <string name="package_name">com.jarla.levelup</string>
+    <string name="custom_url_scheme">com.jarla.levelup</string>
+    <string name="shortcut_log_short">Log</string>
+    <string name="shortcut_log_long">Log activity</string>
+    <string name="shortcut_habits_short">Habits</string>
+    <string name="shortcut_habits_long">Habits</string>
+</resources>

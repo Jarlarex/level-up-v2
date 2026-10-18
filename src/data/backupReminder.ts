@@ -31,14 +31,18 @@ export function shouldNudgeBackup(
   return days !== null && days >= BACKUP_NUDGE_DAYS
 }
 
-/** Builds the backup file, hands it to the platform to save, and remembers when. */
+/**
+ * Builds the backup file, hands it to the platform to save, and remembers when. False if the
+ * user backed out of saving it, which records nothing.
+ */
 export async function exportAndRecord(
   options: { photos?: boolean } = {},
   now = Date.now(),
-): Promise<void> {
+): Promise<boolean> {
   const data = await exportBackup(options, now)
-  await saveFile(backupFileName(now), JSON.stringify(data), 'application/json')
+  if (!(await saveFile(backupFileName(now), JSON.stringify(data), 'application/json'))) return false
   await setBackupState({ lastExportAt: now, snoozedUntil: null })
+  return true
 }
 
 /** "Not now" on the Today nudge: ask again in a week. */

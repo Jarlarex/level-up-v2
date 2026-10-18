@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-vi.mock('../lib/download', () => ({ saveFile: vi.fn(async () => {}) }))
+vi.mock('../lib/download', () => ({ saveFile: vi.fn(async () => true) }))
 
 import { saveFile } from '../lib/download'
 import {
@@ -52,5 +52,12 @@ describe('backup reminder', () => {
     )
     expect(await getBackupState()).toEqual({ lastExportAt: t0 + DAY, snoozedUntil: null })
     expect((await loadWorld('2026-03-02')).backup.lastExportAt).toBe(t0 + DAY)
+  })
+
+  it('records nothing when the user backs out of saving', async () => {
+    await snoozeBackupNudge(t0)
+    vi.mocked(saveFile).mockResolvedValueOnce(false)
+    expect(await exportAndRecord({}, t0 + DAY)).toBe(false)
+    expect(await getBackupState()).toEqual({ lastExportAt: null, snoozedUntil: t0 + 7 * DAY })
   })
 })

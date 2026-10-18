@@ -81,7 +81,7 @@ export function Shell() {
     <div className="min-h-dvh md:grid md:grid-cols-[13.5rem_minmax(0,1fr)]">
       {/* A new screen opens at the top; going back returns to where you were. */}
       <ScrollRestoration />
-      <aside className="sticky top-0 hidden h-dvh flex-col px-3 py-6 md:flex">
+      <aside className="sticky top-0 hidden h-dvh flex-col px-3 pt-[calc(1.5rem+var(--safe-top))] pb-[calc(1.5rem+var(--safe-bottom))] md:flex">
         <p className="font-num mb-8 px-3 text-2xl tracking-tight uppercase">
           Level<span className="text-faint">/</span>Up
         </p>
@@ -122,7 +122,7 @@ export function Shell() {
         </button>
       </aside>
 
-      <main className="mx-auto w-full max-w-2xl px-4 pt-6 pb-32 md:px-8 md:pt-10 md:pb-12">
+      <main className="mx-auto w-full max-w-2xl px-4 pt-[calc(1.5rem+var(--safe-top))] pb-32 md:px-8 md:pt-[calc(2.5rem+var(--safe-top))] md:pb-12">
         {isDemo() && (
           <p className="bg-surface text-muted mb-5 flex items-center justify-between gap-3 rounded-[var(--radius-group)] px-4 py-2.5 text-sm">
             <span>You’re exploring demo data. Nothing is saved to your profile.</span>
@@ -146,7 +146,7 @@ export function Shell() {
       {/* Phone: four tabs and a log button at the thumb's end of the bar. */}
       <nav
         aria-label="Main"
-        className="bg-bg/90 border-line fixed inset-x-0 bottom-0 z-30 flex items-center gap-1 border-t px-2 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur-md md:hidden"
+        className="bg-bg/90 border-line fixed inset-x-0 bottom-0 z-30 flex items-center gap-1 border-t px-2 pt-1.5 pb-[max(0.5rem,var(--safe-bottom))] backdrop-blur-md md:hidden"
       >
         {NAV.filter((n) => n.mobile).map((n) => (
           <TabLink key={n.to} {...n} />

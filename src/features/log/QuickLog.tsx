@@ -1,5 +1,6 @@
 import {
   CameraIcon,
+  ImageIcon,
   MagnifyingGlassIcon,
   PushPinIcon,
   RepeatIcon,
@@ -37,6 +38,10 @@ import { useWorld } from '../../app/useWorld'
 import { PhotoThumb } from '../../components/PhotoThumb'
 import { attachPhoto, removePhoto } from '../../data/photos'
 import { shrinkImage } from '../../lib/image'
+import { isNative } from '../../platform'
+
+const photoButtonClass =
+  'bg-raised hover:bg-line flex h-9 cursor-pointer items-center gap-1.5 rounded-full px-3 text-sm font-medium transition-colors'
 
 const MOODS: { value: Mood; label: string }[] = [
   { value: 1, label: 'Rough' },
@@ -163,6 +168,17 @@ function QuickLogForm({
   )
   const [errors, setErrors] = useState<string[]>([])
   const [busy, setBusy] = useState(false)
+
+  const pickPhoto = async (input: HTMLInputElement) => {
+    const f = input.files?.[0]
+    input.value = ''
+    if (!f) return
+    try {
+      setPhoto(await shrinkImage(f))
+    } catch {
+      setErrors(['Could not read that image.'])
+    }
+  }
 
   if (!skill) {
     return (
@@ -456,7 +472,7 @@ function QuickLogForm({
               </button>
             ))}
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             {photoUrl ? (
               <img
                 src={photoUrl}
@@ -466,23 +482,36 @@ function QuickLogForm({
             ) : editing?.photoId && photo !== 'remove' ? (
               <PhotoThumb photoId={editing.photoId} className="size-14" />
             ) : null}
-            <label className="bg-raised hover:bg-line flex h-9 cursor-pointer items-center gap-1.5 rounded-full px-3 text-sm font-medium transition-colors">
-              <CameraIcon aria-hidden className="size-4" />
-              {photoUrl || (editing?.photoId && photo !== 'remove') ? 'Change photo' : 'Add photo'}
+            {/* Android's file picker offers the gallery alone, so the camera gets its own button. */}
+            {isNative && (
+              <label className={photoButtonClass}>
+                <CameraIcon aria-hidden className="size-4" />
+                Take photo
+                <input
+                  type="file"
+                  accept="image/*"
+                  capture="environment"
+                  className="sr-only"
+                  onChange={(e) => void pickPhoto(e.target)}
+                />
+              </label>
+            )}
+            <label className={photoButtonClass}>
+              {isNative ? (
+                <ImageIcon aria-hidden className="size-4" />
+              ) : (
+                <CameraIcon aria-hidden className="size-4" />
+              )}
+              {photoUrl || (editing?.photoId && photo !== 'remove')
+                ? 'Change photo'
+                : isNative
+                  ? 'Choose photo'
+                  : 'Add photo'}
               <input
                 type="file"
                 accept="image/*"
                 className="sr-only"
-                onChange={async (e) => {
-                  const f = e.target.files?.[0]
-                  e.target.value = ''
-                  if (!f) return
-                  try {
-                    setPhoto(await shrinkImage(f))
-                  } catch {
-                    setErrors(['Could not read that image.'])
-                  }
-                }}
+                onChange={(e) => void pickPhoto(e.target)}
               />
             </label>
             {(photoUrl || (editing?.photoId && photo !== 'remove')) && (
