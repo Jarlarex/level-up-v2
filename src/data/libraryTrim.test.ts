@@ -367,6 +367,34 @@ describe('trimming the skill library', () => {
       expect(await getTrimNotice()).toEqual(report)
     })
 
+  it('takes back skill-count achievements the deleted copies of a second setup earned', async () => {
+    await Dexie.delete(NAME)
+    const old = new Dexie(NAME)
+    old.version(12).stores({ ...V7, skills: 'id, categoryId, updatedAt' })
+    // Three skills left after deleting the copies; "Renaissance" (10 skills) came from them.
+    await old
+      .table('skills')
+      .bulkAdd([
+        skill('gym', 'Gym', 'gym', 'session'),
+        skill('gtr', 'Guitar', 'guitar'),
+        skill('run', 'Running', 'running', 'timeAmount'),
+        skill('gtr2', 'Guitar', 'guitar', 'time', { deletedAt: 5 }),
+      ])
+    await old.table('achievementUnlocks').bulkAdd([
+      { ...base, id: 'u1', achievementId: 'skills-3' },
+      { ...base, id: 'u2', achievementId: 'skills-10' },
+    ])
+    old.close()
+
+    await switchDatabase(NAME)
+    expect((await recheckAchievements()).map((a) => a.id)).toEqual(['skills-10'])
+    expect((await db().achievementUnlocks.toArray()).map((u) => u.achievementId)).toEqual([
+      'skills-3',
+    ])
+    // Once only: unlocks are sticky again afterwards.
+    expect(await recheckAchievements()).toEqual([])
+  })
+
   it('tidies an old backup on import the same way', async () => {
     await switchDatabase(NAME)
     const file = await exportBackup({}, 1)

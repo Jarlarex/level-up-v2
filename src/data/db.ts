@@ -134,6 +134,17 @@ export class LevelUpDb extends Dexie {
         // Every skill stands on its own: no more sub-skills, so the parent link goes.
         await standAlone({ skills: tx.table('skills') })
       })
+    this.version(13)
+      .stores({})
+      .upgrade(async (tx) => {
+        // Setting up twice (a bookmark to the welcome page) added the chosen skills again, and
+        // the skill-count achievements unlocked from the copies. With the copies deleted, check
+        // achievements once more at start-up, so any whose rule no longer holds is taken back.
+        await tx.table<MetaRecord, MetaRecord['key']>('meta').put({
+          key: 'recheckAchievements',
+          value: true,
+        })
+      })
   }
 }
 
