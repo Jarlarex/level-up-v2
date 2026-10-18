@@ -53,7 +53,7 @@ describe('logging', () => {
 
     const w = await loadWorld(TODAY)
     expect(w.progress.skills.get(s.id)!.level.level).toBe(2)
-    expect(w.character.level).toBe(4)
+    expect(w.character.level).toBe(2)
     expect(w.gold).toMatchObject({ fromLevels: 10, fromAchievements: 25, balance: 35 })
     expect(w.streak).toMatchObject({ current: 1, atRisk: false })
     expect(w.attributes.creativity).toBeGreaterThan(1)
@@ -155,7 +155,7 @@ describe('editing entries', () => {
     const s = await createSkill(guitar, at(10))
     const r = await logEntry({ skillId: s.id, minutes: 45, note: 'scales', mood: 3 }, at(10))
     expect(r.characterBefore).toBe(1)
-    expect(r.characterAfter).toBe(4)
+    expect(r.characterAfter).toBe(2)
 
     const edited = await updateEntry(r.record.id, { minutes: 20 }, at(10, 14))
     expect(edited.xp).toBe(44)

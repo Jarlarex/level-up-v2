@@ -120,9 +120,31 @@ describe('character level', () => {
   it('starts at 1 and matches the documented examples', () => {
     expect(characterLevel([]).level).toBe(1)
     expect(characterLevel([{ level: 1, progress: 0, prestige: 0 }]).level).toBe(1)
-    expect(characterLevel([{ level: 2, progress: 0, prestige: 0 }]).level).toBe(4)
     const ten30s = Array.from({ length: 10 }, () => ({ level: 30, progress: 0, prestige: 0 }))
-    expect(characterLevel(ten30s).level).toBe(52)
+    expect(characterLevel(ten30s).level).toBe(49)
+    // 100 skill levels is level 28, and level 99 takes about 1,130.
+    expect(characterLevelFromPoints(100)).toBe(28)
+    expect(characterLevelFromPoints(1132)).toBe(98)
+    expect(characterLevelFromPoints(1133)).toBe(99)
+  })
+
+  it('starts gently: the first skill level is character level 2, not 4', () => {
+    // A few XP into a first skill no longer moves the character at all.
+    expect(characterLevel([{ level: 1, progress: 0.5, prestige: 0 }]).level).toBe(1)
+    expect(characterLevel([{ level: 2, progress: 0, prestige: 0 }]).level).toBe(2)
+    expect(characterLevelFromPoints(3)).toBe(4)
+    expect(characterLevelFromPoints(8)).toBe(7)
+  })
+
+  it('reports progress from 0 at a level’s threshold towards 1 at the next', () => {
+    expect(characterLevel([{ level: 4, progress: 0, prestige: 0 }])).toEqual({
+      level: 4,
+      progress: 0,
+    })
+    const mid = characterLevel([{ level: 5, progress: 0.5, prestige: 0 }])
+    expect(mid.level).toBe(5)
+    expect(mid.progress).toBeGreaterThan(0)
+    expect(mid.progress).toBeLessThan(1)
   })
 
   it('moves with fractional progress', () => {
