@@ -42,14 +42,24 @@ describe('recentOptions', () => {
 describe('rememberedValues', () => {
   const history = [
     logged({ book: 'Dune', genre: ['fiction'], format: 'paper' }),
-    logged({ book: 'Hunters of the Dusk', genre: ['horror', 'fiction'], format: 'e-reader' }),
+    logged({
+      book: 'Hunters of the Dusk',
+      author: 'Darren Shan',
+      genre: ['horror', 'fiction'],
+      format: 'e-reader',
+    }),
   ]
 
-  it("fills a known title's genre and format, whatever the case typed", () => {
+  it("fills a known title's author, genre and format, whatever the case typed", () => {
     expect(rememberedValues(reading, history, { book: 'hunters of the dusk' })).toEqual({
+      author: 'Darren Shan',
       genre: ['horror', 'fiction'],
       format: 'e-reader',
     })
+  })
+
+  it('leaves a field alone when the earlier log never filled it', () => {
+    expect(rememberedValues(reading, history, { book: 'Dune' })).not.toHaveProperty('author')
   })
 
   it('leaves everything alone for a new title or an empty one', () => {

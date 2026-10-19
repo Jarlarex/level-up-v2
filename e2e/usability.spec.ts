@@ -13,6 +13,17 @@ async function onboard(page: Page, skills: string[]) {
   await expect(page.getByRole('heading', { name: 'Sam' })).toBeVisible()
 }
 
+/** A first log usually levels the character, which opens the full card; see it off before going on. */
+async function dismissMoment(page: Page) {
+  const moment = page.getByRole('alertdialog')
+  // The card opens once the log has been priced; give it a moment rather than a fixed pause.
+  await moment.waitFor({ timeout: 2000 }).catch(() => {})
+  if (await moment.isVisible().catch(() => false)) {
+    await moment.getByRole('button', { name: 'Continue' }).click()
+  }
+  await expect(moment).toHaveCount(0)
+}
+
 test('deleting an entry offers Undo instead of asking first', async ({ page }) => {
   await onboard(page, ['Guitar'])
   await page
@@ -270,6 +281,7 @@ test('genre is a tag field: pick two, add your own, and the book remembers them'
   await dialog.getByLabel('Pages', { exact: true }).fill('20')
   await dialog.getByLabel('Book').fill('Hunters of the Dusk')
   await dialog.getByText('More details').click()
+  await dialog.getByLabel('Author').fill('Darren Shan')
   const genre = dialog.getByRole('group', { name: 'Genre' })
   await genre.getByRole('checkbox', { name: 'Fiction', exact: true }).click()
   await genre.getByRole('button', { name: 'Add a genre' }).click()
@@ -280,17 +292,14 @@ test('genre is a tag field: pick two, add your own, and the book remembers them'
     'true',
   )
   await dialog.getByRole('button', { name: /^Log \+/ }).click()
-  await page
-    .getByRole('alertdialog')
-    .getByRole('button', { name: 'Continue' })
-    .click()
-    .catch(() => {})
+  await dismissMoment(page)
 
   // Next time, the title brings its tags with it, and the new tag is on the list for good.
   await page.goto('./#/log')
   const again = page.getByRole('dialog', { name: 'Log activity' })
   await expect(again.getByLabel('Book')).toHaveValue('Hunters of the Dusk')
   await again.getByText('More details').click()
+  await expect(again.getByLabel('Author')).toHaveValue('Darren Shan')
   const tags = again.getByRole('group', { name: 'Genre' })
   await expect(tags.getByRole('checkbox', { name: 'Horror' })).toHaveAttribute(
     'aria-checked',
@@ -309,6 +318,42 @@ test('genre is a tag field: pick two, add your own, and the book remembers them'
   )
   await again.getByLabel('Book').fill('Hunters of the Dusk')
   await expect(tags.getByRole('checkbox', { name: 'Horror' })).toHaveAttribute(
+    'aria-checked',
+    'true',
+  )
+})
+
+test('an old entry opens with its details ready to fill in', async ({ page }) => {
+  await onboard(page, ['Reading'])
+  await page
+    .getByRole('button', { name: /Log activity/ })
+    .first()
+    .click()
+  const dialog = page.getByRole('dialog', { name: 'Log activity' })
+  await dialog.getByLabel('Pages', { exact: true }).fill('20')
+  await dialog.getByLabel('Book').fill('Dune')
+  await dialog.getByRole('button', { name: /^Log \+/ }).click()
+  await dismissMoment(page)
+
+  await page.goto('./#/skills')
+  await page.getByRole('link', { name: /^Reading/ }).click()
+  await page.getByRole('tab', { name: 'History' }).click()
+  const rows = page.getByRole('tabpanel')
+  await rows.getByRole('button').first().click()
+  const editor = page.getByRole('dialog', { name: 'Edit entry' })
+  // No tap on "More details": the author and genre are there as the edit opens.
+  await editor.getByLabel('Author').fill('Frank Herbert')
+  await editor
+    .getByRole('group', { name: 'Genre' })
+    .getByRole('checkbox', { name: 'Fiction', exact: true })
+    .click()
+  await editor.getByRole('button', { name: 'Save changes' }).click()
+  await expect(editor).toHaveCount(0)
+  await expect(rows.getByText('Frank Herbert')).toBeVisible()
+
+  await rows.getByRole('button').first().click()
+  await expect(editor.getByLabel('Author')).toHaveValue('Frank Herbert')
+  await expect(editor.getByRole('checkbox', { name: 'Fiction', exact: true })).toHaveAttribute(
     'aria-checked',
     'true',
   )

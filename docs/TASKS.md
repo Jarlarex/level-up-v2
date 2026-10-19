@@ -273,3 +273,11 @@ list, and the most recently used tags first so the row stays short.
 - [x] "Pages by genre" counts a log's pages under each of its tags
 - [x] e2e: two tags and a typed one on "Hunters of the Dusk"; next time the title brings both
       back, and the new tag is still on the list
+
+## Author, and old entries
+
+- [x] Reading has an Author field of its own, under More details with suggestions from earlier
+      logs; the title brings it along with genre and format, so it is typed once per book, and
+      the entry's summary line shows it
+- [x] Editing an entry opens with its details showing, whether or not any were filled in, so an
+      old log takes its author and genre without a hunt for "More details"

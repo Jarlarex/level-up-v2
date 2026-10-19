@@ -29,7 +29,6 @@ import type { Entry, Mood, Skill } from '../../data/types'
 import type { World } from '../../data/world'
 import { addDays, type Difficulty } from '../../engine'
 import { SKILL_SEARCH_FROM, historyFor, pickerOrder, viewFor } from '../../data/skillView'
-import { hasValue } from '../../skills/helpers'
 import { entryValues, prefillValues, rememberedValues, validateValues } from '../../skills/registry'
 import type { FieldValue, Values } from '../../skills/types'
 import { FieldInput } from './fields'
@@ -410,7 +409,8 @@ function QuickLogForm({
       {extra.length > 0 && (
         <details
           className="group"
-          open={(editing && extra.some((f) => hasValue(values[f.key]))) || undefined}
+          // An edit is usually about the details, so they start open.
+          open={editing ? true : undefined}
         >
           <summary className="text-muted cursor-pointer text-sm font-medium">
             {def.scoreboard ? 'Add detail' : 'More details'}

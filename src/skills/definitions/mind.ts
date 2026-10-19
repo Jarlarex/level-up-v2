@@ -53,8 +53,13 @@ export const reading: SkillDefinition = {
   xpPerUnit: 3,
   fields: [
     f.amount('Pages', 'pages', { basic: true, required: false, presets: [10, 20, 30, 50] }),
-    // A title you've logged before brings its genre and format with it.
-    f.text('book', 'Book', { basic: true, placeholder: 'Title', remembers: ['genre', 'format'] }),
+    // A title you've logged before brings its author, genre and format with it.
+    f.text('book', 'Book', {
+      basic: true,
+      placeholder: 'Title',
+      remembers: ['author', 'genre', 'format'],
+    }),
+    f.text('author', 'Author', { placeholder: 'Who wrote it' }),
     f.duration({ prefill: false }),
     f.select('format', 'Format', opts('Paper', 'E-reader', 'Audiobook')),
     genre,
@@ -75,6 +80,7 @@ export const reading: SkillDefinition = {
     line(
       num(v, 'amount') && `${fmt.n(num(v, 'amount')!)} pages`,
       str(v, 'book'),
+      str(v, 'author'),
       num(v, 'minutes') && fmt.hours(num(v, 'minutes')!),
       bool(v, 'finished') && 'finished',
     ),
