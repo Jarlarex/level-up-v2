@@ -293,3 +293,9 @@ the same bucket.
 - [x] The summary shows it as "45:12" (`fmt.clock`), and pace comes out to the second
 - [x] The timer and a shared "in 28:14" hand over the seconds; a skill that counts whole minutes
       rounds them off when Quick Log opens
+
+## The web app asks for updates
+
+- [x] A new version only showed once the browser chose to check for it, which can be a day
+      later; a tab left open kept the old build. The app now asks on every return to the tab and
+      hourly while it stays open, then shows the usual "A new version is ready" bar

@@ -1,13 +1,26 @@
 import { useRegisterSW } from 'virtual:pwa-register/react'
 import { Button } from '../components/ui'
 
+const CHECK_EVERY = 60 * 60_000
+
 /** A quiet bar when a new version is ready; the update only applies when the user says so. */
 export function UpdatePrompt() {
   const {
     needRefresh: [needRefresh, setNeedRefresh],
     offlineReady: [offlineReady, setOfflineReady],
     updateServiceWorker,
-  } = useRegisterSW()
+  } = useRegisterSW({
+    // The browser checks for a new version on its own schedule, which can be a day; a tab left
+    // open would keep the old build. Ask on every return to the app, and hourly while it stays open.
+    onRegisteredSW(_url, registration) {
+      if (!registration) return
+      const check = () => void registration.update().catch(() => {})
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') check()
+      })
+      setInterval(check, CHECK_EVERY)
+    },
+  })
 
   if (!needRefresh && !offlineReady) return null
   return (
