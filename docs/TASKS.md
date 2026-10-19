@@ -299,3 +299,6 @@ the same bucket.
 - [x] A new version only showed once the browser chose to check for it, which can be a day
       later; a tab left open kept the old build. The app now asks on every return to the tab and
       hourly while it stays open, then shows the usual "A new version is ready" bar
+- [x] While a sheet is open the bar stays away: a sheet is a modal dialog, so a bar beneath its
+      backdrop showed through dimly, looked tappable and was inert (a popover in the top layer
+      draws above the sheet but is just as inert). It appears the moment the sheet closes

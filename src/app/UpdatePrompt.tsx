@@ -1,7 +1,29 @@
+import { useEffect, useState } from 'react'
 import { useRegisterSW } from 'virtual:pwa-register/react'
 import { Button } from '../components/ui'
 
 const CHECK_EVERY = 60 * 60_000
+
+/**
+ * Whether a sheet (a modal dialog) is open. Everything outside it is inert, so a bar drawn
+ * beneath its backdrop looks tappable and isn't; the bar waits until the sheet has gone.
+ */
+function useModalOpen() {
+  const [open, setOpen] = useState(() => !!document.querySelector('dialog[open]'))
+  useEffect(() => {
+    const check = () => setOpen(!!document.querySelector('dialog[open]'))
+    const observer = new MutationObserver(check)
+    observer.observe(document.body, {
+      subtree: true,
+      childList: true,
+      attributes: true,
+      attributeFilter: ['open'],
+    })
+    check()
+    return () => observer.disconnect()
+  }, [])
+  return open
+}
 
 /** A quiet bar when a new version is ready; the update only applies when the user says so. */
 export function UpdatePrompt() {
@@ -21,8 +43,9 @@ export function UpdatePrompt() {
       setInterval(check, CHECK_EVERY)
     },
   })
+  const modalOpen = useModalOpen()
 
-  if (!needRefresh && !offlineReady) return null
+  if ((!needRefresh && !offlineReady) || modalOpen) return null
   return (
     <div
       role="status"
