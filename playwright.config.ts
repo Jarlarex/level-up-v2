@@ -19,7 +19,8 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: 'npm run build && npx vite preview --port 4174 --strictPort',
+    // --host listens on IPv4 and IPv6 alike, so localhost works whichever the browser picks.
+    command: 'npm run build && npx vite preview --host --port 4174 --strictPort',
     url: 'http://localhost:4174',
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,

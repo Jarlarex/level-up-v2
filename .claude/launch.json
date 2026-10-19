@@ -10,7 +10,7 @@
     {
       "name": "v2-preview",
       "runtimeExecutable": "npx",
-      "runtimeArgs": ["vite", "preview", "--port", "4174", "--strictPort"],
+      "runtimeArgs": ["vite", "preview", "--host", "--port", "4174", "--strictPort"],
       "port": 4174
     },
     {
