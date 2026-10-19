@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
-    "preview": "vite preview",
+    "preview": "vite preview --host",
     "typecheck": "tsc -b",
     "test": "vitest run",
     "test:watch": "vitest",

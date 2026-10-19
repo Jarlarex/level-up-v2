@@ -14,6 +14,12 @@
       "port": 4174
     },
     {
+      "name": "v2-app",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": ["vite", "preview", "--host", "--port", "4173", "--strictPort"],
+      "port": 4173
+    },
+    {
       "name": "v2-preview-alt",
       "runtimeExecutable": "npx",
       "runtimeArgs": ["vite", "preview", "--port", "4176", "--strictPort"],
