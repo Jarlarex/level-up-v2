@@ -58,7 +58,13 @@ interface FieldBase {
 
 export type FieldDef = FieldBase &
   (
-    | { type: 'duration'; presets?: number[]; default?: number }
+    | {
+        type: 'duration'
+        presets?: number[]
+        default?: number
+        /** Entered as h : mm : ss and kept to the second (minutes with a fraction), for sports timed by pace. */
+        seconds?: boolean
+      }
     | {
         type: 'number'
         unit?: string

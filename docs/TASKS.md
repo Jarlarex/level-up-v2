@@ -281,3 +281,15 @@ list, and the most recently used tags first so the row stays short.
       the entry's summary line shows it
 - [x] Editing an entry opens with its details showing, whether or not any were filled in, so an
       old log takes its author and genre without a hunt for "More details"
+
+## Running timed to the second
+
+A run reads 45:12 on a watch, and pace needs the seconds; whole minutes put 4:30 and 4:31 /km in
+the same bucket.
+
+- [x] A duration field can be `seconds: true`: Running's is entered as h : mm : ss (`ClockInput`,
+      two digits move to the next box, ":" or space skips ahead) and stored as minutes with a
+      fraction, so nothing else changes shape; the preset chips stay
+- [x] The summary shows it as "45:12" (`fmt.clock`), and pace comes out to the second
+- [x] The timer and a shared "in 28:14" hand over the seconds; a skill that counts whole minutes
+      rounds them off when Quick Log opens

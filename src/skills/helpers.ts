@@ -1,4 +1,5 @@
 import { addDays, startOfWeek, type DayKey } from '../engine'
+import { formatClock } from '../lib/format'
 import type {
   ExerciseLog,
   FieldDef,
@@ -238,6 +239,8 @@ export const fmt = {
     const h = Math.floor(m / 60)
     return m % 60 ? `${h} h ${m % 60} min` : `${h} h`
   },
+  /** Minutes with a fraction as "45:12" or "1:02:30", for durations kept to the second. */
+  clock: (minutes: number) => formatClock(Math.round(minutes * 60) * 1000),
   km: (x: number) => `${nf(x < 10 ? 2 : 1).format(x)} km`,
   m: (x: number) => `${nf().format(x)} m`,
   kg: (x: number) => `${nf(1).format(x)} kg`,

@@ -84,7 +84,7 @@ Speaking, Networking, Volunteering, Deep Work and Meditation.
 
 ### Running (today: time + km, 2 XP/min + 20 XP/km)
 
-- **Fields:** Duration, min (B, P) · Distance, km, 0.01 steps, presets 5 / 10 / 21.1 (B, P) · Run
+- **Fields:** Duration, h:mm:ss to the second (B, P) · Distance, km, 0.01 steps, presets 5 / 10 / 21.1 (B, P) · Run
   type: Easy, Long run, Tempo, Intervals, Race, Recovery, Trail, Treadmill (P) · Elevation gain, m ·
   Average heart rate, bpm · How it felt, 1–5.
 - **XP:** 2/min + the skill's XP per km (20).

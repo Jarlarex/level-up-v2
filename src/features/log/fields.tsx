@@ -2,6 +2,7 @@ import { useId, useState, type ReactNode } from 'react'
 import { Button, Field, TextInput, inputClass } from '../../components/ui'
 import { CHIP_LIMIT, optionsFor, recentOptions, topOptions } from '../../skills/registry'
 import { ExercisesField } from './ExercisesField'
+import { ClockInput } from './ClockInput'
 import { NumberInput } from './NumberInput'
 import { fieldLabel, fmt, str } from '../../skills/helpers'
 import type {
@@ -30,7 +31,9 @@ export function FieldInput(props: FieldProps) {
   const { field } = props
   switch (field.type) {
     case 'duration':
-      return (
+      return field.seconds ? (
+        <ClockField {...props} presets={field.presets ?? [15, 30, 45, 60, 90]} />
+      ) : (
         <NumberField
           {...props}
           unit="min"
@@ -120,6 +123,39 @@ function NumberField({
           ))}
         </div>
       )}
+    </div>
+  )
+}
+
+/** A duration to the second, for sports timed by pace: h : mm : ss, with the usual preset chips. */
+function ClockField({
+  field,
+  value,
+  onChange,
+  autoFocus,
+  presets,
+}: FieldProps & { presets: number[] }) {
+  const n = typeof value === 'number' ? value : undefined
+  return (
+    <div className="flex flex-col gap-2">
+      <Field label={field.label} hint={field.hint}>
+        {(p) => (
+          <ClockInput
+            {...p}
+            label={field.label}
+            value={n}
+            onChange={onChange}
+            autoFocus={autoFocus}
+          />
+        )}
+      </Field>
+      <div className="flex flex-wrap gap-1.5">
+        {presets.map((p) => (
+          <Chip key={p} active={n === p} onClick={() => onChange(p)}>
+            {fmt.hours(p)}
+          </Chip>
+        ))}
+      </div>
     </div>
   )
 }

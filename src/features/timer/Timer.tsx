@@ -32,7 +32,8 @@ function useStopTimer() {
   const { t, elapsed } = useTimerView()
   return () => {
     const cap = t.mode === 'pomodoro' ? t.focusMinutes * 60_000 : Infinity
-    const minutes = Math.max(1, Math.round(Math.min(elapsed, cap) / 60_000))
+    // To the second; Quick Log rounds it off for a skill that counts whole minutes.
+    const minutes = Math.max(1 / 60, Math.round(Math.min(elapsed, cap) / 1000) / 60)
     const skillId = t.skillId ?? undefined
     t.reset()
     openQuickLog({ skillId, minutes })

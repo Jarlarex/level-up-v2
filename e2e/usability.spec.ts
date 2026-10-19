@@ -135,7 +135,9 @@ test('something shared to the app opens a pre-filled log', async ({ page }) => {
     'aria-checked',
     'true',
   )
-  await expect(dialog.getByLabel('Duration (min)')).toHaveValue('28')
+  const duration = dialog.getByRole('group', { name: 'Duration' })
+  await expect(duration.getByLabel('Minutes')).toHaveValue('28')
+  await expect(duration.getByLabel('Seconds')).toHaveValue('14')
   await expect(dialog.getByLabel('Distance (km)')).toHaveValue('5.2')
   await expect(dialog.getByLabel('Note')).toHaveValue(/Morning Run · I ran 5\.2 km in 28:14/)
   // The address is tidied, so a reload doesn't log it twice.
@@ -356,5 +358,34 @@ test('an old entry opens with its details ready to fill in', async ({ page }) =>
   await expect(editor.getByRole('checkbox', { name: 'Fiction', exact: true })).toHaveAttribute(
     'aria-checked',
     'true',
+  )
+})
+
+test('a run is timed to the second, and its pace follows', async ({ page }) => {
+  await onboard(page, ['Running'])
+  await page
+    .getByRole('button', { name: /Log activity/ })
+    .first()
+    .click()
+  const dialog = page.getByRole('dialog', { name: 'Log activity' })
+  const duration = dialog.getByRole('group', { name: 'Duration' })
+  await duration.getByLabel('Minutes').fill('45')
+  await duration.getByLabel('Seconds').fill('12')
+  await dialog.getByLabel('Distance (km)').fill('10')
+  await dialog.getByRole('button', { name: /^Log \+/ }).click()
+  await dismissMoment(page)
+
+  await page.goto('./#/skills')
+  await page.getByRole('link', { name: /^Running/ }).click()
+  await page.getByRole('tab', { name: 'History' }).click()
+  const rows = page.getByRole('tabpanel')
+  await expect(rows.getByText('45:12')).toBeVisible()
+  await expect(rows.getByText('4:31 /km')).toBeVisible()
+
+  // Opening it again shows the same seconds, not a rounded minute.
+  await rows.getByRole('button').first().click()
+  const editor = page.getByRole('dialog', { name: 'Edit entry' })
+  await expect(editor.getByRole('group', { name: 'Duration' }).getByLabel('Seconds')).toHaveValue(
+    '12',
   )
 })

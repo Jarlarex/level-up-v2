@@ -112,3 +112,11 @@ describe('tags', () => {
     expect(tags({ genre: [1, 'fiction'] as unknown as string[] }, 'genre')).toEqual(['fiction'])
   })
 })
+
+describe('fmt.clock', () => {
+  it('shows a duration kept to the second as it reads on a watch', () => {
+    expect(fmt.clock(45.2)).toBe('45:12')
+    expect(fmt.clock(62.5)).toBe('1:02:30')
+    expect(fmt.clock(28 + 14 / 60)).toBe('28:14')
+  })
+})

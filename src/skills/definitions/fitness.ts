@@ -41,7 +41,8 @@ export const running: SkillDefinition = {
   unit: 'km',
   xpPerUnit: 20,
   fields: [
-    f.duration({ basic: true, required: true, presets: [20, 30, 45, 60] }),
+    // To the second, as a watch or running app reports it; pace needs the seconds.
+    f.duration({ basic: true, required: true, seconds: true, presets: [20, 30, 45, 60] }),
     f.amount('Distance', 'km', { basic: true, step: 0.01, presets: [5, 10, 21.1] }),
   ],
   xp: (v, ctx) => ({
@@ -52,7 +53,7 @@ export const running: SkillDefinition = {
   summary: (v) => {
     const d = num(v, 'amount')
     const m = num(v, 'minutes')
-    return line(d && fmt.km(d), m && fmt.hours(m), d && m && fmt.pace(m / d))
+    return line(d && fmt.km(d), m && fmt.clock(m), d && m && fmt.pace(m / d))
   },
   stats: [
     {

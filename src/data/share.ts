@@ -45,15 +45,16 @@ export function findMinutes(text: string): number | undefined {
     /\b(\d{1,2})\s*h(?:ours?|rs?)?\s*(?:and\s*)?(\d{1,2})\s*m(?:in(?:ute)?s?)?\b/i,
   )
   if (hm) return Number(hm[1]) * 60 + Number(hm[2])
+  // Seconds are kept; Quick Log rounds them off for a skill that counts whole minutes.
   const hms = text.match(/\b(\d{1,2}):(\d{2}):(\d{2})\b/)
-  if (hms) return Math.round(Number(hms[1]) * 60 + Number(hms[2]) + Number(hms[3]) / 60)
+  if (hms) return Number(hms[1]) * 60 + Number(hms[2]) + Number(hms[3]) / 60
   const h = text.match(/\b(\d+(?:[.,]\d+)?)\s*(?:h|hrs?|hours?)\b/i)
   const m = text.match(/\b(\d{1,3})\s*(?:min|mins|minutes?)\b/i)
   if (h) return Math.round(num(h[1]!) * 60 + (m ? Number(m[1]) : 0))
   if (m) return Number(m[1])
   // A bare mm:ss only when it reads as a duration ("in 28:14", "time 28:14"), not a clock time.
   const ms = text.match(/\b(?:in|time|took|duration)\s+(\d{1,3}):(\d{2})\b/i)
-  if (ms) return Math.round(Number(ms[1]) + Number(ms[2]) / 60)
+  if (ms) return Number(ms[1]) + Number(ms[2]) / 60
   return undefined
 }
 

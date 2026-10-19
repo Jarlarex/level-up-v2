@@ -26,3 +26,12 @@ export function formatDay(day: string, today: string): string {
     month: 'short',
   })
 }
+
+/** Minutes with a fraction as hours, minutes and whole seconds, for a clock-style input. */
+export function clockParts(minutes: number): { h: number; m: number; s: number } {
+  const total = Math.max(0, Math.round(minutes * 60))
+  return { h: Math.floor(total / 3600), m: Math.floor((total % 3600) / 60), s: total % 60 }
+}
+
+/** Hours, minutes and seconds back to minutes with a fraction. */
+export const clockMinutes = (h: number, m: number, s: number) => h * 60 + m + s / 60

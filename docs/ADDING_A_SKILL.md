@@ -117,6 +117,7 @@ Build fields with the `f` helpers in `src/skills/helpers.ts`:
 | Helper                              | Renders as                                      | Value              |
 | ----------------------------------- | ----------------------------------------------- | ------------------ |
 | `f.duration()`                      | minutes, with preset chips                      | `minutes` (number) |
+| `f.duration({ seconds: true })`     | h : mm : ss, kept to the second                 | `minutes` (number) |
 | `f.amount(label, unit)`             | the skill's main amount                         | `amount` (number)  |
 | `f.number(key, label, { unit })`    | a decimal input with optional presets           | number             |
 | `f.select(key, label, opts(...))`   | chips; longer menus show the 5 most used + More | option value       |

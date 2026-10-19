@@ -17,8 +17,9 @@ describe('reading shared text', () => {
   it('finds durations in the usual shapes, but not clock times', () => {
     expect(findMinutes('1h 20m workout')).toBe(80)
     expect(findMinutes('45 min of prayer')).toBe(45)
-    expect(findMinutes('Moving time 1:02:33')).toBe(63)
-    expect(findMinutes('5.2 km in 28:14')).toBe(28)
+    // Seconds come through as a fraction of a minute, for skills timed to the second.
+    expect(findMinutes('Moving time 1:02:33')).toBeCloseTo(62.55, 2)
+    expect(findMinutes('5.2 km in 28:14')).toBeCloseTo(28.233, 2)
     expect(findMinutes('1.5 hours')).toBe(90)
     expect(findMinutes('Started at 07:30')).toBeUndefined()
   })
@@ -43,7 +44,7 @@ describe('reading shared text', () => {
       ),
     ).toEqual({
       skillId: 'run',
-      minutes: 28,
+      minutes: expect.closeTo(28.233, 2),
       distanceKm: 5.2,
       note: 'Morning Run · I ran 5.2 km in 28:14 on Strava https://strava.app.link/abc',
     })

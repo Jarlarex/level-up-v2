@@ -98,7 +98,11 @@ function startingValues(
   Object.assign(values, rememberedValues(def, history, values))
   const has = (key: string) => def.fields.some((f) => f.key === key)
   // A timer's minutes, what a quest still needs, or a duration and distance from something shared.
-  if (given.minutes !== undefined && has('minutes')) values.minutes = given.minutes
+  if (given.minutes !== undefined && has('minutes')) {
+    // The timer and a share can carry seconds; a field that counts whole minutes rounds them off.
+    const toTheSecond = def.fields.some((f) => f.type === 'duration' && f.seconds)
+    values.minutes = toTheSecond ? given.minutes : Math.max(1, Math.round(given.minutes))
+  }
   if (given.amount !== undefined && has('amount')) values.amount = given.amount
   if (given.distanceKm !== undefined) {
     const amount = def.fields.find((f) => f.key === 'amount')
