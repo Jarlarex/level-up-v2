@@ -1,5 +1,6 @@
 import { db } from './db'
 import { Repository } from './repository'
+import type { AutoBackupState } from './autoBackup'
 import type {
   AchievementUnlock,
   BackupState,
@@ -87,6 +88,43 @@ export async function setBackupState(patch: Partial<BackupState>): Promise<Backu
   const next = { ...(await getBackupState()), ...patch }
   await db().meta.put({ key: 'backup', value: next })
   return next
+}
+
+/** The daily backup's settings and record, or null when it's off. */
+export async function getAutoBackup(): Promise<AutoBackupState | null> {
+  const row = await db().meta.get('autoBackup')
+  return row?.key === 'autoBackup' ? row.value : null
+}
+
+/** Turns the daily backup on with a folder, or changes it; a new folder starts a fresh record. */
+export async function startAutoBackup(
+  folder: unknown,
+  folderName: string,
+  photos = false,
+): Promise<void> {
+  await db().meta.put({
+    key: 'autoBackup',
+    value: {
+      folder,
+      folderName,
+      photos,
+      lastRunAt: null,
+      lastSavedAt: null,
+      lastFingerprint: null,
+      problem: null,
+    },
+  })
+}
+
+/** Updates the daily backup's record. Does nothing when it's off. */
+export async function setAutoBackup(patch: Partial<AutoBackupState>): Promise<void> {
+  const current = await getAutoBackup()
+  if (current) await db().meta.put({ key: 'autoBackup', value: { ...current, ...patch } })
+}
+
+/** Turns the daily backup off. The files already in the folder stay. */
+export async function stopAutoBackup(): Promise<void> {
+  await db().meta.delete('autoBackup')
 }
 
 /** What the library trim did on this device, until the notice on Today is dismissed. */

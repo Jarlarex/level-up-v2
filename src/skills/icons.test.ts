@@ -18,8 +18,9 @@ async function freshLoader() {
   return import('./icons')
 }
 
-// Importing ninety-odd icons in six weights takes a while when the whole suite runs at once.
-const slow = 30_000
+// Importing the icon set in six weights takes about 6 s alone but over 30 s while the whole suite
+// runs in parallel, so the limit leaves room for a busy machine.
+const slow = 120_000
 
 afterEach(cleanup)
 

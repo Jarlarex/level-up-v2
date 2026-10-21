@@ -148,6 +148,12 @@ browser's. Export a backup in the web app, then use **Import backup** in the And
 Everything lives in the browser's IndexedDB on that device.
 
 - **Settings › Your data › Export backup** saves one JSON file, optionally with photos.
+- **Daily backup** writes one to a folder you choose every day at 21:00, or the next time the
+  app opens if it wasn't open then, and keeps the latest 5 (`level-up-auto-…json`; nothing
+  else in the folder is touched). A day with nothing new writes nothing, so quiet days don't
+  push older backups out. It needs a browser that can write to a folder (Chrome, Edge, Opera);
+  after a browser restart it may ask for a click on Today, unless you chose "Allow on every
+  visit". Not in the Android app yet.
 - **Import backup** checks the file first and shows what's in it. Then choose **Merge**, which
   keeps the newest copy of every record and is safe to repeat, or **Replace everything**.
 - **Protect my data** asks the browser not to clear storage when space runs low.

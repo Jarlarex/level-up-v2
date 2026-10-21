@@ -18,7 +18,8 @@ export function daysSinceBackup(
 ): number | null {
   const since =
     state.lastExportAt ?? (entries.length ? Math.min(...entries.map((e) => e.createdAt)) : null)
-  return since === null ? null : Math.floor((now - since) / DAY)
+  // A backup made after `now` was taken (the daily one, while a screen is open) is today's.
+  return since === null ? null : Math.max(0, Math.floor((now - since) / DAY))
 }
 
 export function shouldNudgeBackup(

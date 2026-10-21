@@ -1,4 +1,5 @@
 import type { SkillConfig } from '../skills/types'
+import type { AutoBackupState } from './autoBackup'
 import type { TrimReport } from './libraryTrim'
 import type {
   AttributeWeights,
@@ -216,6 +217,8 @@ export type MetaRecord =
   | { key: 'libraryTrim'; value: { report: TrimReport; dismissed: boolean } }
   /** Set when history was deleted for good, until achievements have been checked again. */
   | { key: 'recheckAchievements'; value: true }
+  /** The daily backup to a folder on this device, when it's on. */
+  | { key: 'autoBackup'; value: AutoBackupState }
 
 /**
  * Unlocks are sticky: once earned, deleting an entry never revokes them. The one exception is

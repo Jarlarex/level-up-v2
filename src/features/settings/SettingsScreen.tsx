@@ -30,6 +30,7 @@ import {
 import { categories as categoryRepo, updateSettings } from '../../data/repositories'
 import type { Settings } from '../../data/types'
 import type { World } from '../../data/world'
+import { AutoBackupSettings } from './AutoBackupSettings'
 import { XpTuning } from './XpTuning'
 import { LOCALE } from '../../lib/locale'
 import { isNative } from '../../platform'
@@ -438,6 +439,7 @@ function DataSection() {
             />
           </div>
         </li>
+        <AutoBackupSettings />
         <li className="flex items-center justify-between gap-4 px-4 py-3.5">
           <div>
             <p className="font-semibold">Storage protection</p>

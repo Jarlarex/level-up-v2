@@ -21,6 +21,7 @@ import { QuickLogHost } from '../features/log/QuickLog'
 import { TimerPill } from '../features/timer/Timer'
 import { useUi } from './store'
 import { useAppBadge } from './useAppBadge'
+import { useAutoBackup } from './useAutoBackup'
 import { useReminders } from './useReminders'
 import { useShareTarget } from './useShareTarget'
 import { useWorld } from './useWorld'
@@ -74,6 +75,7 @@ export function Shell() {
   useLogShortcut()
   useReminders(world)
   useAppBadge(world)
+  useAutoBackup()
   useShareTarget(world, !!settings?.profile.onboarded)
   if (settings && !settings.profile.onboarded) return <Navigate to="/welcome" replace />
 

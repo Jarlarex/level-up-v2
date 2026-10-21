@@ -14,6 +14,7 @@ import { HabitPromptCard } from '../habits/HabitPromptCard'
 import { HabitRow } from '../habits/HabitRow'
 import { useHabitPrompt } from '../habits/useHabitPrompt'
 import { promptKey } from '../../data/habitPrompts'
+import { AutoBackupCard } from './AutoBackupCard'
 import { BackupNudge } from './BackupNudge'
 import { LibraryNotice } from './LibraryNotice'
 import { QuestCard } from '../quests/QuestCard'
@@ -63,6 +64,7 @@ export function HomeScreen() {
           {/* Notices sit close together so today's list stays near the top of the screen. */}
           <div className="flex flex-col gap-3 empty:hidden">
             <LibraryNotice world={world} />
+            <AutoBackupCard />
             <BackupNudge world={world} />
             <ReviewPrompt world={world} />
           </div>

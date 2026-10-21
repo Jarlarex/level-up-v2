@@ -29,6 +29,8 @@ describe('backup reminder', () => {
     expect(daysSinceBackup(never, [], t0)).toBeNull()
     expect(daysSinceBackup(never, [{ createdAt: t0 }], t0 + 3 * DAY)).toBe(3)
     expect(daysSinceBackup({ ...never, lastExportAt: t0 }, [{ createdAt: 0 }], t0 + DAY)).toBe(1)
+    // A backup saved just after `now` was read (the daily one, with Settings open) is today's.
+    expect(daysSinceBackup({ ...never, lastExportAt: t0 + 5000 }, [], t0)).toBe(0)
   })
 
   it('nudges after two weeks, never for an empty profile, and respects a snooze', () => {
