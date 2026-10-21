@@ -20,8 +20,10 @@ import {
   MINUTES_PER_SET,
   e1rm,
   gym,
+  nextGymDay,
   prsIn,
   sessionVolume,
+  withUpperLower,
 } from './definitions/gym'
 import { genericDefinition } from './generic'
 import { legacyDefinitionKey } from './legacy'
@@ -384,6 +386,70 @@ describe('gym', () => {
     // Newest first: last was push, so pull is next. Sets live in the lifting app.
     const v = prefillValues(gym, [push, pull], ctx)
     expect(v).toMatchObject({ category: 'pull', minutes: 50, exercises: [] })
+  })
+
+  it('offers Upper and Lower days alongside Push, Pull and Legs', () => {
+    expect(optionsFor(gym.fields[0]!, ctx).map((o) => o.label)).toEqual([
+      'Push',
+      'Pull',
+      'Legs',
+      'Upper',
+      'Lower',
+    ])
+    // Shared exercises keep one id, so their history and PRs are one across days.
+    const upper = DEFAULT_GYM_LIBRARY.find((g) => g.id === 'upper')!
+    expect(upper.items.map((i) => i.id)).toContain('bench-press')
+  })
+
+  it('learns which day comes next from your own sessions', () => {
+    // Newest first, as history always is.
+    const days = (...ids: string[]) => ids.map((category) => logged({ category, minutes: 60 }))
+    // Push/Pull/Legs: after Legs comes Push, not the Upper day that follows it in the list.
+    expect(
+      nextGymDay(days('legs', 'pull', 'push', 'legs', 'pull', 'push'), DEFAULT_GYM_LIBRARY),
+    ).toBe('push')
+    // Upper/Lower: after Lower comes Upper.
+    expect(nextGymDay(days('lower', 'upper', 'lower', 'upper'), DEFAULT_GYM_LIBRARY)).toBe('upper')
+    // Both mixed (PPLUL): after Lower comes Push, after Legs comes Upper.
+    const ppul = [
+      'lower',
+      'upper',
+      'legs',
+      'pull',
+      'push',
+      'lower',
+      'upper',
+      'legs',
+      'pull',
+      'push',
+    ]
+    expect(nextGymDay(days(...ppul), DEFAULT_GYM_LIBRARY)).toBe('push')
+    expect(nextGymDay(days(...ppul.slice(2)), DEFAULT_GYM_LIBRARY)).toBe('upper')
+    // Nothing learnt yet: the list's order, from the first day.
+    expect(nextGymDay([], DEFAULT_GYM_LIBRARY)).toBe('push')
+    expect(nextGymDay(days('legs'), DEFAULT_GYM_LIBRARY)).toBe('upper')
+    // A change of routine takes over, because only the last 20 sessions count: ten rounds of
+    // Push → Pull → Legs, then seven of Upper → Lower → Legs. Over all of history, Push would
+    // still follow Legs more often; lately it's Upper.
+    const old = Array.from({ length: 10 }, () => ['legs', 'pull', 'push']).flat()
+    const now = Array.from({ length: 7 }, () => ['legs', 'lower', 'upper']).flat()
+    expect(nextGymDay(days(...now, ...old), DEFAULT_GYM_LIBRARY)).toBe('upper')
+    expect(nextGymDay(days(...now.slice(0, 3), ...old), DEFAULT_GYM_LIBRARY)).toBe('push')
+  })
+
+  it('adds Upper and Lower to an edited split, once, and not over days of those names', () => {
+    const lib = (...names: string[]) =>
+      names.map((n) => ({ id: n.toLowerCase(), name: n, items: [] }))
+    expect(withUpperLower(lib('Push', 'Pull')).map((g) => g.name)).toEqual([
+      'Push',
+      'Pull',
+      'Upper',
+      'Lower',
+    ])
+    const own = [...lib('Full body'), { id: 'top-half', name: ' upper ', items: [] }]
+    expect(withUpperLower(own).map((g) => g.name)).toEqual(['Full body', ' upper ', 'Lower'])
+    const done = lib('Upper', 'Lower')
+    expect(withUpperLower(done)).toBe(done)
   })
 
   it('logs a session from a day and a duration alone', () => {

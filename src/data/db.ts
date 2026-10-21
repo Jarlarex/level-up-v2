@@ -2,6 +2,7 @@ import Dexie, { type Table } from 'dexie'
 import { LEGACY_SKILL_COLORS } from '../content/colors'
 import { legacyDefinitionKey } from '../skills/legacy'
 import { DEFINITION_BY_KEY } from '../skills/registry'
+import { withUpperLower } from '../skills/definitions/gym'
 import { RETIRED_SKILLS, currentKey, standAlone, trimLibrary, trimTables } from './libraryTrim'
 import type {
   AchievementUnlock,
@@ -144,6 +145,23 @@ export class LevelUpDb extends Dexie {
           key: 'recheckAchievements',
           value: true,
         })
+      })
+    this.version(14)
+      .stores({})
+      .upgrade(async (tx) => {
+        // Upper and Lower joined the gym split. An edited split keeps its own list, so they're
+        // added to that too.
+        await tx
+          .table<Skill, string>('skills')
+          .toCollection()
+          .modify((s) => {
+            const library = s.definitionKey === 'gym' ? s.config?.library : undefined
+            if (!library) return
+            const next = withUpperLower(library)
+            if (next === library) return
+            s.config = { ...s.config, library: next }
+            s.updatedAt = Date.now()
+          })
       })
   }
 }

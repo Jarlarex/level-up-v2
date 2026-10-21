@@ -99,8 +99,10 @@ Speaking, Networking, Volunteering, Deep Work and Meditation.
 A session summary. LiftOff, or any lifting app, keeps the sets; Level Up records that the session
 happened, which day of the split it was, and how hard it felt.
 
-- **Day (B, P):** your split, Push · Pull · Legs by default (E). It suggests the next day in the
-  rotation after your last session.
+- **Day (B, P):** your split, Push · Pull · Legs · Upper · Lower by default (E). It suggests the
+  day that usually follows your last one, learnt from your last 20 sessions, so Push/Pull/Legs,
+  Upper/Lower or a mix each get the right next day; before there's anything to learn from, the
+  next in the list.
 - **Duration (B, P):** 60 minutes to start, then whatever you logged last time. Presets 45 · 60 ·
   75 · 90.
 - **Effort:** the log's difficulty control, labelled "Effort" for Gym (Easy · Normal · Hard ·

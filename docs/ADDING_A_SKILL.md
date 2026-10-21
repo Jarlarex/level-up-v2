@@ -201,7 +201,7 @@ person changes it.
 By default a new log starts from the field defaults, then copies the last entry's prefillable
 values. For anything smarter, add `prefill(history, ctx)`. Two examples:
 
-- Gym picks the next day of the split and copies that day's last session.
+- Gym picks the day that usually follows your last one, learnt from your recent sessions.
 - Scripture continues from the chapter after the last reading.
 
 ## Editable lists and libraries

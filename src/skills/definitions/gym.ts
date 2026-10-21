@@ -49,7 +49,72 @@ export const DEFAULT_GYM_LIBRARY: LibraryGroup[] = [
     'Hip thrust',
     'Calf raise',
   ]),
+  // An upper/lower split, on its own or mixed with the three above. Exercises shared with them
+  // keep one history, so a PR on an upper day counts against your push days too.
+  lib('upper', 'Upper', [
+    'Bench press',
+    'Barbell row',
+    'Overhead press',
+    'Pull-up',
+    'Incline dumbbell press',
+    'Lat pulldown',
+    'Lateral raise',
+    'Biceps curl',
+    'Triceps pushdown',
+  ]),
+  lib('lower', 'Lower', [
+    'Back squat',
+    'Romanian deadlift',
+    'Deadlift',
+    'Leg press',
+    'Walking lunge',
+    'Leg curl',
+    'Leg extension',
+    'Hip thrust',
+    'Calf raise',
+  ]),
 ]
+
+/**
+ * Adds the Upper and Lower days to a split someone edited (which keeps its own list rather than
+ * the defaults), unless it already has days by those names.
+ */
+export function withUpperLower(library: LibraryGroup[]): LibraryGroup[] {
+  const has = (g: LibraryGroup) =>
+    library.some((x) => x.id === g.id || x.name.trim().toLowerCase() === g.name.toLowerCase())
+  const added = DEFAULT_GYM_LIBRARY.filter((g) => (g.id === 'upper' || g.id === 'lower') && !has(g))
+  return added.length ? [...library, ...added] : library
+}
+
+/** Sessions looked back over to learn which day follows which, so a new routine takes over. */
+const ROTATION_WINDOW = 20
+
+/**
+ * The day that usually comes after the last session's, learnt from your own recent sessions, so
+ * Push/Pull/Legs, Upper/Lower or a mix of both each get the right next day: after Legs comes
+ * Push for one person and Upper for another. Ties go to the most recent; with nothing to go on
+ * yet, it's the next day in the list.
+ */
+export function nextGymDay(history: LoggedEntry[], groups: LibraryGroup[]): string | undefined {
+  if (!groups.length) return undefined
+  const known = new Set(groups.map((g) => g.id))
+  const days = history
+    .slice(0, ROTATION_WINDOW)
+    .map((e) => str(e.values, 'category'))
+    .filter((d): d is string => d !== undefined && known.has(d))
+  const last = days[0]
+  if (last === undefined) return groups[0]!.id
+  // Newest first, so days[i + 1] is the session just before days[i].
+  const after = new Map<string, { count: number; latest: number }>()
+  for (let i = 0; i < days.length - 1; i++) {
+    if (days[i + 1] !== last) continue
+    const seen = after.get(days[i]!) ?? { count: 0, latest: i }
+    after.set(days[i]!, { count: seen.count + 1, latest: Math.min(seen.latest, i) })
+  }
+  const learnt = [...after].sort((a, b) => b[1].count - a[1].count || a[1].latest - b[1].latest)
+  if (learnt[0]) return learnt[0][0]
+  return groups[(groups.findIndex((g) => g.id === last) + 1) % groups.length]!.id
+}
 
 export const working = (sets: ExerciseSet[]) => sets.filter((s) => !s.warmup && s.reps > 0)
 
@@ -99,18 +164,12 @@ function exerciseOptions(entries: LoggedEntry[]): Option[] {
 }
 
 /**
- * Next day in the split after the last session, and the usual length of a session. Exercise
+ * The day that usually comes next (see nextGymDay), and the usual length of a session. Exercise
  * detail is never prefilled: LiftOff (or any lifting app) holds the sets, so a log here starts
  * as a two-tap summary.
  */
 function prefill(history: LoggedEntry[], ctx: SkillContext): Values {
-  const groups = library(ctx)
-  const lastGroup = str(history[0]?.values ?? {}, 'category')
-  const i = groups.findIndex((g) => g.id === lastGroup)
-  return {
-    category: groups.length ? groups[(i + 1) % groups.length]!.id : undefined,
-    exercises: [],
-  }
+  return { category: nextGymDay(history, library(ctx)), exercises: [] }
 }
 
 const volumeOf = (e: LoggedEntry) => sessionVolume(exercises(e.values))

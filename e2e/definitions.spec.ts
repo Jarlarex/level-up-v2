@@ -45,6 +45,9 @@ test('log a gym session in two taps, then note a top set', async ({ page }) => {
   // The quick path: the day and a duration are already filled in.
   let dialog = await openQuickLog(page)
   await expect(dialog.getByRole('radio', { name: 'Push' })).toHaveAttribute('aria-checked', 'true')
+  // Upper and Lower days sit beside Push, Pull and Legs.
+  for (const name of ['Upper', 'Lower'])
+    await expect(dialog.getByRole('radio', { name, exact: true })).toBeVisible()
   await expect(dialog.getByLabel('Duration (min)')).toHaveValue('60')
   await dialog.getByRole('button', { name: /^Log \+\d+ XP$/ }).click()
   await expect(page.getByText(/\+\d+ XP/).first()).toBeVisible()

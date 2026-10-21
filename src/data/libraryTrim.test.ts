@@ -395,6 +395,32 @@ describe('trimming the skill library', () => {
     expect(await recheckAchievements()).toEqual([])
   })
 
+  it('adds Upper and Lower to an edited gym split, and leaves the defaults to themselves', async () => {
+    await Dexie.delete(NAME)
+    const old = new Dexie(NAME)
+    old.version(13).stores({ ...V7, skills: 'id, categoryId, updatedAt' })
+    const day = (id: string, name: string) => ({ id, name, items: [] })
+    await old.table('skills').bulkAdd([
+      skill('mine', 'Gym', 'gym', 'session', {
+        config: { library: [day('push', 'Push'), day('pull', 'Pull')] },
+      }),
+      skill('theirs', 'Lifting', 'gym', 'session', {
+        config: { library: [day('a', 'Upper'), day('b', 'Legs')] },
+      }),
+      skill('plain', 'Gym 2', 'gym', 'session'),
+    ])
+    old.close()
+
+    await switchDatabase(NAME)
+    const names = async (id: string) =>
+      (await db().skills.get(id))!.config?.library?.map((g) => g.name)
+    expect(await names('mine')).toEqual(['Push', 'Pull', 'Upper', 'Lower'])
+    // An Upper day by another id isn't doubled.
+    expect(await names('theirs')).toEqual(['Upper', 'Legs', 'Lower'])
+    // Still on the defaults, which now have them: nothing stored.
+    expect(await names('plain')).toBeUndefined()
+  })
+
   it('tidies an old backup on import the same way', async () => {
     await switchDatabase(NAME)
     const file = await exportBackup({}, 1)
